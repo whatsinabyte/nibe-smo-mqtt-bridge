@@ -420,6 +420,13 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # Hot water demand (menu 2.2): each value read and written on an
         # S1155 (issue #82); the controller offers no 3.
         3697: {0: "Small", 1: "Medium", 2: "Large", 4: "Smart control"},
+        # More hot water (menu 2.1): the duration, in hours. Declares a
+        # degenerate range (no firmware description), so it showed as a
+        # -100..100 number. Each value read off the menu on an S1155
+        # (28.11.2026; 0 when switched off), and 3 and 6 written through the
+        # API and kept. Only outside hot water demand Large: there the menu is
+        # locked and a write is accepted but dropped (known-firmware-quirks).
+        4564: {0: "Off", 3: "3 h", 6: "6 h", 12: "12 h", 24: "24 h", 48: "48 h"},
         7022: {0: "Level monitor", 1: "Blocked", 2: "Off"},  # Blocking actions (ERS 3)
         7023: {0: "Level monitor", 1: "Blocked", 2: "Off"},  # Blocking actions (ERS 4)
         23141: {0: "Level monitor", 1: "Blocked", 2: "Off"},  # Blocking actions (ERS 5)
@@ -501,6 +508,8 @@ MAPPING_STATUS: dict[int, str] = {
     1777: "partial",
     # Read and written on an S1155's own menus (GitHub issue #82).
     3697: "confirmed",
+    # Read off menu 2.1 on an S1155; 3 and 6 also written and kept.
+    4564: "confirmed",
     3753: "confirmed",
     # Manual (0) seen on an S1155, Auto (1) its firmware default; Fixed
     # delta (2) by elimination, not yet seen (issue #82).

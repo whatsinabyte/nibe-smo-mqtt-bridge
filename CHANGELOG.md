@@ -49,6 +49,13 @@ value is confirmed, and every entity tells input from holding registers.
   not writable; as a number it offered a control that always failed. The
   old `number` entity is replaced by a `sensor`.
 
+- **"More hot water" (4564) is a select: Off, 3 h, 6 h, 12 h, 24 h, 48 h.**
+  It holds menu 2.1's duration in hours (each value read off an S1155's
+  display) and declares no range, so it was a -100–100 number. It only
+  works outside hot water demand Large: there the controller locks the
+  menu and drops a write it has accepted. The old `number` entity is
+  replaced by a `select`.
+
 - **Inverter fault reset (257), Initiate inverter (4908) and Force
   initiated inverter (4909) are read-only sensors.** Trigger registers with
   no declared range, so they were -100–100 numbers where a stray value could
@@ -60,7 +67,8 @@ value is confirmed, and every entity tells input from holding registers.
   said "the write executor may be stuck". Now, with the written value and
   the value read: if the controller still reads what it read before the
   write, a warning says it didn't keep the value (4564 "More hot water" on
-  an S1155, whatever the AUX inputs are set to); if it reads something else,
+  an S1155 in hot water mode Large, where the function is unavailable); if
+  it reads something else,
   an info line says the controller adjusted it or the value moved on since
   (781 "Degree minutes" counts on between write and read; 3823 "Max.
   internal additional heat" is rounded down to a heater step: 5 kW read

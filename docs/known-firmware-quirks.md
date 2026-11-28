@@ -520,19 +520,21 @@ increase was set (2685/3706/3708, 7 days, 00:45, stop 55 °C).
   stayed 0** throughout, also while 250 read 5 (the AUX input) — the AUX
   request doesn't use them. Both declare a degenerate range (minimum equal
   to maximum), so the bridge falls back to ±100 around the current value
-  (`nibe_discovery_config.py`); what they read while menu 2.1 is in use
-  hasn't been observed yet.
-- **4564 accepts a write but the controller doesn't keep it.** Writing 1
-  was answered as successful ("modified") in five tests on an S1155
-  (27.–28.11.2026): with the AUX hot water block active, with the AUX "temp.
-  more hot water" input active, with that input's relay closed but the
-  block input unset, and twice with both AUX inputs set to "not used" (250
-  reading 0, so no AUX was controlling hot water). Every time the bulk read
-  kept returning 0, no charge started and nothing else changed; the bridge
-  released its hold after 116–128 s (see "A successful HTTP status doesn't
-  mean the write was applied"). So the AUX inputs don't override it: either
-  the controller ignores API writes to this function, or 4564 isn't the
-  point behind menu 2.1's "More hot water".
+  (`nibe_discovery_config.py`); menu 2.1 in use is the next entry.
+- **4564 "More hot water" is menu 2.1's duration, and only works outside
+  hot water mode Large.** Menu 2.1 offers 3, 6, 12, 24 and 48 hours, and
+  4564 holds the hours (3, 6, 12, 24, 48; 0 when switched off), each read
+  off the display on an S1155 (28.11.2026). The bridge shows it as a select. In mode Large the display refuses the menu ("Hot water is
+  controlled by higher prio function"), and the API accepts a write
+  ("modified") but the value never reads back: six writes (1 and 3, with
+  the AUX inputs in every combination, including both "not used") all
+  read 0 again, and the bridge released its hold after 100–128 s. In mode
+  Small, writes of 3 and 6 were kept; switching back to Large reset the
+  value to 0. One write of 6 sent 90 s after switching to Small wasn't kept,
+  the same write 20 minutes later was, so allow the controller time after a
+  mode change. 4030 stayed 0 the whole
+  time, also while the display had 3 h set (with the AUX hot water block
+  active, so the function wasn't running).
 - **4030 rejects writes outright** — HTTP 400 `{"error":"Bad request"}`,
   also with both AUX inputs unset — so a duration can't be set before
   4564. Its firmware `isWritable` flag is false as well (see below); it is

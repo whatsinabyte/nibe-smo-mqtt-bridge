@@ -4857,6 +4857,19 @@ class TestGroundSourceS1155Points(unittest.TestCase):
             self.assertEqual(get_entity_options(pid, ""), options, pid)
             self.assertEqual(mapping_status(pid), status, pid)
 
+    def test_more_hot_water_is_a_duration_select(self):
+        """4564 "More hot water" (menu 2.1) declares a degenerate range and no
+        description; its values are the hours offered by the menu, read off
+        an S1155's display. A select, not a -100..100 number."""
+        from nibe_entity_detection import detect_entity_type, get_entity_options, mapping_status
+
+        point = self._point(4564, "More hot water", "MODBUS_HOLDING_REGISTER", "s8", 0, 0)
+        self.assertEqual(detect_entity_type(point)[0], "select")
+        self.assertEqual(
+            get_entity_options(4564, ""), ["Off", "3 h", "6 h", "12 h", "24 h", "48 h"]
+        )
+        self.assertEqual(mapping_status(4564), "confirmed")
+
     def test_hot_water_mode_status_labels(self):
         """250 "Current hot water mode controlled by" and 1777 "Current hot
         water mode" (input registers 137 / 1038) have no firmware

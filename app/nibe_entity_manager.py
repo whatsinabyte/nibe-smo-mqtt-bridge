@@ -1949,7 +1949,8 @@ class EntityManager:
                         )
                         if read is not None and read == before:
                             # Unchanged: the controller dropped or reset the
-                            # value (4564 "More hot water" on an S1155).
+                            # value (4564 "More hot water" on an S1155 in
+                            # hot water mode Large).
                             log_commands.warning(
                                 "Write [%s] of %s to point %d was accepted by the API "
                                 "%ds ago, but the controller still reads %s, as before "
