@@ -4494,6 +4494,30 @@ class TestBlockFreqFlagsAreSwitches(unittest.TestCase):
         self.assertEqual(detect_entity_type(point)[0], "switch")
 
 
+class TestBlockedFrequencyActivated(unittest.TestCase):
+    def test_internal_compressor_block_freq_activated_are_switches(self):
+        """4963 / 4964 "Block freq 2 / 1 activated" (holding 942 / 943), the
+        internal compressor's bands on an S1155: 0–1 holding registers that
+        auto-detected as 0–1 numbers."""
+        from nibe_entity_detection import detect_entity_type
+
+        for pid in (4963, 4964):
+            point = {
+                "variableId": pid,
+                "title": "Blockfreq Activated",
+                "description": "",
+                "metadata": {
+                    "modbusRegisterType": "MODBUS_HOLDING_REGISTER",
+                    "variableSize": "s8",
+                    "minValue": 0,
+                    "maxValue": 1,
+                    "unit": "",
+                    "divisor": 1,
+                },
+            }
+            self.assertEqual(detect_entity_type(point)[0], "switch", pid)
+
+
 class TestRangeOverrides(unittest.TestCase):
     """3702 (the anti-legionella stop temperature) declares minValue 55 with
     divisor 10 — 5.5 °C, a factor of ten below the real 55 °C minimum."""
@@ -4738,7 +4762,7 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
     def test_listed_points_are_read_only_sensors(self):
         from nibe_entity_detection import detect_entity_type, is_writable_point
 
-        for pid in (55749, 55884, 26817, 26840):
+        for pid in (55749, 55884, 4030, 257, 4908, 4909, 26817, 26840):
             point = self._holding(pid)
             self.assertEqual(detect_entity_type(point), ("sensor", "diagnostic"), pid)
             self.assertFalse(is_writable_point(point["metadata"], pid), pid)
@@ -4746,7 +4770,7 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
     def test_the_list_is_exactly_the_documented_registers(self):
         from nibe_entity_detection import SAFETY_READ_ONLY_POINTS
 
-        expected = {55749, 55884} | set(range(26817, 26841))
+        expected = {55749, 55884, 4030, 257, 4908, 4909} | set(range(26817, 26841))
         self.assertEqual(set(SAFETY_READ_ONLY_POINTS), expected)
 
     def test_other_holding_registers_stay_writable(self):
@@ -4832,6 +4856,53 @@ class TestGroundSourceS1155Points(unittest.TestCase):
             self.assertEqual(detect_entity_type(point)[0], "select", pid)
             self.assertEqual(get_entity_options(pid, ""), options, pid)
             self.assertEqual(mapping_status(pid), status, pid)
+
+    def test_more_hot_water_is_a_duration_select(self):
+        """4564 "More hot water" (menu 2.1) declares a degenerate range and no
+        description; its values are the hours offered by the menu, read off
+        an S1155's display. A select, not a -100..100 number."""
+        from nibe_entity_detection import detect_entity_type, get_entity_options, mapping_status
+
+        point = self._point(4564, "More hot water", "MODBUS_HOLDING_REGISTER", "s8", 0, 0)
+        self.assertEqual(detect_entity_type(point)[0], "select")
+        self.assertEqual(
+            get_entity_options(4564, ""), ["Off", "3 h", "6 h", "12 h", "24 h", "48 h"]
+        )
+        self.assertEqual(mapping_status(4564), "confirmed")
+
+    def test_hot_water_mode_status_labels(self):
+        """250 "Current hot water mode controlled by" and 1777 "Current hot
+        water mode" (input registers 137 / 1038) have no firmware
+        description; their labels come from an S1155's six weeks of history
+        (AUX block / AUX more hot water / periodic increase / Smart control).
+        Both stay sensors, both 'partial' (250's 7 and 15 unexplained)."""
+        from nibe_entity_detection import detect_entity_type, get_value_mapping, mapping_status
+
+        controlled_by = self._point(
+            250, "Current hot water mode controlled by", "MODBUS_INPUT_REGISTER", "s16", 0, 0
+        )
+        self.assertEqual(detect_entity_type(controlled_by)[0], "sensor")
+        self.assertEqual(
+            get_value_mapping(250, controlled_by),
+            {
+                0: "Hot water mode",
+                1: "Smart control",
+                3: "Periodic increase",
+                5: "Temp. more hot water (AUX)",
+                10: "Blocked (AUX)",
+            },
+        )
+        mode = self._point(
+            1777, "Current HW mode without SPA/SC", "MODBUS_INPUT_REGISTER", "s8", 0, 0
+        )
+        self.assertEqual(detect_entity_type(mode)[0], "sensor")
+        mapping = get_value_mapping(1777, mode)
+        self.assertEqual(mapping[-1], "Blocked")
+        self.assertEqual(
+            [mapping[v] for v in (0, 1, 2, 3)], ["Small", "Medium", "Large", "Periodic increase"]
+        )
+        self.assertEqual(mapping_status(250), "partial")
+        self.assertEqual(mapping_status(1777), "partial")
 
     def test_aux_functions_are_selects_over_their_whole_range(self):
         """AUX inputs (and "AUX from Modbus") and Output AUX1 get the

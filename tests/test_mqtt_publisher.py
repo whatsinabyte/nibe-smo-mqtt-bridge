@@ -8991,6 +8991,16 @@ class TestPublishStaticAttributesPayloadKeys(unittest.TestCase):
         self.assertIn("modbus_register", attrs)
         self.assertEqual(attrs["modbus_register"], "42")
 
+    def test_modbus_register_type_attribute(self):
+        """'modbus_register_type' tells input from holding registers, whose
+        numbers overlap (74 in both); absent for a point without a register."""
+        meta = self._metadata(register_id=1078)
+        self.assertEqual(self._attrs_payload(metadata=meta)["modbus_register_type"], "input")
+        meta["modbusRegisterType"] = "MODBUS_HOLDING_REGISTER"
+        self.assertEqual(self._attrs_payload(metadata=meta)["modbus_register_type"], "holding")
+        meta["modbusRegisterType"] = "MODBUS_NO_REGISTER"
+        self.assertNotIn("modbus_register_type", self._attrs_payload(metadata=meta))
+
     def test_writable_key_name_and_value(self):
         attrs = self._attrs_payload(writable=True)
         self.assertIn("writable", attrs)

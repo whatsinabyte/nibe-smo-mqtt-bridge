@@ -891,6 +891,50 @@ class TestPendingWriteGuard(unittest.TestCase):
         self.assertTrue(any("may be stuck" in m for m in cm.output), cm.output)
         self.assertNotIn(self.point_id, self.em.pending_writes)
 
+    def test_accepted_but_not_kept_write_says_so(self):
+        """A write the API answered as successful whose read-back never
+        matched (4564 "More hot water" on an S1155) is evicted with a message
+        naming the controller, not the executor, with written and read values."""
+        from nibe_entity_manager import _STALE_WRITE_AGE_S
+
+        self._add_pending(value=1, age_offset=_STALE_WRITE_AGE_S + 5)
+        self.em.pending_writes[self.point_id]["written_at"] = time.time() - _STALE_WRITE_AGE_S
+        self.em.pending_writes[self.point_id]["before"] = 0
+        self.em.bulk_data[self.point_id]["raw_value"] = 0
+        with self.assertLogs("nibe.commands", level="WARNING") as cm:
+            self.em._update_entity_state(self.entity_info)
+        out = " ".join(cm.output)
+        self.assertIn("didn't keep the written value", out)
+        self.assertIn("still reads 0", out)
+        self.assertNotIn("may be stuck", out)
+        self.assertNotIn(self.point_id, self.em.pending_writes)
+
+    def test_accepted_write_read_back_changed_is_not_called_not_kept(self):
+        """Degree minutes (781) move between write and read, and 3823 snaps
+        5 kW to 4 kW: changed from before the write, but not to the written
+        value. Logged at INFO with both values, not as "didn't keep"."""
+        from nibe_entity_manager import _STALE_WRITE_AGE_S
+
+        self._add_pending(value=-1300, age_offset=_STALE_WRITE_AGE_S + 5)
+        self.em.pending_writes[self.point_id]["written_at"] = time.time() - _STALE_WRITE_AGE_S
+        self.em.pending_writes[self.point_id]["before"] = 0
+        self.em.bulk_data[self.point_id]["raw_value"] = -1393
+        with self.assertLogs("nibe.commands", level="INFO") as cm:
+            self.em._update_entity_state(self.entity_info)
+        out = " ".join(cm.output)
+        self.assertIn("now reads -1393 (0 before the write)", out)
+        self.assertFalse(any(m.startswith("WARNING") for m in cm.output), cm.output)
+        self.assertNotIn(self.point_id, self.em.pending_writes)
+
+    def test_confirmation_logged_at_info(self):
+        """A read-back that matches is visible at the default log level."""
+        self._add_pending(value=1)
+        self.em.bulk_data[self.point_id]["raw_value"] = 1
+        with self.assertLogs("nibe.commands", level="INFO") as cm:
+            self.em._update_entity_state(self.entity_info)
+        self.assertTrue(any("confirmed by API" in m for m in cm.output), cm.output)
+        self.assertNotIn(self.point_id, self.em.pending_writes)
+
     # ── edge cases ────────────────────────────────────────────────────────────
 
     def test_is_ok_false_publishes_offline(self):
@@ -2563,6 +2607,15 @@ class TestHandleCommandWorkerGaps(unittest.TestCase):
         with patch("nibe_entity_manager.time.time", return_value=5_000.0):
             em._handle_command_worker(self._entity_info(), 1, "1", "c")
         self.assertEqual(em.pending_writes[100]["started_at"], 5_000.0)
+
+    def test_an_accepted_write_is_marked_written(self):
+        """The eviction can then tell "not kept" from "executor stuck"."""
+        em = _make_em()
+        em._api.write_point.return_value = True
+        em.pending_writes[100] = {"point_id": 100, "value": 1, "timestamp": 1.0, "cmd_id": "c"}
+        with patch("nibe_entity_manager.time.time", return_value=5_000.0):
+            em._handle_command_worker(self._entity_info(), 1, "1", "c")
+        self.assertEqual(em.pending_writes[100]["written_at"], 5_000.0)
 
     def test_a_non_controlling_switch_write_starts_an_ha_late_tail(self):
         """Its late arrivals are linked as from an HA write, not as a change
