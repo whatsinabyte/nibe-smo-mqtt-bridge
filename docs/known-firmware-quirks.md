@@ -161,6 +161,30 @@ read/write vs. read-only mode, set on the controller (installer menu
 7.5.15) — in read-only mode, every write is silently accepted and
 discarded the same way.
 
+## An accepted write can read back as a different value
+
+Some writes are accepted ("modified") and applied, yet the next read
+doesn't return the written value. Observed on an S1155 over 315 writes
+(10.–28.11.2026); all other written points read back exactly.
+
+- **781 "Degree minutes" keeps counting.** The controller takes the
+  written value and goes on integrating from it, updating about once a
+  minute, so a read only matches when it lands before the next update:
+  39 of 101 writes never read back exactly, but every time the value read
+  next was a few DM from the written one (−130 written, −135.8 two minutes
+  later). Once (26.11) it read 0 two minutes after a write: the controller
+  resets degree minutes on its own at times, whatever was written.
+- **3823 "Max. internal additional heat" is rounded down to a heater
+  step.** The steps depend on how the internal heater is connected; on
+  this S1155 menu 7.1.5.1 offers 2, 4, 6 and 9 kW. 0 and 2 kW read back
+  exactly; 5 kW read back as 4 kW all three times it was written. The
+  register's own range (0–45 in 0.5 steps) doesn't show the steps.
+
+The bridge releases its hold on such a write after about 100 s and logs
+the written value with what it reads now and read before the write; only
+a value that didn't change at all (4564, see "Hot water status on a
+ground-source unit") is logged as not kept.
+
 ## `isWritable` doesn't reliably say whether a point can be written
 
 Every point's metadata carries both a `modbusRegisterType` and an
@@ -174,7 +198,8 @@ read-only values:
 - 3478 "Reset alarm": a trigger-only register, so a reset that can't be
   written makes no sense.
 - 4064 "Oper. mode", with its own value mapping (Auto / Manual / Add. heat).
-- 4030 "More hot water (Number of minutes)".
+- 4030 "More hot water (Number of minutes)" — this one does reject
+  writes (HTTP 400 on an S1155).
 - 55749 "Block new compressor" (range 0–1).
 - 5222 "Delay timer EME".
 - 3937 "Auxiliary operation on alarm".
@@ -288,7 +313,12 @@ from real-world log evidence, one raw value at a time.
 - **Point 1021 ("Operating mode PV panels")** — `10 = Off`, `40 = On`,
   same family, confirmed empirically (GitHub issue #29).
 - **Point 1758 ("Priority")** — `10/20/30/40/60` mapped to
-  Off/Hot water/Heating/Pool/Cooling.
+  Off/Hot water/Heating/Pool/Cooling. `20` = Hot water confirmed on an
+  S1155 (ground source with a hot water tank): over six weeks of 1-minute
+  samples it, and the same value of 55000, coincided with the diverter
+  valve QN10 (2002) in its hot water position for ~4800 minutes, while
+  "Used compressors hot water" (2706) read 1. Pool (`40`) is still
+  unobserved.
 - **Points 1762-1766 (shunt/pump operating-mode family)** — `10/20/30`
   (and `1766` additionally `40/50`) mapped to
   Off/Opening/Closing/Active/Passive variants.
@@ -376,7 +406,19 @@ status, observed alongside its other status entities:
 - 56150, all sub units operating prio (read-only): 0 = Idle, 1 = Heating,
   2 = Cooling, observed on a live controller in step with its other status
   entities. The values for hot water and pool haven't been observed yet and
-  show as plain numbers.
+  show as plain numbers. On a standalone S1155 it read 0 for six weeks
+  through every heating and hot water run: there it doesn't follow the
+  unit's own compressor.
+- 250, current hot water mode controlled by (read-only, input register
+  137), on an S1155 over six weeks (see "Hot water status on a ground-source
+  unit" below): 0 = the hot water mode setting, 1 = Smart control, 3 =
+  periodic increase, 5 = an AUX input set to "Temp. more hot water", 10 =
+  an AUX input set to "Block hot water". 7 and 15 were seen for one to four
+  minutes in total and show as plain numbers.
+- 1777, current hot water mode (read-only, input register 1038, titled
+  "without SPA/SC"), same data: 0/1/2 = Small/Medium/Large as in the hot
+  water demand setting 3697, 3 = periodic increase, -1 = blocked (while 250
+  read 10).
 
 Without a translation for a label, the English label is shown, the same
 fallback the API itself uses.
@@ -428,6 +470,74 @@ heating medium pump" for hot water, heating and pool (menu 7.1.2.2, on/off
 in the S1155 installer manual), are 0–1 holding registers declared with unit
 `%`, so they too auto-detected as 0–1 numbers. Also overridden to `switch`
 (GitHub issue #82, from an S1155's own dump).
+
+Likewise 4963 and 4964, "Block freq 2 / 1 activated" (holding registers 942
+/ 943): the internal compressor's blocked-frequency bands on an S1155 (menu
+7.1.3.1), 0–1 holding registers that showed as 0–1 numbers. Overridden to
+`switch`; the Modbus integration (yozik04/nibe, 40943 / 40944) has them as
+switches too. The bands' start and stop frequencies are only served while
+their band is activated, so an installation with both bands off has no
+points for them: switching band 1 on through the API (4964 = 1, an S1155,
+November 2026) made the controller serve 4966 "BlockFreq 1 start" and 4968
+"BlockFreq 1 stop" 19 seconds later (50 and 94 Hz there; Modbus registers
+40946 / 40948 became readable at the same time), and switching it off
+removed them again. As a number, a write to 4964 opened no scan window —
+only switch and select writes do — so the bridge indexed both as new
+permanent points and created no entities for them; as a switch, the write
+opens the window and links them to it as dynamic points.
+
+## Hot water status on a ground-source unit (S1155)
+
+Observed on an S1155 with a hot water tank over six weeks (October–November
+2026, 1-minute samples). Its AUX inputs were set to "Temp. more hot water"
+(AUX4), "External adjustment" (AUX5), "Block hot water" (AUX6) and "Block
+heating" (AUX7), switched by an external controller, and a weekly periodic
+increase was set (2685/3706/3708, 7 days, 00:45, stop 55 °C).
+
+- **Whether an AUX input is closed isn't served as a point**, except for
+  the SG Ready inputs A and B (3263, 3264). "Blocked" (1821) and "External
+  blocking" (1820) never changed while the hot water and heating blocks
+  were switched hundreds of times. The hot water block and the more hot
+  water input show up only as values of 250 and 1777 (see "Inconsistent
+  `description` field parsing" above). External adjustment does show: the
+  binary sensor "External adjustment climate system 1" followed AUX5 to
+  within a few minutes. Nothing shows the heating block.
+- **A periodic increase is visible only through 250 = 3** (and 1777 = 3).
+  No point says one is due or running.
+- **2685 "Date, periodic hot water" is the next run's date**, days since
+  2010-01-01 (raw 6179, read through Modbus at the same moment, is
+  2026-12-02). It moves on by the interval when a run *starts* — at the
+  start time, or, when hot water is blocked then, as soon as the block
+  ends — not when the run reaches its stop temperature. Runs that ended
+  below the stop temperature (cut short, or stalled under a low power
+  limit) moved it on all the same, so it can't tell whether the last
+  increase succeeded.
+- **1942 "More hot water status" is on whenever the effective mode is
+  Large**: with Large selected, during an AUX more hot water request, and
+  during a periodic increase. It isn't specific to the "More hot water"
+  function of menu 2.1.
+- **4564 "More hot water" and 4030 "More hot water (Number of minutes)"
+  stayed 0** throughout, also while 250 read 5 (the AUX input) — the AUX
+  request doesn't use them. Both declare a degenerate range (minimum equal
+  to maximum), so the bridge falls back to ±100 around the current value
+  (`nibe_discovery_config.py`); what they read while menu 2.1 is in use
+  hasn't been observed yet.
+- **4564 accepts a write but the controller doesn't keep it.** Writing 1
+  was answered as successful ("modified") in five tests on an S1155
+  (27.–28.11.2026): with the AUX hot water block active, with the AUX "temp.
+  more hot water" input active, with that input's relay closed but the
+  block input unset, and twice with both AUX inputs set to "not used" (250
+  reading 0, so no AUX was controlling hot water). Every time the bulk read
+  kept returning 0, no charge started and nothing else changed; the bridge
+  released its hold after 116–128 s (see "A successful HTTP status doesn't
+  mean the write was applied"). So the AUX inputs don't override it: either
+  the controller ignores API writes to this function, or 4564 isn't the
+  point behind menu 2.1's "More hot water".
+- **4030 rejects writes outright** — HTTP 400 `{"error":"Bad request"}`,
+  also with both AUX inputs unset — so a duration can't be set before
+  4564. Its firmware `isWritable` flag is false as well (see below); it is
+  most likely a countdown the controller fills itself. The bridge shows it
+  as a read-only sensor.
 
 ## No sign of whether a number is a code, a quantity or a running total
 

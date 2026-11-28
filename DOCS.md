@@ -343,6 +343,7 @@ Every entity exposes static attributes from the firmware metadata, visible in th
 | `default_status` | Number, select and switch settings with a factory default only: `default` while the value equals it, and once it differs `✏️ default: 20 °C` — on/off for a switch, the option for a select, in your language. Follows the value live; the Nibe Menus tiles show it next to the value. |
 | `point_id` | The numeric register ID used internally by the bridge and the REST API. |
 | `modbus_register` | The Modbus register address — for cross-referencing with installer documentation. |
+| `modbus_register_type` | `input` or `holding`. Input and holding registers are numbered separately and some numbers exist in both, so a register is identified by the two together. With the Modbus integration (nibe_heatpump), input register *n* is its entity `…_3xxxx` with 30001 + *n*, holding register *n* `…_4xxxx` with 40001 + *n*. Absent for points without a Modbus register. |
 | `writable` | `true` if the register accepts write commands. |
 | `description` | The firmware's own description string, where provided. Sometimes contains enum value meanings. |
 | `mapping` | Only on sensors and selects whose value labels come from the bridge rather than the firmware: `confirmed` (checked against a live controller), `partial` (some values confirmed; an unknown value shows as a plain number) or `inferred` (not confirmed on a controller yet). |
@@ -458,7 +459,7 @@ action:
 
 ### Reading entity attributes in templates
 
-Every entity exposes `point_id`, `modbus_register`, `writable`, and `default_value` as attributes. These are accessible in templates:
+Every entity exposes `point_id`, `modbus_register`, `modbus_register_type`, `writable`, and `default_value` as attributes. These are accessible in templates:
 
 ```yaml
 # Show current heating curve offset vs factory default
@@ -705,6 +706,14 @@ Accepts a direct compressor power request in kW, bypassing the normal degree-min
 ### Register 55749 — Block new compressor (Modbus 5551)
 
 Appears in the firmware as a boolean holding register but is marked `isWritable: false` in the REST API. Only becomes responsive to external writes during an active system event. Without the ability to observe its behaviour during a real block event, there is no basis for writing a correct integration.
+
+### Register 4030 — More hot water, number of minutes
+
+Flagged `isWritable: false` by the firmware, and on an S1155 the controller answers every write with HTTP 400 "Bad request". It most likely counts down the minutes left of a running "More hot water" (menu 2.1), filled in by the controller itself, so it is shown as a read-only sensor.
+
+### Registers 257, 4908, 4909 — Inverter fault reset, Initiate inverter, Force initiated inverter
+
+Trigger registers for the compressor's inverter. The firmware declares no range for them (minimum equals maximum), so as numbers they would get the bridge's ±100 fallback slider, and what a written value starts is undocumented. They have never been written on a live unit; an inverter fault is reset at the display. Shown as read-only sensors.
 
 ---
 

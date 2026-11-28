@@ -7,6 +7,69 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+Hot water observations from an S1155 (ground source with a hot water tank):
+two hot water status sensors get value labels, the priority's hot water
+value is confirmed, and every entity tells input from holding registers.
+
+### Added
+
+- **`modbus_register_type` attribute** (`input` or `holding`). Input and
+  holding registers have overlapping numbers (74 exist in both), so
+  `modbus_register` alone didn't identify a register — e.g. 1078 is input
+  "More hot water status" and holding "Defrosting time FLM 3". With both,
+  an entity of the Modbus integration (30001 + n / 40001 + n) maps to its
+  bridge entity exactly.
+
+### Changed
+
+- **"Current hot water mode controlled by" (250) and "Current hot water
+  mode" (1777) show what controls the hot water.** 250: Hot water mode,
+  Smart control, Periodic increase, Temp. more hot water (AUX), Blocked
+  (AUX); 1777: Blocked, Small, Medium, Large, Periodic increase. Observed
+  on an S1155 over six weeks, each value against what the unit did; marked
+  `partial`, as 250 also showed 7 and 15 briefly. They were plain numbers,
+  and they are the only points that show a hot water block or more hot
+  water request through an AUX input, or a periodic increase in progress.
+
+- **"Block freq 1 / 2 activated" (4964 / 4963) are switches**, not 0–1
+  numbers: the internal compressor's blocked-frequency bands on an S1155.
+  As numbers, switching a band on opened no scan window, so the band's
+  start and stop frequencies (4966 / 4968), which the controller serves
+  only while the band is on, were indexed as permanent points and got no
+  entities; as switches they are learned as the band's dynamic points.
+
+- **Priority (1758, 55000): Hot water confirmed** on an S1155, in step with
+  the hot water diverter valve. Pool is still unobserved, so the mapping
+  stays `partial`.
+
+- **"More hot water (Number of minutes)" (4030) is a read-only sensor.** The
+  controller answers every write with HTTP 400 and the firmware flags it
+  not writable; as a number it offered a control that always failed. The
+  old `number` entity is replaced by a `sensor`.
+
+- **Inverter fault reset (257), Initiate inverter (4908) and Force
+  initiated inverter (4909) are read-only sensors.** Trigger registers with
+  no declared range, so they were -100–100 numbers where a stray value could
+  start an inverter action. The old `number` entities are replaced by
+  `sensor`s.
+
+- **A write that never reads back says what the controller did.** When the
+  API accepted a write but no read-back matched within the hold, the warning
+  said "the write executor may be stuck". Now, with the written value and
+  the value read: if the controller still reads what it read before the
+  write, a warning says it didn't keep the value (4564 "More hot water" on
+  an S1155, whatever the AUX inputs are set to); if it reads something else,
+  an info line says the controller adjusted it or the value moved on since
+  (781 "Degree minutes" counts on between write and read; 3823 "Max.
+  internal additional heat" is rounded down to a heater step: 5 kW read
+  back as 4). The executor
+  warning stays for a write that started and never returned. A matching
+  read-back ("confirmed by API") is logged at INFO, not DEBUG.
+
+---
+
 ## [1.4.6] — 2026-11-03
 
 A full mutation-testing run across all modules found test gaps and a number

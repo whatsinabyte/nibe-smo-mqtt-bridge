@@ -328,7 +328,34 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # All sub units operating prio (an input register). Values as observed
         # on a live controller, in step with its other status entities;
         # hot water and pool weren't observable there and stay raw numbers.
+        # On a standalone S1155 (ground source, own compressor EB100) it read
+        # 0 for six weeks through every heating and hot water run, so it
+        # does not follow a unit's own compressor there.
         56150: {0: "Idle", 1: "Heating", 2: "Cooling"},
+        # Current hot water mode controlled by (input register 137) — no
+        # firmware description. Observed on an S1155 over six weeks (Oct–Nov
+        # 2026, 1-min samples), each value against what was happening:
+        # 0 with hot water mode Large selected (5975 min), 1 with Smart
+        # control (18340 min), 3 for every periodic increase — each one began
+        # when "Date, periodic hot water" (2685) moved on to the next date and
+        # lifted BT7 to ~57 °C —, 5 only while an AUX input set to "Temp.
+        # more hot water" was closed (2459 min, never otherwise), 10 while an
+        # AUX input set to "Block hot water" was closed (38361 min against 15
+        # with it open). 7 and 15 were seen for 1-4 minutes and stay numbers.
+        250: {
+            0: "Hot water mode",
+            1: "Smart control",
+            3: "Periodic increase",
+            5: "Temp. more hot water (AUX)",
+            10: "Blocked (AUX)",
+        },
+        # Current hot water mode (input register 1038; the firmware's title
+        # says "without SPA/SC") — no firmware description. Same S1155 data
+        # as 250: 0/1/2 follow the Small/Medium/Large encoding of the hot
+        # water demand setting (3697; 0/1 while Smart control picks, 2 with
+        # Large), 3 during every periodic increase, -1 whenever hot water was
+        # blocked through an AUX input (250 = 10).
+        1777: {-1: "Blocked", 0: "Small", 1: "Medium", 2: "Large", 3: "Periodic increase"},
         # Labels from the myUplink cloud API's own option list for these
         # points (enumValues), which uses the same point ids. 10897 and
         # 14952 aren't in the reference dump: they appear only under
@@ -468,6 +495,10 @@ MAPPING_STATUS: dict[int, str] = {
     5269: "confirmed",
     # 0/1/2 observed on a live controller; hot water and pool not yet.
     56150: "partial",
+    # Hot water mode status, observed on an S1155 (see VALUE_MAPPINGS);
+    # 250's 7 and 15 not yet explained.
+    250: "partial",
+    1777: "partial",
     # Read and written on an S1155's own menus (GitHub issue #82).
     3697: "confirmed",
     3753: "confirmed",
@@ -503,7 +534,11 @@ MAPPING_STATUS: dict[int, str] = {
     2527: "partial",
     # Priority: Off (10), Heating (30) and Cooling (60) confirmed against
     # 56150 over a day of a live controller's history, every change in step;
-    # Hot water (20) and Pool (40) not observable there.
+    # Hot water (20) and Pool (40) not observable there. Hot water (20)
+    # confirmed on an S1155 (Oct–Nov 2026): in step with the diverter valve
+    # QN10 (2002) in its hot water position for ~4800 min, both here and in
+    # 55000, while "Used compressors hot water" (2706) read 1. Pool (40)
+    # still unobserved.
     1758: "partial",
     # Frost protection, heat pumps 1-8: labels borrowed from the outdoor
     # unit's defrost registers, which share the 0/1/2 domain (CHANGELOG
@@ -718,6 +753,12 @@ ENTITY_TYPE_OVERRIDES: dict[int, str] = {
     8982: "switch",  # Away mode — max=0 in metadata (firmware quirk) so auto-detects as number
     3754: "switch",  # Activate forced control — same firmware quirk
     8060: "switch",  # Defrost requested (EB101) — 0–1 holding register, but s8, so auto-detects as number
+    # Block freq 1 / 2 activated (holding registers 943 / 942): the internal
+    # compressor's blocked-frequency bands on an S1155 (menu 7.1.3.1); 0–1,
+    # auto-detected as a number. The Modbus integration (yozik04/nibe,
+    # registers 40944 / 40943) shows them as switches.
+    4963: "switch",
+    4964: "switch",
     # Automatic speed, heating medium pump GP1 (menu 7.1.2.2, on/off in the
     # S1155 manual): 0–1, but declared with unit "%", so auto-detects as a
     # 0–1 % number (ground-source models, GitHub issue #82).
@@ -756,10 +797,13 @@ UNIT_OVERRIDES: dict[int, str] = {
     50825: "%",  # THS-10 accessory point — firmware reports no unit but value is %
     50827: "%",  # Humidity: ths-10 — firmware unit is "%RH", which HA's auto-detection rejects
     # variableType=date registers — point 2685 ("Date, periodic hot water")
-    # is the only known instance.  The raw integerValue (e.g. 5265) is
-    # suspected to be days since 2010-01-01 (5265 → 2024-06-01 is consistent
-    # with one live installation), but this is unverified.  Exposed as a plain
-    # sensor showing the raw integer until the encoding is confirmed.
+    # is the only known instance.  The raw integerValue is days since
+    # 2010-01-01, and the sensor publishes it as a date (entity manager,
+    # device_class date).  Confirmed on an S1155 (Nov 2026): raw 6179 read
+    # through Modbus (register 31562) at the same time as 2026-12-02 here,
+    # and the date is the NEXT periodic increase — it moved on by the 7-day
+    # interval at the 00:45 start time each week, when the run started
+    # (even when that run never reached its stop temperature).
     # variableType=time registers — formerly exposed as number with "s" unit.
     # Now exposed as HA time entities (HH:MM:SS), no unit needed.
     # Unit overrides below are intentionally removed; see ENTITY_TYPE_OVERRIDES.
@@ -1360,6 +1404,16 @@ SAFETY_READ_ONLY_POINTS: frozenset[int] = frozenset(
     {
         # Block new compressor — responds only during an active system event.
         55749,
+        # More hot water, minutes remaining — the controller answers every
+        # write with HTTP 400 (S1155, 28.11.2026); isWritable is false too.
+        4030,
+        # Inverter fault reset, Initiate inverter, Force initiated inverter —
+        # trigger registers with no declared range (shown as -100..100
+        # numbers), never written on a live unit; a stray slider value could
+        # start an inverter action.
+        257,
+        4908,
+        4909,
         # Set point value power — a direct compressor power request with no
         # firmware timeout, kept across power cycles.
         55884,

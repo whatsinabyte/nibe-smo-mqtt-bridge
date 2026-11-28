@@ -1934,14 +1934,52 @@ class EntityManager:
                 # finished is.
                 started_at = pending_entry.get("started_at")
                 if started_at is not None and time.time() - started_at > _STALE_WRITE_AGE_S:
+                    written_at = pending_entry.get("written_at")
                     # pragma: no mutate start
-                    log_commands.warning(
-                        "Pending write [%s] for point %d is %ds old — "
-                        "the write executor may be stuck. Evicting stale entry.",
-                        pending_entry.get("cmd_id", "?"),
-                        point_id,
-                        int(time.time() - started_at),
-                    )
+                    if written_at is not None:
+                        # The API accepted the write, but no read-back since
+                        # matched it exactly.
+                        read = self.bulk_data.get(point_id, {}).get("raw_value")
+                        before = pending_entry.get("before")
+                        args = (
+                            pending_entry.get("cmd_id", "?"),
+                            pending_entry.get("value"),
+                            point_id,
+                            int(time.time() - written_at),
+                        )
+                        if read is not None and read == before:
+                            # Unchanged: the controller dropped or reset the
+                            # value (4564 "More hot water" on an S1155).
+                            log_commands.warning(
+                                "Write [%s] of %s to point %d was accepted by the API "
+                                "%ds ago, but the controller still reads %s, as before "
+                                "the write — it didn't keep the written value. "
+                                "Releasing hold.",
+                                *args,
+                                read,
+                            )
+                        else:
+                            # Changed, but not to the written value: the
+                            # controller adjusted it (3823 kept 4 kW for 5 kW
+                            # on an S1155) or it moves on its own (781 degree
+                            # minutes count on between write and read).
+                            log_commands.info(
+                                "Write [%s] of %s to point %d was accepted by the API "
+                                "%ds ago; the controller now reads %s (%s before the "
+                                "write) — adjusted by the controller, or the value "
+                                "has moved on since. Releasing hold.",
+                                *args,
+                                read,
+                                before,
+                            )
+                    else:
+                        log_commands.warning(
+                            "Pending write [%s] for point %d is %ds old — "
+                            "the write executor may be stuck. Evicting stale entry.",
+                            pending_entry.get("cmd_id", "?"),
+                            point_id,
+                            int(time.time() - started_at),
+                        )
                     # pragma: no mutate end
                     self.pending_writes.pop(point_id)
                     pending_entry = None
@@ -1952,7 +1990,7 @@ class EntityManager:
                     bulk_raw = self.bulk_data.get(point_id, {}).get("raw_value")
                     if bulk_raw is not None and bulk_raw == pending_entry.get("value"):
                         # pragma: no mutate start
-                        log_commands.debug(
+                        log_commands.info(
                             "Pending write [%s] for point %d confirmed by API "
                             "(raw=%s) — releasing hold",
                             pending_entry.get("cmd_id", "?"),
@@ -4107,6 +4145,11 @@ class EntityManager:
                     "payload": payload,
                     "timestamp": time.time(),
                     "cmd_id": cmd_id,
+                    # What the controller read before the write, so a write
+                    # that never reads back can be told apart: unchanged (not
+                    # kept) or changed to something else (adjusted by the
+                    # controller, or a value that moves on its own).
+                    "before": None if current is None else current.get("raw_value"),
                 }
             self._publish_requested_state(entity_info, value, payload)
 
@@ -4350,6 +4393,13 @@ class EntityManager:
             # pragma: no mutate start
             log_commands.info("%sWrite successful for point %d", prefix, point_id)
             # pragma: no mutate end
+            # The controller answered "modified". If the read-back never
+            # matches, the eviction in _update_entity_state can then say the
+            # controller didn't keep the value instead of blaming the executor.
+            with self._pending_writes_lock:
+                pending_entry = self.pending_writes.get(point_id)
+                if pending_entry is not None:
+                    pending_entry["written_at"] = time.time()
             if self._write_notification_active and self.mqtt:
                 self._dismiss(self.mqtt, _NOTIF_WRITE_ERROR)
                 self._write_notification_active = False
