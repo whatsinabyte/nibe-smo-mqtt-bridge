@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [Unreleased]
+
+### Fixed
+
+- **A wireless unit's humidity in any slot now gets a unit Home Assistant
+  accepts.** The firmware reports it as `%RH`, which HA rejects for a humidity
+  sensor. Only the THS-10's 50827 was fixed, by point id, so a CDS-10's 50826
+  (and any other slot) kept `%RH`. The bridge now publishes `%` for every
+  `%RH` point and keeps the humidity device class. The THS-10's 50827 gains
+  the class it lacked.
+
+---
+
 ## [1.4.6] — 2026-11-03
 
 A full mutation-testing run across all modules found test gaps and a number

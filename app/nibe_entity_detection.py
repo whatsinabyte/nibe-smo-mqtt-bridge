@@ -754,7 +754,6 @@ CONFIG_ENTITY_TYPES: list[str] = ["switch", "number", "select", "button", "text"
 UNIT_OVERRIDES: dict[int, str] = {
     4562: "",  # switch (0=auto, 1=manual) — firmware wrongly reports unit='%'
     50825: "%",  # THS-10 accessory point — firmware reports no unit but value is %
-    50827: "%",  # Humidity: ths-10 — firmware unit is "%RH", which HA's auto-detection rejects
     # variableType=date registers — point 2685 ("Date, periodic hot water")
     # is the only known instance.  The raw integerValue (e.g. 5265) is
     # suspected to be days since 2010-01-01 (5265 → 2024-06-01 is consistent
@@ -1033,6 +1032,13 @@ _UNIT_TO_DEVICE_CLASS: dict[str, str] = {
 }
 
 # Firmware unit variants → canonical HA unit strings.
+# Units the firmware reports that Home Assistant does not accept for the device
+# class they imply. Applied only when the unit is published (ha_unit), after the
+# device class has been derived from the firmware's own unit: "%RH" gives
+# "humidity", but HA accepts only "%" for that class. Generic, so every wireless
+# unit's humidity point is covered whichever slot (point id) it occupies.
+_HA_UNIT_ALIASES: dict[str, str] = {"%RH": "%"}
+
 _UNIT_NORMALISE: dict[str, str] = {
     "days": "d",
     # Firmware mojibake: Latin-1 '°' mis-decoded as UTF-8 produces 'Â°'
@@ -1163,6 +1169,17 @@ def clean_unit(unit: object) -> str:
     # pragma: no mutate end
     cleaned = " ".join(cleaned.split())
     return _UNIT_NORMALISE.get(cleaned, cleaned)
+
+
+def ha_unit(unit: str) -> str:
+    """The unit string to publish to Home Assistant for a resolved unit.
+
+    Maps a firmware unit HA rejects for its device class to the one it accepts
+    ("%RH" -> "%"); any other unit is returned unchanged. The device class is
+    derived from the unmapped unit, so call this only for the published
+    ``unit_of_measurement``.
+    """
+    return _HA_UNIT_ALIASES.get(unit, unit)
 
 
 def apply_divisor(raw_value: int, divisor: int) -> str:

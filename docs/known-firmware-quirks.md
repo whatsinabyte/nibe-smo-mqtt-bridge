@@ -79,9 +79,12 @@ confirmed exceptions, corrected via `UNIT_OVERRIDES` /
   - 3861, floor drying ongoing time: `h`. 4030, more hot water minutes
     remaining: `min`.
   - 14314, available PV power reported over Modbus: `W`.
-- **Points 50825/50827 (THS-10 accessory) — firmware reports no unit, or
-  `%RH`,** for values that are plain percentages; HA's own unit
-  auto-detection rejects `%RH`. Both overridden to `%`.
+- **Wireless units' humidity points (THS-10 50827, CDS-10 50826, …) —
+  firmware reports `%RH`,** which HA rejects as the unit of a humidity
+  sensor (it accepts only `%`). The device class comes from `%RH` and the
+  unit is published as `%` (`ha_unit`), for any slot's point id. Point 50825
+  (THS-10 accessory) reports no unit at all for a plain percentage, and is
+  overridden to `%`.
 
 ## Declared min/max that's a storage-width artifact, not a real limit
 
