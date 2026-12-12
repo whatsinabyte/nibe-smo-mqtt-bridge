@@ -177,11 +177,51 @@ The largest module (~4,980 lines) and the core of the bridge. Owns the full life
 
 **Aid/smart mode cache:** `_publish_device_modes` serves aid/smart mode from `device_modes_cache` to avoid an extra device-info call every poll. The cache is refetched when dirty (set by the bridge's own mode writes and by Force Poll) and also whenever it is older than `_DEVICE_MODES_MAX_AGE_S` (5 minutes). Without that expiry, a mode changed on the controller itself or from another app never reached HA until the bridge restarted.
 
+**The running-totals guard, as a diagram.** The paragraph below gives the reasons and the details.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Published
+    Published --> Published: value at or above the last one<br/>(published and remembered)
+    Published --> Held: value below the last one<br/>(entity shown as unavailable)
+    Held --> Held: still lower, for less than _RUNNING_TOTAL_RESET_S
+    Held --> Published: value back at or above the last one
+    Held --> Published: lower for _RUNNING_TOTAL_RESET_S (15 min)<br/>accepted as a real reset and saved at once
+    note right of Published
+        Last values are saved at most hourly (_RUNNING_TOTALS_SAVE_S)
+        and loaded at start (_load_running_totals), so a drop right
+        after a power cut that restarted both is caught too
+    end note
+```
+
 **Running totals (`_running_total_dropped`):** a restarting controller can serve 0 for a lifetime counter (docs/known-firmware-quirks.md), and Home Assistant takes any decrease of a `total_increasing` sensor for a counter reset, counting the whole total again in its statistics. So a sensor whose discovery config has `state_class: total_increasing` (`entity_info["is_running_total"]`, set by the publisher) is published unavailable — availability only, the retained state keeps the last value — while its value, divisor applied, is below the last one published, and published as usual once it is back. A lower value lasting `_RUNNING_TOTAL_RESET_S` (15 minutes) is accepted as a real reset. The last values are written to `_RUNNING_TOTALS_FILE` at most hourly (`_RUNNING_TOTALS_SAVE_S`; they only go up, so an older copy is still a safe reference for a drop to 0, and the flash isn't written every poll) and at once when a reset is accepted, and loaded before the first fetch at startup, so a drop right after a power cut that restarted both is caught too. Countdowns are measurements, never `total_increasing`, so they don't pass here.
 
 **`baseline_point_ids` and re-learnability:** a point that first appears outside a post-write scan window, before its real controlling switch/select has ever been learned, gets indexed as a plain static point (`is_dynamic: False`) and added to `baseline_point_ids` rather than auto-enabled. The appearance-detection guard in `_fetch_bulk_data()` requires `point_id not in self.baseline_point_ids`, so `_update_entity_state`'s generic disable fallback discards the point from `baseline_point_ids` whenever it disables it (mirroring what the post-write-scan disappearance branch already did) — without this, a point that ever took this path would be permanently stuck unable to be routed through the dynamic-learning path again, even after a correct, HA-driven write to its real controller reopens a legitimate scan window.
 
 **A switch changed on the controller (`_controller_side_change`):** a scan window is opened by an HA write, so a switch flipped on the controller's own display used to leave the points it shows indexed as static. Each poll, before the bulk response is processed, `_controller_side_change` compares the candidate switches/selects in `dynamic_point_map` against the previous poll's values in `bulk_data`. When exactly one changed to a value not learned yet, no HA write is pending or queued, and no previously served point is missing other than a known dynamic one (a restarting controller serves a partial list with odd values), `_fetch_bulk_data` opens the same scan window an HA write does, for that point — bookkeeping only, nothing is written to the controller. It is opened in time for points arriving in that same poll as well as later ones (the firmware serves a switch's points about a minute after it changes), and turns change detection on for that poll even when no dynamic point is known yet. Each (point, value) opens at most one such window per run, so a switch the controller flips by itself can't keep the poll loop at the window's 5 s interval. A window already open for an HA write is left alone. The changelog entry it produces carries `triggered_by.changed_on: "controller"`, which the card shows as "set on the controller to".
+
+**The scan window's life, as a diagram.** The paragraphs below give the rules and the reasons: what a window records, when it is ambiguous, and what happens after it ends.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Idle
+    Idle --> Open: HA write to a switch or select with an unlearned value<br/>or a controlling one (_open_post_write_scan)
+    Idle --> Open: a switch is flipped on the controller<br/>(_controller_side_change)
+    Idle --> LateTail: HA write to a switch learned as showing nothing<br/>(tail starts after the 90 s)
+    Open --> Open: new points appear<br/>(_publish_dynamic_changes records them<br/>under the window's value)
+    Open --> Ambiguous: another switch changes<br/>(_other_switch_spoils_window)<br/>or the same switch gets a second value
+    Open --> Ended: 90 s (_POST_WRITE_SCAN_S), polling every 5 s
+    Ambiguous --> Ended: 90 s, nothing is recorded
+    Ended --> LateTail: update_all_states starts _late_tail<br/>(180 s plus one poll) and calls<br/>_finish_learning_window
+    LateTail --> Open: new points in a poll<br/>(_window_opened_by_poll)
+    LateTail --> Idle: first use, value changes,<br/>another switch changes, or time runs out
+    Idle --> [*]
+    note right of Idle
+        A window opened by a poll (_attributable_poll) needs
+        no HA write pending or queued and no sign of a
+        restarting controller
+    end note
+```
 
 **Learning window (`_finish_learning_window`, `_wait_for_learning_window`):** an HA write to a value not learned yet opens a scan window carrying that value (`ScanWindow.learning_value`). Points appearing in it are recorded as they arrive (`_publish_dynamic_changes`), and the window remembers that some did (`saw_points`). When it ends, `update_all_states` hands it to `_finish_learning_window`. If nothing appeared, that records "shows nothing" for the value, together with the switch's known points still present. Otherwise it leaves the value to a later write: when points appeared but weren't recorded under this value, when attribution was blocked (an API failure or a restarting controller in the window), or when shutdown cut the window short. The next write that would open a window of its own waits for it (`_wait_for_learning_window`, §3) and goes ahead as soon as the point set changes (`_release_learning_write`), after what appeared has been recorded. Waiting out the full window there made setting a point the switch had just shown wait up to 90 s. If a write to another switch takes the window over before it ends, the value stays unlearned too. Up to and including 1.4.4, a separate loop on the write worker did this detection by comparing the point list's size, with none of `_attributable_poll`'s guards.
 
@@ -366,6 +406,34 @@ When a write command arrives on a command topic:
 4. Poll values for that point are held back until the controller reports the written value, so a stale one can't replace the requested state
 5. On failure: the pending mark is cleared and the controller's own value is read back and republished (`_force_readback`); failing that, the next poll republishes it
 
+The same flow as a diagram. The upper half is the write itself, the lower half is what each poll does with the pending entry (`_update_entity_state`). The dotted line joins them.
+
+```mermaid
+flowchart TD
+    HA["HA sends a command<br/>(MQTT command topic)"] --> HC["_handle_command<br/>parse the payload"]
+    HC -->|"payload invalid"| DROP1["dropped, logged"]
+    HC -->|"value already set<br/>(not a button)"| DROP2["skipped as a duplicate"]
+    HC --> PEND["pending_writes[point] is set<br/>poll values for it are held back"]
+    PEND --> REQ["_publish_requested_state<br/>HA shows the requested value at once"]
+    REQ --> SUB["_submit_write<br/>single-worker write executor"]
+    SUB --> W["_handle_command_worker<br/>a switch or select that opens a scan window<br/>first waits in _wait_for_learning_window"]
+    W --> API["write_point to the controller REST API"]
+    API -->|"accepted"| OK["write counted as successful<br/>a switch or select opens or skips a scan window<br/>(see the learning window diagram)"]
+    API -->|"rejected or no answer"| FAIL["pending entry removed<br/>error notification"]
+    FAIL --> RB["_force_readback<br/>controller value is read and republished"]
+
+    OK -.->|"every poll"| UES["_update_entity_state"]
+    UES --> Q1{"pending entry<br/>for the point?"}
+    Q1 -->|"no"| PUB["controller value published<br/>as usual"]
+    Q1 -->|"yes"| Q2{"read-back equals<br/>the written value?"}
+    Q2 -->|"yes"| CONF["confirmed by API<br/>pending entry removed"]
+    Q2 -->|"no"| Q3{"older than _STALE_WRITE_AGE_S<br/>since the worker started it?"}
+    Q3 -->|"yes"| EVICT["warning, pending entry evicted"]
+    Q3 -->|"no"| HOLD["held back<br/>requested value stays shown"]
+    CONF --> PUB
+    EVICT --> PUB
+```
+
 `optimistic: false` in the discovery config keeps HA following the bridge's state topic rather than the command payload. The bridge publishes the requested state at once rather than after the write, because HA's toggle flips back when the state hasn't followed within two seconds, and the controller takes about 1.5 s, sometimes more, to accept a write: publishing only after it made a switch go on, off and on again.
 
 ### 5.3 Startup sequence
@@ -382,6 +450,23 @@ When a write command arrives on a command topic:
 10. Enter poll loop
 
 Steps 3–5 happen before the poll loop starts, so HA always has a consistent entity set on app restart.
+
+**What a reconnect and Home Assistant's birth message trigger, as a diagram.** The two paragraphs below say why each step is there.
+
+```mermaid
+flowchart TD
+    CONN["MQTT connects or reconnects<br/>(on_connect)"] --> RS["resubscribe_all<br/>subscriptions replayed, _state_sent cleared"]
+    RS --> RA["republish_availability"]
+    RA --> RRS["republish_retained_state"]
+    RS -.-> POLL["the poll a reconnect forces<br/>publishes every state again"]
+    BIRTH["Home Assistant birth message<br/>online on homeassistant/status<br/>(_handle_ha_status)"] --> RRS
+    RRS --> Q{"shutdown has begun?"}
+    Q -->|"yes"| NONE["nothing is republished"]
+    Q -->|"no"| RM["_resend_dynamic_removals<br/>clears the config of known dynamic points<br/>that have no entity"]
+    RM --> ENT["each active entity<br/>forget_published_hashes, publish_entity_discovery"]
+    ENT --> CAT["management discovery, the card's catalog<br/>and enabled set"]
+    CAT --> REC["wanted and reclassified points, applied mode,<br/>dynamic map, snapshots, changelog"]
+```
 
 **Retained state is republished, not assumed.** The bridge treats its retained MQTT messages as the record of which entities exist (step 4 reads the discovery configs back), but retained messages survive a broker restart only if the broker persists them: Mosquitto doesn't by default, and even with persistence it saves only on a clean shutdown and periodically, so a crash loses recent changes. Reconnecting used to restore only subscriptions, availability and states — after a broker lost its retained messages the card went empty, every entity vanished at Home Assistant's next restart, and the bridge's own next restart found no configs, took it for a fresh install and re-applied the mode, dropping manual additions. `EntityManager.republish_retained_state()` now republishes everything the bridge keeps retained — entity discovery (bypassing the unchanged-config cache via `forget_published_hashes`), management discovery, the card's catalog and enabled set, the wanted/reclassified/applied-mode records, the dynamic map, snapshots and changelog — on every reconnect, and when Home Assistant's MQTT birth message (`online` on `homeassistant/status`) says HA has started, HA's documented convention for discovery publishers. On a broker that kept everything it sends the same payloads again. It does nothing once shutdown has begun: with `remove_frontend`, shutdown clears every retained topic, and a reconnect landing in that window would otherwise put them all back.
 
