@@ -27,6 +27,16 @@ A clear description of what is wrong and what you expected to happen.
 
 List any accessories connected to the controller's internal bus (e.g. THS-10 room sensor, ERS S10, AXC 30, S135, pool heating). Write "none" if no accessories.
 
+## If an accessory or a point is involved
+
+Answer what you can. [Troubleshooting](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/DOCS.md#troubleshooting) ("An accessory or a point behaves unexpectedly") says how to find each one. Delete this section if it does not apply.
+
+- What the controller's own display shows:
+- Does it also happen with the app stopped? yes / no / not tried
+- Is the API user read-only (Menu 7.5.15)? yes / no
+- Point ids and their values in the bridge:
+- Point list (`points.json`) attached, with private details removed? yes / no
+
 ## Steps to reproduce
 
 1. 
