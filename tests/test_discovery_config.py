@@ -248,6 +248,41 @@ class TestBuildSensorConfigAccumulatingVsInstant(unittest.TestCase):
         self.assertNotIn("device_class", config)
 
 
+class TestBuildSensorConfigHumidityUnit(unittest.TestCase):
+    """Wireless units (THS-10, CDS-10) report humidity as "%RH". HA accepts
+    only "%" for the humidity class, so the class comes from "%RH" and the
+    unit is published as "%" — for any slot's point id, not a fixed few."""
+
+    def test_percent_rh_is_published_as_percent_with_humidity_class(self):
+        from nibe_discovery_config import build_sensor_config
+
+        for point_id in (50826, 50827, 50828, 50865):
+            config = {}
+            build_sensor_config(
+                config, "state/h", point_id, "%RH", "Humidity: room", {"divisor": 10, "decimal": 0}
+            )
+            self.assertEqual(config["unit_of_measurement"], "%", point_id)
+            self.assertEqual(config["device_class"], "humidity", point_id)
+            self.assertEqual(config["state_class"], "measurement", point_id)
+
+    def test_other_units_are_published_unchanged(self):
+        from nibe_discovery_config import build_sensor_config
+
+        config = {}
+        build_sensor_config(config, "state/t", 50661, "°C", "Temperature: room", {"divisor": 10})
+        self.assertEqual(config["unit_of_measurement"], "°C")
+
+    def test_plain_percent_gets_no_humidity_class(self):
+        """A plain "%" (e.g. 50825, no unit from the firmware) stays
+        unclassified: only the firmware's own "%RH" implies humidity."""
+        from nibe_discovery_config import build_sensor_config
+
+        config = {}
+        build_sensor_config(config, "state/h", 50825, "%", "Odd", {"divisor": 10})
+        self.assertEqual(config["unit_of_measurement"], "%")
+        self.assertNotIn("device_class", config)
+
+
 class TestBuildSensorConfigDeviceClassOverride(unittest.TestCase):
     """DEVICE_CLASS_OVERRIDES.get(point_id, ...) must be keyed on the
     actual point_id — a mutation to the lookup key (e.g. None) would only
