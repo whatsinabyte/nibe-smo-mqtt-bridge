@@ -26,6 +26,7 @@ from nibe_entity_detection import (
     DEVICE_CLASS_OVERRIDES,
     TOTAL_INCREASING_POINTS,
     get_entity_options,
+    ha_unit,
     map_device_class,
 )
 
@@ -209,10 +210,12 @@ def build_sensor_config(
     if point_id == _DATE_SENSOR_POINT_ID:
         config["device_class"] = "date"
         return
-    if unit:
-        config["unit_of_measurement"] = unit
-
+    # The class comes from the firmware's unit ("%RH" -> humidity); HA then
+    # needs the unit it accepts for that class ("%").
     device_class = DEVICE_CLASS_OVERRIDES.get(point_id, map_device_class("sensor", unit, title))
+    if unit:
+        config["unit_of_measurement"] = ha_unit(unit)
+
     is_instant = (
         point_id not in DEVICE_CLASS_OVERRIDES
         and unit == "kWh"

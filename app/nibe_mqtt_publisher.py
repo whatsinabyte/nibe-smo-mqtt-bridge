@@ -47,6 +47,7 @@ from nibe_entity_detection import (
     clean_unit,
     create_entity_id,
     get_value_mapping,
+    ha_unit,
     is_unitless_quantity,
     mapping_status,
 )
@@ -915,7 +916,7 @@ class MqttDiscoveryPublisher:
             "title": point["display_title"],
             "type": point["entity_type"],
             "writable": point.get("is_writable", False),
-            "unit": unit,
+            "unit": ha_unit(unit),
             "unit_overridden": unit_overridden,
             "unit_raw": metadata_dict.get("unit", ""),
             "min_value": metadata_dict.get("minValue"),
