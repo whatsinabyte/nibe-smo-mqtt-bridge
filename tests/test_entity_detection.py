@@ -432,7 +432,7 @@ class TestCreateEntityIdProperties(unittest.TestCase):
     @example(point_id=0)  # falsy — must still produce nibe_0
     @example(point_id=2685)  # date sensor special case
     @example(point_id=50662)  # THS-10 temperature (s32, divisor=10, 21.4°C)
-    @example(point_id=50827)  # THS-10 humidity (s32, divisor=10, %RH→% override)
+    @example(point_id=50827)  # THS-10 humidity (s32, divisor=10, unit %RH)
     @example(point_id=65535)  # max Modbus register
     def test_always_starts_with_nibe_prefix(self, point_id):
         from nibe_entity_detection import create_entity_id
@@ -3466,6 +3466,29 @@ class TestLastStatesFallbackPublishProperties(unittest.TestCase):
 # ===========================================================================
 # Phase 2 mutmut survivor tests — nibe_entity_detection.py genuine logic gaps
 # ===========================================================================
+
+
+class TestHaUnit(unittest.TestCase):
+    """ha_unit maps firmware units HA rejects for their class; all else as is."""
+
+    def test_percent_rh_becomes_percent(self):
+        from nibe_entity_detection import ha_unit
+
+        self.assertEqual(ha_unit("%RH"), "%")
+
+    def test_other_units_unchanged(self):
+        from nibe_entity_detection import ha_unit
+
+        for unit in ("", "%", "°C", "ppm", "kWh", "%rh", " %RH"):
+            self.assertEqual(ha_unit(unit), unit)
+
+    def test_humidity_class_is_derived_from_the_unmapped_unit(self):
+        """The mapping must come after the class lookup: "%RH" -> humidity,
+        but the mapped "%" is unclassifiable."""
+        from nibe_entity_detection import ha_unit, map_device_class
+
+        self.assertEqual(map_device_class("sensor", "%RH", "Humidity"), "humidity")
+        self.assertIsNone(map_device_class("sensor", ha_unit("%RH"), "x"))
 
 
 class TestCleanUnitLogicGaps(unittest.TestCase):
