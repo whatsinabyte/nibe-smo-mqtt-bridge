@@ -597,7 +597,8 @@ These items were considered and deliberately not pursued. Recorded here to avoid
 **Minimum firmware:** 4.5.7. Tested on 4.12.6.
 
 **THS-10 room sensor overrides** required because firmware reports non-standard units or wrong entity types:
-- Point 50827 (humidity): `UNIT_OVERRIDES` with `"%"` — firmware reports `%RH` which HA does not accept
+- Humidity points (50827, and every other wireless unit's): firmware reports `%RH`, which HA does not accept as a humidity unit. The class is derived from `%RH`, and `ha_unit()` publishes `%`; no per-point entry.
+- Point 50825: `UNIT_OVERRIDES` with `"%"` — firmware reports no unit
 - Points 5110, 5214, 32824: `ENTITY_TYPE_OVERRIDES` as `'switch'`
 
 **Other confirmed overrides:**
