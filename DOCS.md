@@ -56,6 +56,7 @@ When an accessory is physically connected to the controller's communication bus,
 | Climate / extra zones | AXC 30/40 zone modules | Up to 8 independent climate systems — supply temperature, room temperature, pump status |
 | Domestic hot water | VST 11/20, extra boiler sensors | Hot water temperature (top/bottom), three-way valve status, legionella prevention setpoints |
 | Ventilation | ERS 10/20/30, ALT 30 | Air flow rates, filter status, CO₂ levels, humidity, heat recovery efficiency |
+| Exhaust air module | FLM S45 (ground-source heat pumps, up to four units) | Cooling, pump, pump speed and defrosting time settings, and the collector in and out temperatures. Mapped from NIBE's manuals and firmware dumps, not yet verified on a real FLM |
 | PV solar | EME 20 | Real-time PV output (W), daily yield (kWh), total production |
 | Solar thermal | Solar 40/42 | Collector pump control, collector and tank temperatures |
 | Energy metering | EMK 500 / EMK S | Thermal energy and flow measurement |
@@ -781,6 +782,18 @@ By design — dynamic points are firmware-controlled. The bridge re-enables any 
 
 **I disabled a static entity via the HA cog but the bridge still polls it**
 When you disable a static entity via Settings → Devices → entity cog → Disable, the bridge detects this in real time and removes the entity from its active list. Use the Entity Manager card to re-enable it.
+
+**An accessory or a point behaves unexpectedly**
+Before opening an issue, these help to tell the bridge, the installation and the controller apart:
+1. **What does the controller's own display show?** An alarm, an info message, or a menu that disappears. Note the exact wording.
+2. **Does it also happen with the app stopped?** If you can, stop the app for a day. A problem that continues is in the installation or the controller, not in the bridge.
+3. **Is the API user read-only?** In Menu 7.5.15, a read-only user lets the bridge poll but not write. Switching to read-only for a while shows whether the bridge's writes are involved. Switch it back afterwards, since changes made in Home Assistant do not reach the controller while the user is read-only.
+4. **Which entities does the bridge show for it, and with which values?** Include their point ids (shown in the Entity Manager card).
+5. **A copy of the controller's point list**, plus the controller model and firmware version (Menu 3.7). On a computer on the same network:
+   ```
+   curl -k -u USERNAME:PASSWORD https://CONTROLLER_IP:8443/api/v1/devices/0/points > points.json
+   ```
+   The file contains your controller's serial number and live values, so remove what you do not want to share before attaching it to an issue.
 
 ---
 
