@@ -115,10 +115,7 @@ menus:
       - label: Room humidity (THS-10)
         range: '% RH (read-only)'
         point_id: 50827
-        note: 'Only present when a THS-10 wireless sensor is paired. Firmware reports the unit as "%RH" which Home Assistant
-          does not auto-detect — a unit override to "%" is required in the bridge configuration.
-
-          '
+        note: Only present when a THS-10 wireless sensor is paired.
       note: 'The THS-10 is a battery-powered wireless temperature and humidity sensor. It pairs via the SMO S40''s built-in
         wireless interface (no additional hardware needed). Once paired, it can replace the fixed wired room sensor and additionally
         enables humidity-based control functions in menu 1.3 and menu 7.1.7.2.
