@@ -417,6 +417,54 @@ The card shows it next to the save form or in the restore panel, plus a toast. B
 
 ---
 
+## Flows
+
+The two commands above, in the order things happen. The topic sections give the payloads.
+
+### Enabling and disabling an entity
+
+```mermaid
+sequenceDiagram
+    participant Card
+    participant Broker as MQTT broker
+    participant Bridge
+    participant HA as Home Assistant
+    Card->>Broker: point ID on nibe_enable_entity/set
+    Broker->>Bridge: _handle_enable
+    Note over Bridge: the handler returns at once,<br/>the work runs through _submit
+    Bridge->>Broker: retained discovery config for the point
+    Broker->>HA: the entity appears
+    Bridge->>Broker: availability online
+    Bridge->>Broker: first state, if the last bulk fetch has the point<br/>(otherwise the next poll)
+    Bridge->>Broker: enabled_state, retained
+    Broker->>Card: the card's list updates
+    Note over Card,Bridge: Disabling is the same on nibe_disable_entity/set<br/>(_handle_disable), with the discovery config cleared
+```
+
+### Snapshots
+
+```mermaid
+sequenceDiagram
+    participant Card
+    participant Broker as MQTT broker
+    participant Bridge
+    Card->>Broker: JSON command on snapshots/cmd<br/>(save, restore with flush or merge, or delete)
+    Broker->>Bridge: _handle_snapshot_cmd
+    Note over Bridge: the handler returns at once,<br/>the work runs through _submit
+    alt save
+        Bridge->>Bridge: save_snapshot
+    else restore
+        Bridge->>Bridge: restore_snapshot<br/>(refused in menus and all mode)
+    else delete
+        Bridge->>Bridge: delete_snapshot
+    end
+    Bridge->>Broker: snapshots/result, not retained<br/>(ok and a message)
+    Broker->>Card: shown next to the form or in the restore panel, and as a toast
+    Note over Bridge,Card: the retained snapshots list is republished<br/>after every save, restore or delete
+```
+
+---
+
 ## HA button press topics (card → bridge via HA)
 
 These are standard HA button command topics. The card does not publish to them directly — the HA frontend sends `PRESS` when the user presses the corresponding HA button entity. They are listed here for completeness.
