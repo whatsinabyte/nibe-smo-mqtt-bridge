@@ -7,7 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
-## [Unreleased]
+## [1.4.7] — 2026-12-12
+
+A wireless unit's humidity now reaches Home Assistant with a unit it accepts,
+whichever slot the unit has, and the MQTT client library moves to 2.2.
+
+### Changed
+
+- **The MQTT client library is paho-mqtt 2.2 (was 2.1), and PyYAML is at
+  least 6.0.4.** paho 2.2 fixes a keepalive disconnect on large payloads,
+  the inflight counter for QoS 2 messages, and several cases of corrupted or
+  malformed packets. Its one possible breaking change, some exceptions turning
+  from `ValueError` into `TypeError`, doesn't touch this code: the bridge only
+  calls `max_queued_messages_set` with a valid integer. Development and CI
+  dependencies are updated as well.
 
 ### Fixed
 
@@ -15,8 +28,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   accepts.** The firmware reports it as `%RH`, which HA rejects for a humidity
   sensor. Only the THS-10's 50827 was fixed, by point id, so a CDS-10's 50826
   (and any other slot) kept `%RH`. The bridge now publishes `%` for every
-  `%RH` point and keeps the humidity device class. The THS-10's 50827 gains
-  the class it lacked.
+  sensor that reports `%RH` and keeps the humidity device class. The THS-10's
+  50827 gains the class it lacked; its unit stays `%`.
 
 ---
 
