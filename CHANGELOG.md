@@ -25,6 +25,10 @@ value is confirmed, and every entity tells input from holding registers.
 
 ### Changed
 
+- **Menus mode, menu 2.1 More hot water** lists the setting itself (4564:
+  Off, 3, 6, 12, 24 or 48 h), and "minutes remaining" (4030) is labelled
+  read-only.
+
 - **"Current hot water mode controlled by" (250) and "Current hot water
   mode" (1777) show what controls the hot water.** 250: Hot water mode,
   Smart control, Periodic increase, Temp. more hot water (AUX), Blocked

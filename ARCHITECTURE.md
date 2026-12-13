@@ -795,6 +795,11 @@ out to be sufficient. See [dev/e2e/README.md](dev/e2e/README.md).
   comment for what it covers. Consider extending it if new one-time setup
   steps get discovered the way tonight's Colima/`.venv-check`/`gh` gaps
   were (each found by hand, mid-session).
+- **Ground/water verification.** Mappings and values that are still
+  unconfirmed (pool, frost protection, PV operating modes, model codes,
+  shunt and ACS states) and the comparison with a Modbus integration's
+  history are tracked as a checklist in issue #162.
+
 Recently-closed items are folded into §4 (module reference) where the knowledge is permanently relevant.
 
 ---

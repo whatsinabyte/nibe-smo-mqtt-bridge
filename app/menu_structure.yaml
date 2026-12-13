@@ -1071,11 +1071,14 @@ menus:
 
       '
     settings:
+    - label: More hot water
+      range: Off / 3 h / 6 h / 12 h / 24 h / 48 h
+      point_id: 4564
     - label: More hot water status (read-only)
       range: Status
       point_id: 1942
       note: Live status of the temporary hot water increase.
-    - label: More hot water, minutes remaining
+    - label: More hot water, minutes remaining (read-only)
       range: minutes
       point_id: 4030
     - label: Temp. lux forces start of hot water demand (read-only)
