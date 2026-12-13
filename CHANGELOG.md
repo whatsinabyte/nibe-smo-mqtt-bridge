@@ -9,9 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.5.0] — 2026-12-13
+
 Hot water observations from an S1155 (ground source with a hot water tank):
 two hot water status sensors get value labels, the priority's hot water
 value is confirmed, and every entity tells input from holding registers.
+
+Seven points change entity type: 4564 becomes a select, 4030, 257, 4908 and
+4909 sensors, and 4964 and 4963 switches. The bridge removes the old
+entities by itself, but an automation, script or dashboard that refers to
+one of them by its old entity id needs updating. Menus mode needs a
+mode off and on round trip to show the new menu 2.1 setting.
 
 ### Added
 
