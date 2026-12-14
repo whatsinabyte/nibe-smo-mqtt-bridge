@@ -1123,7 +1123,7 @@ class TestManagementHandlers(unittest.TestCase):
 
         payload = _json.loads(attrs_call.args[1])
         self.assertEqual(payload["alarms"], [])
-        self.assertIn("last_updated", payload)
+        self.assertNotIn("last_updated", payload)
         self.assertTrue(attrs_call.kwargs.get("retain"))
 
     def test_reset_alarms_no_publish_on_failure(self):
@@ -4373,7 +4373,7 @@ class TestUpdateStatsAndHealth(unittest.TestCase):
         pub = MagicMock()
         with patch("nibe_ha_integration._publish_stats"):
             fn(em, pub)
-        pub.publish_uptime.assert_called_once_with(1000.0, 2000.0, 3)
+        pub.publish_uptime.assert_called_once_with(1000.0, 3)
 
     def test_calls_publish_api_reachability_with_correct_fields(self):
         fn = self._import()

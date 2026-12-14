@@ -3074,67 +3074,39 @@ class TestPublishUptimeProperties(unittest.TestCase):
 
     @given(
         st.floats(min_value=0.0, max_value=1e9, allow_nan=False, allow_infinity=False),
-        st.floats(min_value=0.0, max_value=1e9, allow_nan=False, allow_infinity=False),
         st.integers(min_value=0, max_value=100),
     )
-    def test_uptime_state_is_non_negative_integer_string(self, start, last, failures):
-        """UPTIME_STATE must always be a non-negative integer string."""
+    def test_uptime_state_is_a_utc_timestamp(self, start, failures):
+        """UPTIME_STATE must always be a timestamp HA can parse."""
         pub, mqtt = self._pub()
-        pub.publish_uptime(start, last, failures)
-        state = self._get_state(mqtt)
-        self.assertRegex(state, r"^\d+$")
-        self.assertGreaterEqual(int(state), 0)
+        pub.publish_uptime(start, failures)
+        self.assertRegex(self._get_state(mqtt), r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 
     @given(st.integers(min_value=0, max_value=100))
     def test_consecutive_failures_preserved_in_attrs(self, failures):
-        """consecutive_failures must appear exactly in the attributes."""
+        """consecutive_failures is the only attribute."""
         pub, mqtt = self._pub()
-        pub.publish_uptime(0.0, 0.0, failures)
-        attrs = self._get_attrs(mqtt)
-        self.assertEqual(attrs["consecutive_failures"], failures)
+        pub.publish_uptime(0.0, failures)
+        self.assertEqual(self._get_attrs(mqtt), {"consecutive_failures": failures})
 
     @given(
         st.floats(min_value=0.0, max_value=1e9, allow_nan=False, allow_infinity=False),
-        st.floats(min_value=0.0, max_value=1e9, allow_nan=False, allow_infinity=False),
         st.integers(min_value=0, max_value=100),
     )
-    def test_always_publishes_both_state_and_attrs(self, start, last, failures):
+    def test_always_publishes_both_state_and_attrs(self, start, failures):
         """Both UPTIME_STATE and UPTIME_ATTRS must always be published."""
         from nibe_mqtt_publisher import MgmtTopic
 
         pub, mqtt = self._pub()
-        pub.publish_uptime(start, last, failures)
+        pub.publish_uptime(start, failures)
         topics = [c.args[0] for c in mqtt.publish.call_args_list]
         self.assertIn(MgmtTopic.UPTIME_STATE, topics)
         self.assertIn(MgmtTopic.UPTIME_ATTRS, topics)
 
-    @given(
-        st.floats(min_value=0.0, max_value=1e9, allow_nan=False, allow_infinity=False),
-        st.floats(min_value=0.0, max_value=1e9, allow_nan=False, allow_infinity=False),
-        st.integers(min_value=0, max_value=100),
-    )
-    def test_attrs_always_valid_json(self, start, last, failures):
-        """UPTIME_ATTRS payload must always be valid JSON."""
+    def test_state_uses_the_real_start_time_not_now(self):
         pub, mqtt = self._pub()
-        pub.publish_uptime(start, last, failures)
-        self._get_attrs(mqtt)  # parse without raising
-
-    def test_started_and_last_api_success_use_the_real_arguments_not_now(self):
-        """`started`/`last_api_success` must format the real bridge_start_time
-        / api_last_success_time arguments — a `_fmt_ts(None)` mutant would
-        silently use the current time instead, which no prior test
-        distinguishes (they only check shape/JSON-validity, not the value).
-        Compare against fmt_ts() computed independently on the same fixed
-        inputs, rather than a hardcoded string, to stay timezone-portable."""
-        from nibe_utils import fmt_ts
-
-        pub, mqtt = self._pub()
-        bridge_start_time = 1700000000.0
-        api_last_success_time = 1700003600.0
-        pub.publish_uptime(bridge_start_time, api_last_success_time, 0)
-        attrs = self._get_attrs(mqtt)
-        self.assertEqual(attrs["started"], fmt_ts(bridge_start_time))
-        self.assertEqual(attrs["last_api_success"], fmt_ts(api_last_success_time))
+        pub.publish_uptime(1_700_000_000.0, 0)
+        self.assertEqual(self._get_state(mqtt), "2023-11-14T22:13:20Z")
 
 
 # ---------------------------------------------------------------------------
@@ -5420,36 +5392,26 @@ class TestPublishManagementSensors(unittest.TestCase):
     def test_publish_uptime_publishes_state_and_attrs(self):
         import time
 
-        self.pub.publish_uptime(time.time() - 3600, time.time(), 0)
+        self.pub.publish_uptime(time.time() - 3600, 0)
         self.assertTrue(self._published_to(self.MgmtTopic.UPTIME_STATE))
         self.assertTrue(self._published_to(self.MgmtTopic.UPTIME_ATTRS))
 
-    def test_publish_uptime_state_is_seconds(self):
-        import time
-
-        start = time.time() - 100
-        self.pub.publish_uptime(start, time.time(), 0)
+    def test_publish_uptime_state_is_the_start_time(self):
+        self.pub.publish_uptime(1_700_000_000.0, 0)
         state = self._payload_for(self.MgmtTopic.UPTIME_STATE)
-        self.assertTrue(str(state).isdigit())
-        self.assertGreaterEqual(int(state), 99)
+        self.assertEqual(state, "2023-11-14T22:13:20Z")
 
-    @given(elapsed=st.integers(min_value=0, max_value=10_000_000))
-    @example(elapsed=100)  # the hand-picked example above
-    def test_uptime_state_is_exactly_now_minus_start(self, elapsed):
-        """The published uptime must equal exactly int(now - start) — the
-        example above only checks a loose >=99 lower bound, which can't
-        catch e.g. a formula using the wrong sign or an off-by-a-constant
-        error, both of which would still satisfy that bound for a large
-        enough elapsed value. self.mqtt is reset per example — setUp()
-        only runs once for the whole @given-wrapped call, so without this
-        _payload_for's first-match lookup would keep returning the very
-        first example's result for every later example."""
-        self.mqtt.reset_mock()
-        now = 2_000_000_000.0
-        with patch("nibe_mqtt_publisher.time.time", return_value=now):
-            self.pub.publish_uptime(now - elapsed, now, 0)
-        state = self._payload_for(self.MgmtTopic.UPTIME_STATE)
-        self.assertEqual(int(state), elapsed)
+    @given(later=st.integers(min_value=0, max_value=10_000_000))
+    def test_uptime_payloads_do_not_change_as_time_passes(self, later):
+        """A state or attribute that changes on every poll makes HA's recorder
+        store a row on every poll (discussion #32)."""
+        sent = []
+        for now in (2_000_000_000.0, 2_000_000_000.0 + later):
+            self.mqtt.reset_mock()
+            with patch("nibe_mqtt_publisher.time.time", return_value=now):
+                self.pub.publish_uptime(1_900_000_000.0, 0)
+            sent.append([c.args[:2] for c in self.mqtt.publish.call_args_list])
+        self.assertEqual(sent[0], sent[1])
 
     # ── publish_api_reachability ──────────────────────────────────────────────
 
@@ -6119,9 +6081,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
                 "device": self.mgmt_device,
                 "icon": "mdi:clock-outline",
                 "entity_category": "diagnostic",
-                "device_class": "duration",
-                "unit_of_measurement": "s",
-                "state_class": "total_increasing",
+                "device_class": "timestamp",
             },
         )
 
@@ -6934,7 +6894,7 @@ class TestPublishAlarmState(unittest.TestCase):
             c for c in self.mqtt.publish.call_args_list if c[0][0] == self.MgmtTopic.ALARM_ATTRS
         ]
         payload = json.loads(attr_calls[0][0][1])
-        self.assertEqual(set(payload.keys()), {"alarms", "last_updated"})
+        self.assertEqual(set(payload.keys()), {"alarms"})
 
 
 class TestPublishDeviceModes(unittest.TestCase):
@@ -7889,16 +7849,17 @@ class TestPublishManagementDiscoveryEntityConfig(unittest.TestCase):
         payload = self._payload_for(self.MgmtTopic.ALARM_CONFIG)
         self.assertEqual(payload["unit_of_measurement"], "alarms")
 
-    def test_uptime_sensor_device_class_is_duration(self):
+    def test_uptime_sensor_device_class_is_timestamp(self):
         self.pub.publish_management_discovery("essential")
         payload = self._payload_for(self.MgmtTopic.UPTIME_CONFIG)
         self.assertIsNotNone(payload)
-        self.assertEqual(payload["device_class"], "duration")
+        self.assertEqual(payload["device_class"], "timestamp")
 
-    def test_uptime_sensor_unit_is_seconds(self):
+    def test_uptime_sensor_has_no_unit_or_state_class(self):
         self.pub.publish_management_discovery("essential")
         payload = self._payload_for(self.MgmtTopic.UPTIME_CONFIG)
-        self.assertEqual(payload["unit_of_measurement"], "s")
+        self.assertNotIn("unit_of_measurement", payload)
+        self.assertNotIn("state_class", payload)
 
     def test_mgmt_device_serial_number_included(self):
         """serial_number in the management device block — mutant drops it."""
@@ -8068,12 +8029,10 @@ class TestManagementDiscoveryPayloadContent(unittest.TestCase):
         self.assertEqual(p["unique_id"], "nibe_force_poll")
         self.assertEqual(p["entity_category"], "config")
 
-    def test_uptime_sensor_unique_id_device_class_unit_and_state_class(self):
+    def test_uptime_sensor_unique_id_device_class_and_category(self):
         p = self._payloads()[self.MgmtTopic.UPTIME_CONFIG]
         self.assertEqual(p["unique_id"], "nibe_bridge_uptime")
-        self.assertEqual(p["device_class"], "duration")
-        self.assertEqual(p["unit_of_measurement"], "s")
-        self.assertEqual(p["state_class"], "total_increasing")
+        self.assertEqual(p["device_class"], "timestamp")
         self.assertEqual(p["entity_category"], "diagnostic")
 
     def test_last_fetch_unique_id_and_device_class(self):
@@ -8130,10 +8089,11 @@ class TestManagementDiscoveryPayloadContent(unittest.TestCase):
             self.assertIn("availability_topic", p, f"Missing availability_topic in {topic}")
             self.assertEqual(p["availability_topic"], self.MgmtTopic.AVAIL)
 
-    def test_initial_uptime_state_is_zero(self):
+    def test_no_initial_uptime_state_is_sent(self):
+        """Discovery doesn't know the start time; the first poll sends it."""
         self.pub.publish_management_discovery("essential")
         calls = {c[0][0]: c[0][1] for c in self.mqtt.publish.call_args_list}
-        self.assertEqual(calls.get(self.MgmtTopic.UPTIME_STATE), "0")
+        self.assertNotIn(self.MgmtTopic.UPTIME_STATE, calls)
 
     def test_initial_api_ok_state_is_on(self):
         self.pub.publish_management_discovery("essential")
@@ -8674,8 +8634,6 @@ class TestPublishStatsPayloadKeys(unittest.TestCase):
             "writes_success",
             "writes_failed",
             "write_success_rate",
-            "last_updated",
-            "timestamp",
             "note",
         ):
             self.assertIn(key, attrs, f"Missing key '{key}' in stats attrs")
@@ -9510,53 +9468,6 @@ class TestPublishEnabledStatePayloadKeys(unittest.TestCase):
         self.assertIn("timestamp", payload)
 
 
-class TestPublishUptimePayloadKeys(unittest.TestCase):
-    """Pin 'started', 'last_api_success', 'consecutive_failures' keys in uptime attrs.
-
-    7 survivors — key names in the uptime attrs payload.
-    """
-
-    def setUp(self):
-        from nibe_mqtt_publisher import MgmtTopic, MqttDiscoveryPublisher
-
-        self.MgmtTopic = MgmtTopic
-        self.mqtt = MagicMock()
-        self.pub = MqttDiscoveryPublisher(
-            mqtt_client=self.mqtt,
-            device_info={},
-            device_id="test",
-            device_name="Test",
-        )
-
-    def _attrs(self, **kwargs):
-        import time as _time
-
-        defaults = {
-            "bridge_start_time": _time.time() - 3600,
-            "api_last_success_time": _time.time(),
-            "api_consecutive_failures": 0,
-        }
-        defaults.update(kwargs)
-        self.pub.publish_uptime(**defaults)
-        attr_calls = [
-            c for c in self.mqtt.publish.call_args_list if c[0][0] == self.MgmtTopic.UPTIME_ATTRS
-        ]
-        return json.loads(attr_calls[0][0][1])
-
-    def test_all_required_keys_present(self):
-        attrs = self._attrs()
-        for key in ("started", "last_api_success", "consecutive_failures"):
-            self.assertIn(key, attrs, f"Missing uptime attr key '{key}'")
-
-    def test_consecutive_failures_value(self):
-        attrs = self._attrs(api_consecutive_failures=2)
-        self.assertEqual(attrs["consecutive_failures"], 2)
-
-    def test_started_is_iso_format(self):
-        attrs = self._attrs()
-        self.assertRegex(attrs["started"], r"^\d{4}-\d{2}-\d{2}")
-
-
 class TestPublishStatsRemainingKeys(unittest.TestCase):
     """Pin remaining survivor key names in publish_stats attrs.
 
@@ -9594,15 +9505,10 @@ class TestPublishStatsRemainingKeys(unittest.TestCase):
         self.assertIn("note", attrs)
         self.assertIsInstance(attrs["note"], str)
 
-    def test_timestamp_key_is_numeric(self):
+    def test_no_time_attributes(self):
         attrs = self._attrs()
-        self.assertIn("timestamp", attrs)
-        self.assertIsInstance(attrs["timestamp"], float)
-
-    def test_last_updated_key_is_iso_string(self):
-        attrs = self._attrs()
-        self.assertIn("last_updated", attrs)
-        self.assertRegex(attrs["last_updated"], r"^\d{4}-\d{2}-\d{2}")
+        self.assertNotIn("timestamp", attrs)
+        self.assertNotIn("last_updated", attrs)
 
 
 class TestPublishEntityDiscoveryConfigStructure(unittest.TestCase):

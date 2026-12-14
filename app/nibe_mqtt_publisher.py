@@ -1052,8 +1052,6 @@ class MqttDiscoveryPublisher:
                     "write_success_rate": round(write_success / write_total * 100, 1)
                     if write_total > 0
                     else 100.0,
-                    "last_updated": _fmt_ts(),
-                    "timestamp": time.time(),
                     "note": "Counts based on MQTT retained discovery messages",
                 }
             ),
@@ -1062,21 +1060,19 @@ class MqttDiscoveryPublisher:
     def publish_uptime(
         self,
         bridge_start_time: float,
-        api_last_success_time: float,
         api_consecutive_failures: int,
     ) -> None:
-        """Publish bridge uptime and API health sensors."""
-        uptime_s = int(time.time() - bridge_start_time)
-        self._pub_state(MgmtTopic.UPTIME_STATE, str(uptime_s))
+        """Publish when the bridge started, and the API failure count.
+
+        The state is the start time, not the seconds since: a counting state
+        (or any attribute that changes on every poll) makes HA's recorder
+        store a new row on every poll (GitHub discussion #32).
+        """
+        started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(bridge_start_time))
+        self._pub_state(MgmtTopic.UPTIME_STATE, started)
         self._pub_state(
             MgmtTopic.UPTIME_ATTRS,
-            json.dumps(
-                {
-                    "started": _fmt_ts(bridge_start_time),
-                    "last_api_success": _fmt_ts(api_last_success_time),
-                    "consecutive_failures": api_consecutive_failures,
-                }
-            ),
+            json.dumps({"consecutive_failures": api_consecutive_failures}),
         )
 
     def publish_api_reachability(
@@ -1135,12 +1131,7 @@ class MqttDiscoveryPublisher:
         self._pub_state(MgmtTopic.ALARM_STATE, str(alarm_count))
         self._pub_state(
             MgmtTopic.ALARM_ATTRS,
-            json.dumps(
-                {
-                    "alarms": clean_alarms,
-                    "last_updated": _fmt_ts(),
-                }
-            ),
+            json.dumps({"alarms": clean_alarms}),
         )
 
     def publish_bridge_alert(
@@ -1431,9 +1422,7 @@ class MqttDiscoveryPublisher:
                 "device": mgmt_device,
                 "icon": "mdi:clock-outline",
                 "entity_category": "diagnostic",
-                "device_class": "duration",
-                "unit_of_measurement": "s",
-                "state_class": "total_increasing",
+                "device_class": "timestamp",
             },
         )
         _pub(
@@ -1558,7 +1547,6 @@ class MqttDiscoveryPublisher:
             )
 
         # Initial sensor states
-        self.mqtt.publish(MgmtTopic.UPTIME_STATE, "0", retain=True)
         self.mqtt.publish(MgmtTopic.API_OK_STATE, "ON", retain=True)
         self.mqtt.publish(MgmtTopic.FETCH_DUR_STATE, "0.00", retain=True)
         start_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())

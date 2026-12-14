@@ -1298,7 +1298,7 @@ class ManagementCommandHandler:
                 self._mqtt.publish(MgmtTopic.ALARM_STATE, "0", retain=True)
                 self._mqtt.publish(
                     MgmtTopic.ALARM_ATTRS,
-                    json.dumps({"alarms": [], "last_updated": _fmt_ts()}),
+                    json.dumps({"alarms": []}),
                     retain=True,
                 )
 
@@ -1649,7 +1649,6 @@ def update_stats_and_health(
     _publish_stats(entity_manager, publisher)
     publisher.publish_uptime(
         entity_manager.bridge_start_time,
-        entity_manager.api_last_success_time,
         entity_manager.api_consecutive_failures,
     )
     publisher.publish_api_reachability(

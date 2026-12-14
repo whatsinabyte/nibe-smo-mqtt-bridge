@@ -316,7 +316,7 @@ Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships 
 | Entity Stats | Sensor | Diagnostic | Total, enabled, and active entity counts |
 | Active Alarms | Sensor | Diagnostic | Number of active alarms; attributes contain full alarm detail |
 | API Reachable | Binary sensor | Diagnostic | ON when the last bulk fetch succeeded |
-| Bridge Uptime | Sensor | Diagnostic | Seconds since the bridge started |
+| Bridge Uptime | Sensor | Diagnostic | When the bridge started |
 | API Last Fetch | Sensor | Diagnostic | Timestamp of the last successful bulk data fetch |
 | API Fetch Duration | Sensor | Diagnostic | Duration of the last bulk fetch in seconds |
 

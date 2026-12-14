@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The bridge's diagnostic sensors no longer fill Home Assistant's
+  database.** "Active Alarms" and the entity statistics sensor carried a
+  time attribute that changed on every poll, and "Bridge Uptime" counted
+  seconds, so the recorder stored a new row for each of them on every poll
+  (about 2,900 a day each at the default 30 s). They now change only when
+  what they report changes (GitHub discussion #32).
+
+- **"Bridge Uptime" is now the time the bridge started** (a timestamp
+  sensor, shown by HA as "3 hours ago"), not a number of seconds. Its
+  entity id stays. Its `started` and `last_api_success` attributes are gone
+  ("API Last Fetch" shows the latter), as are `last_updated` and `timestamp`
+  on the other two sensors. An automation or template that reads the number
+  or these attributes needs updating. Home Assistant may offer to delete the
+  old long-term statistics of the uptime sensor, and logs one
+  "Invalid datetime" error for it at the moment of the update.
+
 ---
 
 ## [1.5.0] — 2026-12-13
