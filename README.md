@@ -45,7 +45,7 @@ Accessories connected to the controller's internal bus appear automatically — 
 - **Mode-based entity management** — `essential`, `monitoring`, `advanced`, `menus`, `all`, or `none`; start small and expand as you explore
 - **Active alarm monitoring** — faults appear in HA within 10 seconds via a dedicated fast poll
 - **Persistent notifications** — active alarms, API outages, write failures, and dynamic point changes all surface in the HA notification bell
-- **Management diagnostics** — API reachability, fetch duration, uptime, and entity counts visible as HA entities
+- **Management diagnostics** — API reachability, fetch duration, start time, and entity counts visible as HA entities
 
 ## Compatible hardware
 

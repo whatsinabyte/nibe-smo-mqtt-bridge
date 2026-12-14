@@ -4373,7 +4373,7 @@ class TestUpdateStatsAndHealth(unittest.TestCase):
         pub = MagicMock()
         with patch("nibe_ha_integration._publish_stats"):
             fn(em, pub)
-        pub.publish_uptime.assert_called_once_with(1000.0, 3)
+        pub.publish_bridge_started.assert_called_once_with(1000.0, 3)
 
     def test_calls_publish_api_reachability_with_correct_fields(self):
         fn = self._import()

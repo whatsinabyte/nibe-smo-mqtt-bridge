@@ -2,7 +2,7 @@ import { test, expect, request as pwRequest } from '@playwright/test';
 import { readToken } from './support/ha-login';
 
 /**
- * GitHub discussion #32: the alarm, statistics and uptime sensors made Home
+ * GitHub discussion #32: the alarm, statistics and start-time sensors made Home
  * Assistant's recorder store a new row on every poll, because a time value in
  * the state or an attribute changed each time. With nothing happening on the
  * controller, several polls must leave their history untouched.
@@ -29,11 +29,11 @@ async function get(path: string): Promise<any> {
   }
 }
 
-test('quiet polls record nothing for the alarm, statistics and uptime sensors', async () => {
+test('quiet polls record nothing for the alarm, statistics and start-time sensors', async () => {
   test.setTimeout(240_000);
 
   // Each of the three is recognised by an attribute only it has.
-  const marks = { alarms: 'alarms', statistics: 'discrepancy', uptime: 'consecutive_failures' };
+  const marks = { alarms: 'alarms', statistics: 'discrepancy', started: 'consecutive_failures' };
   let watched: Record<string, State> = {};
   await expect
     .poll(
@@ -50,7 +50,7 @@ test('quiet polls record nothing for the alarm, statistics and uptime sensors', 
       },
       { timeout: 90_000 }
     )
-    .toEqual(['alarms', 'statistics', 'uptime']);
+    .toEqual(['alarms', 'started', 'statistics']);
 
   // Let startup's own changes (entity counts, first values) settle.
   await new Promise((resolve) => setTimeout(resolve, 3 * POLL_INTERVAL_S * 1000));
@@ -65,7 +65,7 @@ test('quiet polls record nothing for the alarm, statistics and uptime sensors', 
     // The first item is the state already in place at `since`.
     rows[name] = history[0].length - 1;
   }
-  expect(rows).toEqual({ alarms: 0, statistics: 0, uptime: 0 });
-  expect(watched.uptime.attributes.device_class).toBe('timestamp');
-  expect(Number.isNaN(Date.parse(watched.uptime.state))).toBe(false);
+  expect(rows).toEqual({ alarms: 0, statistics: 0, started: 0 });
+  expect(watched.started.attributes.device_class).toBe('timestamp');
+  expect(Number.isNaN(Date.parse(watched.started.state))).toBe(false);
 });

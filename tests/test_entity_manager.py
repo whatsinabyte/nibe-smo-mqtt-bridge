@@ -2237,7 +2237,7 @@ class TestInitAttributeDefaults(unittest.TestCase):
         self.assertEqual(em.bulk_interval, 30)
 
     def test_bridge_start_time_defaults_to_a_real_timestamp_not_none(self):
-        """publish_uptime does `int(time.time() - bridge_start_time)` —
+        """publish_bridge_started does `int(time.time() - bridge_start_time)` —
         a None default would raise TypeError on the very first poll,
         not just produce a wrong value."""
         em = _make_em()

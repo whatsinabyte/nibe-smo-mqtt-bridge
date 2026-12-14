@@ -18,14 +18,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (about 2,900 a day each at the default 30 s). They now change only when
   what they report changes (GitHub discussion #32).
 
-- **"Bridge Uptime" is now the time the bridge started** (a timestamp
-  sensor, shown by HA as "3 hours ago"), not a number of seconds. Its
-  entity id stays. Its `started` and `last_api_success` attributes are gone
-  ("API Last Fetch" shows the latter), as are `last_updated` and `timestamp`
-  on the other two sensors. An automation or template that reads the number
-  or these attributes needs updating. Home Assistant may offer to delete the
-  old long-term statistics of the uptime sensor, and logs one
-  "Invalid datetime" error for it at the moment of the update.
+- **"Bridge Uptime" is replaced by "Bridge Started"**, a timestamp sensor
+  with the time the bridge started (shown by HA as "3 hours ago") instead of
+  a number of seconds. It is a new entity with a new entity id; the old one
+  is removed. Its `started` and `last_api_success` attributes are gone ("API
+  Last Fetch" shows the latter), as are `last_updated` and `timestamp` on the
+  other two sensors. A dashboard, automation or template that uses the old
+  entity or these attributes needs updating.
 
 ---
 

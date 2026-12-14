@@ -10,7 +10,7 @@ Responsibilities
 - Publishing per-entity static attributes (point ID, Modbus register, etc.).
 - Publishing per-point browser metadata for the frontend card.
 - Publishing management-interface discovery configs.
-- Publishing state updates (stats, alarm, device mode, uptime, API health).
+- Publishing state updates (stats, alarm, device mode, start time, API health).
 
 What this module does NOT do
 -----------------------------
@@ -124,10 +124,10 @@ class MgmtTopic(StrEnum):
     REGEN_DASH_CONFIG = f"{_HA_BASE}/button/nibe_regen_dashboard/config"
     REGEN_DASH_PRESS = f"{_HA_BASE}/button/nibe_regen_dashboard/press"
 
-    # ── Bridge uptime sensor ──────────────────────────────────────────────
-    UPTIME_CONFIG = f"{_HA_BASE}/sensor/nibe_bridge_uptime/config"
-    UPTIME_STATE = f"{_HA_BASE}/sensor/nibe_bridge_uptime/state"
-    UPTIME_ATTRS = f"{_HA_BASE}/sensor/nibe_bridge_uptime/attributes"
+    # ── Bridge started sensor ─────────────────────────────────────────────
+    STARTED_CONFIG = f"{_HA_BASE}/sensor/nibe_bridge_started/config"
+    STARTED_STATE = f"{_HA_BASE}/sensor/nibe_bridge_started/state"
+    STARTED_ATTRS = f"{_HA_BASE}/sensor/nibe_bridge_started/attributes"
 
     # ── API last-fetch timestamp sensor ───────────────────────────────────
     LAST_FETCH_CONFIG = f"{_HA_BASE}/sensor/nibe_last_fetch_timestamp/config"
@@ -236,6 +236,12 @@ _LEGACY_PRESET_TOPICS = (
     # state from any install that had the switch entity.
     f"{_HA_BASE}/switch/nibe_learning_mode/config",
     f"{_HA_BASE}/switch/nibe_learning_mode/state",
+    # "Bridge Uptime" (seconds) became "Bridge Started" (a timestamp) under a
+    # new unique id: HA rejected the timestamp on the old entity, which kept
+    # its unit, and left the sensor stuck. The empty config removes it.
+    f"{_HA_BASE}/sensor/nibe_bridge_uptime/config",
+    f"{_HA_BASE}/sensor/nibe_bridge_uptime/state",
+    f"{_HA_BASE}/sensor/nibe_bridge_uptime/attributes",
 )
 
 
@@ -1057,7 +1063,7 @@ class MqttDiscoveryPublisher:
             ),
         )
 
-    def publish_uptime(
+    def publish_bridge_started(
         self,
         bridge_start_time: float,
         api_consecutive_failures: int,
@@ -1069,9 +1075,9 @@ class MqttDiscoveryPublisher:
         store a new row on every poll (GitHub discussion #32).
         """
         started = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime(bridge_start_time))
-        self._pub_state(MgmtTopic.UPTIME_STATE, started)
+        self._pub_state(MgmtTopic.STARTED_STATE, started)
         self._pub_state(
-            MgmtTopic.UPTIME_ATTRS,
+            MgmtTopic.STARTED_ATTRS,
             json.dumps({"consecutive_failures": api_consecutive_failures}),
         )
 
@@ -1412,12 +1418,12 @@ class MqttDiscoveryPublisher:
             # pointing at a regen action that no longer applies.
             self.mqtt.publish(MgmtTopic.REGEN_DASH_CONFIG, "", retain=True)
         _pub(
-            MgmtTopic.UPTIME_CONFIG,
+            MgmtTopic.STARTED_CONFIG,
             {
-                "name": f"{self.device_name} Bridge Uptime",
-                "unique_id": "nibe_bridge_uptime",
-                "state_topic": MgmtTopic.UPTIME_STATE,
-                "json_attributes_topic": MgmtTopic.UPTIME_ATTRS,
+                "name": f"{self.device_name} Bridge Started",
+                "unique_id": "nibe_bridge_started",
+                "state_topic": MgmtTopic.STARTED_STATE,
+                "json_attributes_topic": MgmtTopic.STARTED_ATTRS,
                 "availability_topic": avail,
                 "device": mgmt_device,
                 "icon": "mdi:clock-outline",

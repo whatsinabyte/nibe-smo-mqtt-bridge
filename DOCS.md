@@ -316,7 +316,7 @@ Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships 
 | Entity Stats | Sensor | Diagnostic | Total, enabled, and active entity counts |
 | Active Alarms | Sensor | Diagnostic | Number of active alarms; attributes contain full alarm detail |
 | API Reachable | Binary sensor | Diagnostic | ON when the last bulk fetch succeeded |
-| Bridge Uptime | Sensor | Diagnostic | When the bridge started |
+| Bridge Started | Sensor | Diagnostic | When the bridge started |
 | API Last Fetch | Sensor | Diagnostic | Timestamp of the last successful bulk data fetch |
 | API Fetch Duration | Sensor | Diagnostic | Duration of the last bulk fetch in seconds |
 
@@ -332,7 +332,7 @@ The following entities are only visible when `debug_mode` is enabled (a separate
 
 > 💡 **Force Poll** is useful after making a change on the controller — it updates HA immediately rather than waiting for the next scheduled poll.
 
-> 💡 **API Reachable** and **Bridge Uptime** can be used in automations to alert you if the bridge loses contact with the controller while still running.
+> 💡 **API Reachable** and **Bridge Started** can be used in automations to alert you if the bridge loses contact with the controller while still running.
 
 ### Entity attributes
 

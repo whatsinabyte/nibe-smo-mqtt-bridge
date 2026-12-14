@@ -3037,12 +3037,12 @@ class TestPublishPointListProperties(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# publish_uptime properties (nibe_mqtt_publisher.py)
+# publish_bridge_started properties (nibe_mqtt_publisher.py)
 # ---------------------------------------------------------------------------
 
 
 class TestPublishUptimeProperties(unittest.TestCase):
-    """Hypothesis properties for publish_uptime."""
+    """Hypothesis properties for publish_bridge_started."""
 
     def _pub(self):
         from nibe_mqtt_publisher import MqttDiscoveryPublisher
@@ -3061,15 +3061,15 @@ class TestPublishUptimeProperties(unittest.TestCase):
 
         from nibe_mqtt_publisher import MgmtTopic
 
-        calls = [c for c in mqtt.publish.call_args_list if c.args[0] == MgmtTopic.UPTIME_ATTRS]
-        self.assertTrue(calls, "No UPTIME_ATTRS publish found")
+        calls = [c for c in mqtt.publish.call_args_list if c.args[0] == MgmtTopic.STARTED_ATTRS]
+        self.assertTrue(calls, "No STARTED_ATTRS publish found")
         return _json.loads(calls[-1].args[1])
 
     def _get_state(self, mqtt):
         from nibe_mqtt_publisher import MgmtTopic
 
-        calls = [c for c in mqtt.publish.call_args_list if c.args[0] == MgmtTopic.UPTIME_STATE]
-        self.assertTrue(calls, "No UPTIME_STATE publish found")
+        calls = [c for c in mqtt.publish.call_args_list if c.args[0] == MgmtTopic.STARTED_STATE]
+        self.assertTrue(calls, "No STARTED_STATE publish found")
         return calls[-1].args[1]
 
     @given(
@@ -3077,16 +3077,16 @@ class TestPublishUptimeProperties(unittest.TestCase):
         st.integers(min_value=0, max_value=100),
     )
     def test_uptime_state_is_a_utc_timestamp(self, start, failures):
-        """UPTIME_STATE must always be a timestamp HA can parse."""
+        """STARTED_STATE must always be a timestamp HA can parse."""
         pub, mqtt = self._pub()
-        pub.publish_uptime(start, failures)
+        pub.publish_bridge_started(start, failures)
         self.assertRegex(self._get_state(mqtt), r"^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$")
 
     @given(st.integers(min_value=0, max_value=100))
     def test_consecutive_failures_preserved_in_attrs(self, failures):
         """consecutive_failures is the only attribute."""
         pub, mqtt = self._pub()
-        pub.publish_uptime(0.0, failures)
+        pub.publish_bridge_started(0.0, failures)
         self.assertEqual(self._get_attrs(mqtt), {"consecutive_failures": failures})
 
     @given(
@@ -3094,18 +3094,18 @@ class TestPublishUptimeProperties(unittest.TestCase):
         st.integers(min_value=0, max_value=100),
     )
     def test_always_publishes_both_state_and_attrs(self, start, failures):
-        """Both UPTIME_STATE and UPTIME_ATTRS must always be published."""
+        """Both STARTED_STATE and STARTED_ATTRS must always be published."""
         from nibe_mqtt_publisher import MgmtTopic
 
         pub, mqtt = self._pub()
-        pub.publish_uptime(start, failures)
+        pub.publish_bridge_started(start, failures)
         topics = [c.args[0] for c in mqtt.publish.call_args_list]
-        self.assertIn(MgmtTopic.UPTIME_STATE, topics)
-        self.assertIn(MgmtTopic.UPTIME_ATTRS, topics)
+        self.assertIn(MgmtTopic.STARTED_STATE, topics)
+        self.assertIn(MgmtTopic.STARTED_ATTRS, topics)
 
     def test_state_uses_the_real_start_time_not_now(self):
         pub, mqtt = self._pub()
-        pub.publish_uptime(1_700_000_000.0, 0)
+        pub.publish_bridge_started(1_700_000_000.0, 0)
         self.assertEqual(self._get_state(mqtt), "2023-11-14T22:13:20Z")
 
 
@@ -5306,7 +5306,7 @@ class TestPublishBrowserFunctions(unittest.TestCase):
 
 
 class TestPublishManagementSensors(unittest.TestCase):
-    """publish_stats, publish_uptime, publish_api_reachability,
+    """publish_stats, publish_bridge_started, publish_api_reachability,
     publish_device_modes, publish_alarm_state — all publish to MgmtTopic
     state/attribute topics via _pub_state."""
 
@@ -5387,18 +5387,18 @@ class TestPublishManagementSensors(unittest.TestCase):
         attrs = self._payload_for(self.MgmtTopic.STATS_ATTRS)
         self.assertEqual(attrs["enabled_percentage"], 0)
 
-    # ── publish_uptime ────────────────────────────────────────────────────────
+    # ── publish_bridge_started ────────────────────────────────────────────────────────
 
     def test_publish_uptime_publishes_state_and_attrs(self):
         import time
 
-        self.pub.publish_uptime(time.time() - 3600, 0)
-        self.assertTrue(self._published_to(self.MgmtTopic.UPTIME_STATE))
-        self.assertTrue(self._published_to(self.MgmtTopic.UPTIME_ATTRS))
+        self.pub.publish_bridge_started(time.time() - 3600, 0)
+        self.assertTrue(self._published_to(self.MgmtTopic.STARTED_STATE))
+        self.assertTrue(self._published_to(self.MgmtTopic.STARTED_ATTRS))
 
     def test_publish_uptime_state_is_the_start_time(self):
-        self.pub.publish_uptime(1_700_000_000.0, 0)
-        state = self._payload_for(self.MgmtTopic.UPTIME_STATE)
+        self.pub.publish_bridge_started(1_700_000_000.0, 0)
+        state = self._payload_for(self.MgmtTopic.STARTED_STATE)
         self.assertEqual(state, "2023-11-14T22:13:20Z")
 
     @given(later=st.integers(min_value=0, max_value=10_000_000))
@@ -5409,7 +5409,7 @@ class TestPublishManagementSensors(unittest.TestCase):
         for now in (2_000_000_000.0, 2_000_000_000.0 + later):
             self.mqtt.reset_mock()
             with patch("nibe_mqtt_publisher.time.time", return_value=now):
-                self.pub.publish_uptime(1_900_000_000.0, 0)
+                self.pub.publish_bridge_started(1_900_000_000.0, 0)
             sent.append([c.args[:2] for c in self.mqtt.publish.call_args_list])
         self.assertEqual(sent[0], sent[1])
 
@@ -5706,7 +5706,7 @@ class TestPublishManagementDiscoveryPayload(unittest.TestCase):
 
     def test_publishes_uptime_config(self):
         self.pub.publish_management_discovery("essential")
-        self.assertIn(self.MgmtTopic.UPTIME_CONFIG, self._published_topics())
+        self.assertIn(self.MgmtTopic.STARTED_CONFIG, self._published_topics())
 
     def test_publishes_alarm_config(self):
         self.pub.publish_management_discovery("essential")
@@ -6071,12 +6071,12 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
     def test_uptime_config_exact_payload(self):
         self.pub.publish_management_discovery("essential")
         self.assertEqual(
-            self._payload(self.M.UPTIME_CONFIG),
+            self._payload(self.M.STARTED_CONFIG),
             {
-                "name": "Test Device Bridge Uptime",
-                "unique_id": "nibe_bridge_uptime",
-                "state_topic": self.M.UPTIME_STATE,
-                "json_attributes_topic": self.M.UPTIME_ATTRS,
+                "name": "Test Device Bridge Started",
+                "unique_id": "nibe_bridge_started",
+                "state_topic": self.M.STARTED_STATE,
+                "json_attributes_topic": self.M.STARTED_ATTRS,
                 "availability_topic": self.avail,
                 "device": self.mgmt_device,
                 "icon": "mdi:clock-outline",
@@ -6643,7 +6643,7 @@ class TestPublishManagementDiscovery(unittest.TestCase):
 
     def test_uptime_config_published(self):
         self.pub.publish_management_discovery("essential")
-        self.assertIn(self.MgmtTopic.UPTIME_CONFIG, self._topics_published())
+        self.assertIn(self.MgmtTopic.STARTED_CONFIG, self._topics_published())
 
     def test_api_ok_config_published(self):
         self.pub.publish_management_discovery("essential")
@@ -6732,7 +6732,7 @@ class TestPublishManagementDiscovery(unittest.TestCase):
         config_topics = {
             self.MgmtTopic.MODE_CONFIG,
             self.MgmtTopic.STATS_CONFIG,
-            self.MgmtTopic.UPTIME_CONFIG,
+            self.MgmtTopic.STARTED_CONFIG,
             self.MgmtTopic.API_OK_CONFIG,
         }
         for call in self.mqtt.publish.call_args_list:
@@ -7851,13 +7851,13 @@ class TestPublishManagementDiscoveryEntityConfig(unittest.TestCase):
 
     def test_uptime_sensor_device_class_is_timestamp(self):
         self.pub.publish_management_discovery("essential")
-        payload = self._payload_for(self.MgmtTopic.UPTIME_CONFIG)
+        payload = self._payload_for(self.MgmtTopic.STARTED_CONFIG)
         self.assertIsNotNone(payload)
         self.assertEqual(payload["device_class"], "timestamp")
 
     def test_uptime_sensor_has_no_unit_or_state_class(self):
         self.pub.publish_management_discovery("essential")
-        payload = self._payload_for(self.MgmtTopic.UPTIME_CONFIG)
+        payload = self._payload_for(self.MgmtTopic.STARTED_CONFIG)
         self.assertNotIn("unit_of_measurement", payload)
         self.assertNotIn("state_class", payload)
 
@@ -8030,8 +8030,8 @@ class TestManagementDiscoveryPayloadContent(unittest.TestCase):
         self.assertEqual(p["entity_category"], "config")
 
     def test_uptime_sensor_unique_id_device_class_and_category(self):
-        p = self._payloads()[self.MgmtTopic.UPTIME_CONFIG]
-        self.assertEqual(p["unique_id"], "nibe_bridge_uptime")
+        p = self._payloads()[self.MgmtTopic.STARTED_CONFIG]
+        self.assertEqual(p["unique_id"], "nibe_bridge_started")
         self.assertEqual(p["device_class"], "timestamp")
         self.assertEqual(p["entity_category"], "diagnostic")
 
@@ -8081,7 +8081,7 @@ class TestManagementDiscoveryPayloadContent(unittest.TestCase):
             self.MgmtTopic.AID_CONFIG,
             self.MgmtTopic.SMART_CONFIG,
             self.MgmtTopic.ALARM_CONFIG,
-            self.MgmtTopic.UPTIME_CONFIG,
+            self.MgmtTopic.STARTED_CONFIG,
             self.MgmtTopic.API_OK_CONFIG,
         }
         for topic in config_topics:
@@ -8093,7 +8093,15 @@ class TestManagementDiscoveryPayloadContent(unittest.TestCase):
         """Discovery doesn't know the start time; the first poll sends it."""
         self.pub.publish_management_discovery("essential")
         calls = {c[0][0]: c[0][1] for c in self.mqtt.publish.call_args_list}
-        self.assertNotIn(self.MgmtTopic.UPTIME_STATE, calls)
+        self.assertNotIn(self.MgmtTopic.STARTED_STATE, calls)
+
+    def test_old_uptime_entity_is_removed(self):
+        """The duration sensor's retained config, state and attributes are
+        emptied, which removes the entity from HA."""
+        self.pub.publish_management_discovery("essential")
+        calls = {c[0][0]: c[0][1] for c in self.mqtt.publish.call_args_list}
+        for part in ("config", "state", "attributes"):
+            self.assertEqual(calls.get(f"homeassistant/sensor/nibe_bridge_uptime/{part}"), "")
 
     def test_initial_api_ok_state_is_on(self):
         self.pub.publish_management_discovery("essential")
@@ -9965,7 +9973,7 @@ class TestManagementDiscoveryIconsAndNames(unittest.TestCase):
         self.assertIn("Smart Mode", p["name"])
 
     def test_uptime_sensor_device_class_implies_duration_icon(self):
-        p = self._payloads(mode="essential")[self.MgmtTopic.UPTIME_CONFIG]
+        p = self._payloads(mode="essential")[self.MgmtTopic.STARTED_CONFIG]
         # icon must start with 'mdi:' — not empty, not mangled
         self.assertTrue(
             p.get("icon", "").startswith("mdi:"),
@@ -9981,7 +9989,7 @@ class TestManagementDiscoveryIconsAndNames(unittest.TestCase):
             self.MgmtTopic.AID_CONFIG,
             self.MgmtTopic.SMART_CONFIG,
             self.MgmtTopic.ALARM_CONFIG,
-            self.MgmtTopic.UPTIME_CONFIG,
+            self.MgmtTopic.STARTED_CONFIG,
             self.MgmtTopic.API_OK_CONFIG,
         ]
         for topic in config_topics:
