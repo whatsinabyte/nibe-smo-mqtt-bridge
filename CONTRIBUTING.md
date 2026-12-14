@@ -497,7 +497,7 @@ Not installed via pip/npm — MacPorts: `sudo port install shellcheck` (or your 
 
 **Module boundaries** — each module has a documented public surface and a documented "what this module does NOT do" section. Respect these boundaries. If a change requires crossing a boundary, reconsider the design first.
 
-**No backwards compatibility** — this project has no installed user base that requires API stability. Remove dead code immediately. Rename freely if the new name is clearer.
+**Compatibility** — remove dead code. Internal names can change freely; a change to an entity id, attribute or MQTT topic that users may rely on goes in the CHANGELOG with what they need to update.
 
 **Pure functions in `nibe_entity_detection.py`** — this module must remain stateless, I/O-free, and import-free from the rest of the bridge. Any new classification logic goes here as pure functions.
 
