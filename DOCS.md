@@ -332,7 +332,7 @@ The following entities are only visible when `debug_mode` is enabled (a separate
 
 > 💡 **Force Poll** is useful after making a change on the controller — it updates HA immediately rather than waiting for the next scheduled poll.
 
-> 💡 **API Reachable** and **Bridge Started** can be used in automations to alert you if the bridge loses contact with the controller while still running.
+> 💡 **API Reachable** can be used in an automation to alert you if the bridge loses contact with the controller while still running. **Bridge Started** changes when the bridge has restarted.
 
 ### Entity attributes
 

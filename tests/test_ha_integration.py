@@ -4364,7 +4364,7 @@ class TestUpdateStatsAndHealth(unittest.TestCase):
 
         return update_stats_and_health
 
-    def test_calls_publish_uptime_with_correct_fields(self):
+    def test_calls_publish_bridge_started_with_correct_fields(self):
         fn = self._import()
         em = _make_em()
         em.bridge_start_time = 1000.0

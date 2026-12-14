@@ -509,6 +509,8 @@ Not installed via pip/npm — MacPorts: `sudo port install shellcheck` (or your 
 
 **`optimistic: false`** — all writable MQTT discovery configs (switch, select, number) must include `"optimistic": False`. Missing this causes the HA UI to flip back to the old value during the write confirmation window.
 
+**A new device class or unit needs a new entity** — Home Assistant keeps settings such as the display unit per `unique_id`, and can refuse the new state while they're there (a number of seconds that became a timestamp stayed stuck at its old value). When an existing entity changes what it measures, give it a new `unique_id` and new topics, and remove the old one with an empty retained payload on its old topics (`_LEGACY_PRESET_TOPICS` for the management entities). Test it as an upgrade from the last release, with a display unit set on the old entity; a fresh install won't show the problem.
+
 **Log levels mean something** — WARNING and ERROR are for conditions someone should look at or act on. Expected or documented behaviour logs at DEBUG, or INFO for a useful milestone. That covers an override from the tables in `nibe_entity_detection.py` being applied, a firmware convention such as `min == max` meaning "no bounds", or a conditional point that's absent on this installation. Before adding a warning, ask whether the user would act on it.
 
 ---

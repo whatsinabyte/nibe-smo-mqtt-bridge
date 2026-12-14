@@ -3041,7 +3041,7 @@ class TestPublishPointListProperties(unittest.TestCase):
 # ---------------------------------------------------------------------------
 
 
-class TestPublishUptimeProperties(unittest.TestCase):
+class TestPublishBridgeStartedProperties(unittest.TestCase):
     """Hypothesis properties for publish_bridge_started."""
 
     def _pub(self):
@@ -3076,7 +3076,7 @@ class TestPublishUptimeProperties(unittest.TestCase):
         st.floats(min_value=0.0, max_value=1e9, allow_nan=False, allow_infinity=False),
         st.integers(min_value=0, max_value=100),
     )
-    def test_uptime_state_is_a_utc_timestamp(self, start, failures):
+    def test_started_state_is_a_utc_timestamp(self, start, failures):
         """STARTED_STATE must always be a timestamp HA can parse."""
         pub, mqtt = self._pub()
         pub.publish_bridge_started(start, failures)
@@ -5389,20 +5389,20 @@ class TestPublishManagementSensors(unittest.TestCase):
 
     # ── publish_bridge_started ────────────────────────────────────────────────────────
 
-    def test_publish_uptime_publishes_state_and_attrs(self):
+    def test_publish_bridge_started_publishes_state_and_attrs(self):
         import time
 
         self.pub.publish_bridge_started(time.time() - 3600, 0)
         self.assertTrue(self._published_to(self.MgmtTopic.STARTED_STATE))
         self.assertTrue(self._published_to(self.MgmtTopic.STARTED_ATTRS))
 
-    def test_publish_uptime_state_is_the_start_time(self):
+    def test_publish_bridge_started_state_is_the_start_time(self):
         self.pub.publish_bridge_started(1_700_000_000.0, 0)
         state = self._payload_for(self.MgmtTopic.STARTED_STATE)
         self.assertEqual(state, "2023-11-14T22:13:20Z")
 
     @given(later=st.integers(min_value=0, max_value=10_000_000))
-    def test_uptime_payloads_do_not_change_as_time_passes(self, later):
+    def test_started_payloads_do_not_change_as_time_passes(self, later):
         """A state or attribute that changes on every poll makes HA's recorder
         store a row on every poll (discussion #32)."""
         sent = []
@@ -5704,7 +5704,7 @@ class TestPublishManagementDiscoveryPayload(unittest.TestCase):
         self.pub.publish_management_discovery("essential")
         self.assertIn(self.MgmtTopic.AID_CONFIG, self._published_topics())
 
-    def test_publishes_uptime_config(self):
+    def test_publishes_started_config(self):
         self.pub.publish_management_discovery("essential")
         self.assertIn(self.MgmtTopic.STARTED_CONFIG, self._published_topics())
 
@@ -6068,7 +6068,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
             },
         )
 
-    def test_uptime_config_exact_payload(self):
+    def test_started_config_exact_payload(self):
         self.pub.publish_management_discovery("essential")
         self.assertEqual(
             self._payload(self.M.STARTED_CONFIG),
@@ -6641,7 +6641,7 @@ class TestPublishManagementDiscovery(unittest.TestCase):
         self.pub.publish_management_discovery("essential")
         self.assertIn(self.MgmtTopic.ALARM_CONFIG, self._topics_published())
 
-    def test_uptime_config_published(self):
+    def test_started_config_published(self):
         self.pub.publish_management_discovery("essential")
         self.assertIn(self.MgmtTopic.STARTED_CONFIG, self._topics_published())
 
@@ -7849,13 +7849,13 @@ class TestPublishManagementDiscoveryEntityConfig(unittest.TestCase):
         payload = self._payload_for(self.MgmtTopic.ALARM_CONFIG)
         self.assertEqual(payload["unit_of_measurement"], "alarms")
 
-    def test_uptime_sensor_device_class_is_timestamp(self):
+    def test_started_sensor_device_class_is_timestamp(self):
         self.pub.publish_management_discovery("essential")
         payload = self._payload_for(self.MgmtTopic.STARTED_CONFIG)
         self.assertIsNotNone(payload)
         self.assertEqual(payload["device_class"], "timestamp")
 
-    def test_uptime_sensor_has_no_unit_or_state_class(self):
+    def test_started_sensor_has_no_unit_or_state_class(self):
         self.pub.publish_management_discovery("essential")
         payload = self._payload_for(self.MgmtTopic.STARTED_CONFIG)
         self.assertNotIn("unit_of_measurement", payload)
@@ -8029,7 +8029,7 @@ class TestManagementDiscoveryPayloadContent(unittest.TestCase):
         self.assertEqual(p["unique_id"], "nibe_force_poll")
         self.assertEqual(p["entity_category"], "config")
 
-    def test_uptime_sensor_unique_id_device_class_and_category(self):
+    def test_started_sensor_unique_id_device_class_and_category(self):
         p = self._payloads()[self.MgmtTopic.STARTED_CONFIG]
         self.assertEqual(p["unique_id"], "nibe_bridge_started")
         self.assertEqual(p["device_class"], "timestamp")
@@ -8089,7 +8089,7 @@ class TestManagementDiscoveryPayloadContent(unittest.TestCase):
             self.assertIn("availability_topic", p, f"Missing availability_topic in {topic}")
             self.assertEqual(p["availability_topic"], self.MgmtTopic.AVAIL)
 
-    def test_no_initial_uptime_state_is_sent(self):
+    def test_no_initial_started_state_is_sent(self):
         """Discovery doesn't know the start time; the first poll sends it."""
         self.pub.publish_management_discovery("essential")
         calls = {c[0][0]: c[0][1] for c in self.mqtt.publish.call_args_list}
@@ -9972,12 +9972,12 @@ class TestManagementDiscoveryIconsAndNames(unittest.TestCase):
         p = self._payloads(mode="essential")[self.MgmtTopic.SMART_CONFIG]
         self.assertIn("Smart Mode", p["name"])
 
-    def test_uptime_sensor_device_class_implies_duration_icon(self):
+    def test_started_sensor_icon_is_mdi(self):
         p = self._payloads(mode="essential")[self.MgmtTopic.STARTED_CONFIG]
         # icon must start with 'mdi:' — not empty, not mangled
         self.assertTrue(
             p.get("icon", "").startswith("mdi:"),
-            f"Uptime icon must be mdi: prefixed, got: {p.get('icon')}",
+            f"Bridge Started icon must be mdi: prefixed, got: {p.get('icon')}",
         )
 
     def test_all_json_config_payloads_have_icon(self):
