@@ -658,4 +658,5 @@ English, and no description changed.
 The cause is not known, and it is not known whether another controller or
 another display language shows the same. The Nibe Menus dashboard uses its
 own labels for these points, so it reads "Energy price 00:00 - 01:00"
-whatever the firmware sends; the names of the entities come from the title.
+whatever the firmware sends; the names of the entities come from the title,
+and Home Assistant shows them with the Dutch names on that system.
