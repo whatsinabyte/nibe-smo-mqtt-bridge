@@ -641,3 +641,21 @@ hot water demand, against about 2.1–2.3 kW measured by the solar inverter
 and shown in myUplink (yozik04/nibe issue #290). The bridge publishes the
 controller's value unchanged.
 
+
+## Hourly energy price titles read Dutch in an English capture
+
+On a controller on firmware 4.15 whose display language (point 3745) is
+Nederlands, the 24 hourly energy price points (26817–26840) read
+"Energieprijs 00:00 - 01:00" to "Energieprijs 23:00 - 00:00" in a capture
+made in English as well as in one made in Dutch (2026-12-15). In the
+September 2026 dumps from the same controller, English and Dutch captures
+alike, they read "Energy price 00:00 - 01:00" and so on. Two other titles
+behave differently: 50662 and 50827 ("Temperature: ths-10", "Humidity:
+ths-10") read English in the English capture and "Temperatuur" and
+"Vochtigheid" in the Dutch one. Every other title in the English capture is
+English, and no description changed.
+
+The cause is not known, and it is not known whether another controller or
+another display language shows the same. The Nibe Menus dashboard uses its
+own labels for these points, so it reads "Energy price 00:00 - 01:00"
+whatever the firmware sends; the names of the entities come from the title.
