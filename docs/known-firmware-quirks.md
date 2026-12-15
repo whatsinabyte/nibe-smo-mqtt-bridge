@@ -112,8 +112,9 @@ values 0–24, from English to Bǔlgarski, and NIBE's Modbus register export
 gave maximum `24`. Firmware 4.14.6 added six languages (Bosnian, Albanian,
 Faroese, Portuguese, Greek and Serbian, per its changelog) at 25–30 —
 Srpski, Ελληνικά, Português, Føroyskt, Shqip and Bosanski, each read by
-selecting it on the controller — while the REST metadata still declares
-`0`–`25`. The bridge therefore takes the Language select's range, 0–30,
+selecting it on the controller — while the REST metadata declared
+`0`–`25` when this was first read and declares `0`–`31` in a 4.15 dump
+(2026-12-15). The bridge therefore takes the Language select's range, 0–30,
 from the values read, not from the metadata. Its labels are spelled as the controller's
 menu shows them; four are NIBE's own transliterations rather than the
 languages' usual self-names: Český, Russkiy, Ukrayinska and Bǔlgarski.

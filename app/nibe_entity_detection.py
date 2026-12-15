@@ -161,8 +161,9 @@ def _numbered(labels: dict[int, str], lo: int, hi: int) -> dict[int, str]:
 # languages' usual self-names. Firmware 4.14.6 added 25–30, read on the
 # controller one by one (Greek in its own letters, as the controller shows
 # it). The REST
-# metadata still declares 0–25, so the select's range comes from the values
-# read rather than from the metadata.
+# metadata declared 0–25 when these were read and declares 0–31 in a 4.15
+# dump, so the select's range comes from the values read rather than from
+# the metadata.
 #
 # MULTI-PLACE UPDATE: the `language` option in config.yaml's schema (used to
 # set the REST API's Accept-Language header, a separate feature from this
