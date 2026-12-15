@@ -3087,7 +3087,7 @@ menus:
     - id: 4.7.6
       title: External additional heat
       description: 'Price-based control for external additional heat sources connected via AUX relay output. Configured through
-        the AUX output function assignment in menu 7.4.2. Cross-reference: AUX output assignment → menu 7.4.2.
+        the AUX output function assignment in menu 7.4. Cross-reference: AUX output assignment → menu 7.4.
 
         '
       settings: []
@@ -5919,6 +5919,51 @@ menus:
       — SG Ready, hot water circulation, external contact, alarm output etc.
 
       '
+    settings:
+    - label: Power limitation activation
+      range: off/on
+      point_id: 32824
+      note: 'Activates external power limitation (firmware 4.10.5 or later). While it is on, Power limitation value appears
+        below it: the fixed value, 1.1–100.0 kW, to which the compressor''s and the immersion heater''s operating power
+        is limited.
+
+        '
+    - label: Input AUX1 function
+      range: Function list
+      point_id: 3958
+    - label: Input AUX2 function
+      range: Function list
+      point_id: 3957
+    - label: Input AUX3 function
+      range: Function list
+      point_id: 3956
+    - label: Input AUX4 function
+      range: Function list
+      point_id: 3955
+    - label: Input AUX5 function
+      range: Function list
+      point_id: 3954
+    - label: Input AUX6 function
+      range: Function list
+      point_id: 4713
+      note: The sixth selectable input, on the joint board terminal AA100-X10:7-12. A value of 0 means this AUX input
+        is not assigned a function.
+    - label: AUX relay (AUX11)
+      range: Function list
+      point_id: 12463
+      note: Function assigned to the AUX11 relay output. A function whose name isn't known yet shows as its number.
+    - label: Output AUX1
+      range: Function list
+      point_id: 3959
+      note: Function assigned to the AUX1 output. A function whose name isn't known yet shows as its number.
+    - label: AUX from Modbus
+      range: Function list
+      point_id: 22070
+      note: The input function a Modbus master switches on — the same list of functions as the AUX inputs.
+    note: 'For the "Input AUX" functions: a value of 0 means that AUX input is not assigned a function, and a function whose
+      name is not known yet shows as its number.
+
+      '
     submenus:
     - id: 7.4.1
       title: Enter a name BT37.x
@@ -5930,60 +5975,16 @@ menus:
       local_api: false
     - id: 7.4.2
       title: Power limitation at external request
-      description: 'Configure how the SMO S40 responds to an external power limitation request via AUX input (SG Ready / demand
-        response). When an external signal activates the configured AUX input, the system limits compressor and additional
-        heat output.
+      description: 'Sets the fixed value, in kW, to which the compressor''s and the immersion heater''s operating power is
+        limited when an AUX input has the function "External power limiting" (selected in menu 7.4). Setting range 0.0–100.0
+        kW.
 
         '
       settings:
-      - label: Power limitation activation
-        range: off/on
-        point_id: 32824
-        note: 'Activates external power limitation. While it is on, Power limitation value appears below it: the fixed value,
-          1.1–100.0 kW, to which the compressor''s and the immersion heater''s operating power is limited.
-
-          '
-      - label: Input AUX1 function
-        range: Function list
-        point_id: 3958
-      - label: Input AUX2 function
-        range: Function list
-        point_id: 3957
-      - label: Input AUX3 function
-        range: Function list
-        point_id: 3956
-      - label: Input AUX4 function
-        range: Function list
-        point_id: 3955
-      - label: Input AUX5 function
-        range: Function list
-        point_id: 3954
-      - label: Input AUX6 function
-        range: Function list
-        point_id: 4713
-        note: The sixth selectable input, on the joint board terminal AA100-X10:7-12. A value of 0 means this AUX input
-          is not assigned a function.
-      - label: AUX relay (AUX11)
-        range: Function list
-        point_id: 12463
-        note: Function assigned to the AUX11 relay output. A function whose name isn't known yet shows as its number.
-      - label: Output AUX1
-        range: Function list
-        point_id: 3959
-        note: Function assigned to the AUX1 output. A function whose name isn't known yet shows as its number.
-      - label: AUX from Modbus
-        range: Function list
-        point_id: 22070
-        note: The input function a Modbus master switches on — the same list of functions as the AUX inputs.
       - label: Auxiliary operation on alarm
         range: Status
         point_id: 3937
         note: Whether auxiliary operation continues while an alarm is active.
-      note: 'Register 32825 (power limitation value in kW) requires firmware 4.10.5 or later. For the "Input AUX" functions above:
-        a value of 0 means that AUX input is not assigned a function, and a function whose name is not known yet shows as
-        its number.
-
-        '
   - id: '7.5'
     title: Tools
     description: 'Maintenance and service tools.

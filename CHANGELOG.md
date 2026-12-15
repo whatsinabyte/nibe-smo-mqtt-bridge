@@ -26,6 +26,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   other two sensors. A dashboard, automation or template that uses the old
   entity or these attributes needs updating.
 
+- **The Nibe Menus dashboard shows the AUX in/output settings in menu 7.4.**
+  "Input AUX1–6 function", "AUX relay (AUX11)", "Output AUX1" and "AUX from
+  Modbus" were listed under 7.4.2, the menu for the external power limit; the
+  S1155 manual has them in 7.4 itself, and "Power limitation activation"
+  (32824) moved there with them. Menu 7.4.2 now describes only the external
+  limit, 0.0–100.0 kW. No entity is added or removed.
+
 ---
 
 ## [1.5.0] — 2026-12-13
@@ -368,7 +375,7 @@ four as a new entity type, with **new entity ids**.
   affected.
 - **The power limitation value (32825) can be set from Home Assistant.**
   Shown while power limitation (32824) is on, it is the fixed limit for the
-  compressor and immersion heater, 1.1–100.0 kW (menu 7.4.2). It was a
+  compressor and immersion heater, 1.1–100.0 kW. It was a
   read-only diagnostic sensor; it is now a number in 0.1 kW steps (issue
   #82, confirmed on an S1155). As a new entity type it gets a **new entity
   id**.

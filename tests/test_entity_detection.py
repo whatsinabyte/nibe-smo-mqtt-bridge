@@ -2116,8 +2116,8 @@ class TestDetectEntityTypeWarningLogging(unittest.TestCase):
 
 class TestPowerLimitationValue(unittest.TestCase):
     """32825, the limit power limitation (32824) applies: a REST-only point
-    shown while 32824 is on, settable 1.1–100.0 kW (firmware 4.10.5, menu
-    7.4.2). Its raw definition as an S1155 serves it (GitHub issue #82)."""
+    shown while 32824 is on, settable 1.1–100.0 kW (firmware 4.10.5).
+    Its raw definition as an S1155 serves it (GitHub issue #82)."""
 
     RAW: ClassVar[dict] = {
         "title": "Power limita­tion value",
