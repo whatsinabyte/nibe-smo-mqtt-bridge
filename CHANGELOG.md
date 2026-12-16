@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.6.0] — 2026-12-16
+
+Entities no longer show stale values when the controller stops answering,
+and a batch of S1155 findings adds value labels, a unit and a menu entry.
+
+Two entities change entity id: "Bridge Uptime" becomes "Bridge Started", and
+3752 becomes a select. An automation, script or dashboard that refers to
+either by its old entity id needs updating, and so does one that selects
+an AUX input option "0" by name ("Not used" now). Menus mode needs a mode
+off and on round trip to show the new menu 7.4.2 setting.
+
 ### Changed
 
 - **Shunt operating mode of climate systems 5–8 (242–245) has labels**:
