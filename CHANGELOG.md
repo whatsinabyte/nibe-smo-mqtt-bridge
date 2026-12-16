@@ -23,11 +23,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **A `nibe_ca_cert` file that doesn't exist is named in the log.** The
+- **A `nibe_ca_cert` file that doesn't exist stops the add-on.** The
   bridge fell back to an unverified connection with the same message as
-  when the option is blank. The documentation and option help also gave
-  `/ssl/...` as the example path, which the add-on has no access to; it is
-  now `/homeassistant/...`, Home Assistant's config folder.
+  when the option is blank. A configured certificate asks for a verified
+  connection, so the add-on now logs the missing path as an error and
+  doesn't start; clear the option to connect without verification. The
+  documentation and option help also gave `/ssl/...` as the example path,
+  which the add-on has no access to; it is now `/homeassistant/...`, Home
+  Assistant's config folder.
 
 ---
 

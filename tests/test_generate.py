@@ -2016,21 +2016,27 @@ class TestBuildSslContext(unittest.TestCase):
         ctx = _build_ssl_context(None)
         self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
 
-    def test_nonexistent_ca_path_falls_back_to_self_signed(self):
+    def test_nonexistent_ca_path_raises_instead_of_falling_back(self):
+        """A configured certificate asks for a verified connection: a missing
+        file must not quietly give an unverified one."""
         from generate_nibe_mqtt import _build_ssl_context
 
-        ctx = _build_ssl_context("/nonexistent/ca.crt")
-        self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
+        with self.assertRaises(FileNotFoundError), self.assertLogs("nibe.startup", level="ERROR"):
+            _build_ssl_context("/nonexistent/ca.crt")
 
-    def test_nonexistent_ca_path_is_named_in_a_warning(self):
+    def test_nonexistent_ca_path_is_named_in_an_error(self):
         from generate_nibe_mqtt import _build_ssl_context
 
-        with self.assertLogs("nibe.startup", level="WARNING") as cm:
+        with (
+            self.assertLogs("nibe.startup", level="WARNING") as cm,
+            self.assertRaises(FileNotFoundError),
+        ):
             _build_ssl_context("/ssl/nibe-ca.pem")
         self.assertEqual(len(cm.records), 1)
+        self.assertEqual(cm.records[0].levelname, "ERROR")
         message = cm.records[0].getMessage()
         self.assertIn("nibe_ca_cert file /ssl/nibe-ca.pem not found", message)
-        self.assertIn("verification is DISABLED", message)
+        self.assertIn("not connecting without verification", message)
         self.assertIn("/homeassistant", message)
 
     def test_no_ca_cert_widens_cipher_and_version_compatibility(self):
@@ -2142,12 +2148,16 @@ class TestBuildSslContext(unittest.TestCase):
                 _build_ssl_context(cert)
         mock_set_ciphers.assert_called_once_with(TLS_COMPAT_CIPHERS)
 
-    def test_never_raises_for_none_or_nonexistent_path(self):
+    def test_never_raises_without_a_configured_path(self):
+        """None and a blank option both mean no certificate: the unverified
+        context, never an error. A configured path that doesn't exist does
+        raise (see TestBuildSslContext)."""
         from generate_nibe_mqtt import _build_ssl_context
 
-        for path in [None, "", "/nonexistent/path/ca.crt", "/tmp/definitely_not_there.crt"]:
+        for path in [None, ""]:
             ctx = _build_ssl_context(path)
             self.assertIsInstance(ctx, ssl.SSLContext)
+            self.assertEqual(ctx.verify_mode, ssl.CERT_NONE)
 
     def test_ca_cert_path_actually_passed_to_create_default_context(self):
         """The real ca_cert_path must be passed as cafile= — not None or
@@ -4167,6 +4177,23 @@ class TestBuildInfrastructure(unittest.TestCase):
         ):
             _build_infrastructure(cfg)
         self.assertEqual(ctx.exception.code, 1)
+
+    def test_exits_when_ca_cert_file_is_missing(self):
+        """nibe_ca_cert set to a file that doesn't exist must call
+        sys.exit(1) before any network call, not connect unverified."""
+        from generate_nibe_mqtt import _build_infrastructure
+
+        cfg = self._cfg(nibe_ca_cert="/homeassistant/missing-nibe-ca.pem")
+        with (
+            patch("generate_nibe_mqtt.NibeApiClient") as mock_client,
+            patch("generate_nibe_mqtt._fetch_api_response") as mock_fetch,
+            self.assertLogs("nibe.startup", level="ERROR"),
+            self.assertRaises(SystemExit) as ctx,
+        ):
+            _build_infrastructure(cfg)
+        self.assertEqual(ctx.exception.code, 1)
+        mock_client.assert_not_called()
+        mock_fetch.assert_not_called()
 
     def test_exits_on_api_auth_error(self):
         """HTTP 401/403 from the Nibe API must call sys.exit(1)."""
