@@ -21,7 +21,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compatibility widening the unverified path already had, for the
   controller's old TLS stack.
 
+### Fixed
+
+- **A `nibe_ca_cert` file that doesn't exist is named in the log.** The
+  bridge fell back to an unverified connection with the same message as
+  when the option is blank. The documentation and option help also gave
+  `/ssl/...` as the example path, which the add-on has no access to; it is
+  now `/homeassistant/...`, Home Assistant's config folder.
+
+---
+
+## [1.6.0] — 2026-12-16
+
+Entities no longer show stale values when the controller stops answering,
+and a batch of S1155 findings adds value labels, a unit and a menu entry.
+
+Two entities change entity id: "Bridge Uptime" becomes "Bridge Started", and
+3752 becomes a select. An automation, script or dashboard that refers to
+either by its old entity id needs updating, and so does one that selects
+an AUX input option "0" by name ("Not used" now). Menus mode needs a mode
+off and on round trip to show the new menu 7.4.2 setting.
+
 ### Changed
+
+- **Shunt operating mode of climate systems 5–8 (242–245) has labels**:
+  Inactive / Off / Opening / Closing, the codes of systems 2–4 (on an S1155
+  all of 2–8 switched between 10 and 30 at the same moments, but 5–8 showed
+  bare numbers). Climate system 1 (1765) gets 0 = Inactive, which it read
+  on a unit without a mixing valve there. Status `inferred`, like 1762–1764.
+
+- **A manual hourly price never entered (26817–26840) is unavailable**
+  instead of 2147483647, the register maximum the controller reports for it.
+
+- **Operating mode heating medium pump (3752) is a select: Intermittent /
+  Auto** (10 / 40), as an S1155 shows them in menu 7.1.2.1; it was a 10–40
+  number. Status `partial`: older models' 47138 also had 20 and 30. As a new
+  entity type it gets a **new entity id**; a dashboard or automation that
+  uses the old number entity needs updating.
+
+- **An AUX input with no function shows "Not used"** (value 0), as an
+  S1155's menu 7.4 shows it, instead of "0". This applies to Input AUX1–9
+  and "AUX from Modbus". An automation that selects the option "0" by name
+  needs to select "Not used" instead.
+
+- **Flow sensor (BF1) (58) is in L/min with the volume flow device class.**
+  The firmware spells it "l/min", which Home Assistant's volume flow units
+  don't accept, so the sensor had no device class. "l/h" becomes "L/h" too.
+  Home Assistant may ask once to update the statistics' unit.
+
+- **Entities go unavailable when the controller stops answering.** After
+  `api_failure_threshold` failed polls (default 3, ~90 s) every data point
+  entity is published unavailable, together with the "API Unreachable"
+  notification; the first successful poll brings them back. Before, they
+  kept their last values: a controller whose REST API stopped for 14 h
+  looked idle (compressor "Stopped", 0 Hz) while it ran. Home Assistant
+  ignores actions on unavailable entities, so a write from an automation
+  during an outage is dropped without an error.
+
+- **A failed poll is warned about once.** When the controller couldn't be
+  reached, the request's own warning ("… failed: <cause> — giving up") was
+  followed by "Bulk fetch returned an unexpected response type (NoneType)",
+  which read like a malformed reply and hid the cause. That line is now
+  debug-level for a failed request; a reply of the wrong type still warns.
 
 - **The bridge's diagnostic sensors no longer fill Home Assistant's
   database.** "Active Alarms" and the entity statistics sensor carried a
@@ -45,13 +106,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (32824) moved there with them. Menu 7.4.2 now describes only the external
   limit, 0.0–100.0 kW. No entity is added or removed.
 
-### Fixed
-
-- **A `nibe_ca_cert` file that doesn't exist is named in the log.** The
-  bridge fell back to an unverified connection with the same message as
-  when the option is blank. The documentation and option help also gave
-  `/ssl/...` as the example path, which the add-on has no access to; it is
-  now `/homeassistant/...`, Home Assistant's config folder.
+- **Menu 7.4.2 lists External power limitation (27238)**, the limit it
+  sets. The controller serves the point only while an AUX input has the
+  function "External power limiting" (66). An S1155 on firmware 4.15
+  declares it as holding register 6007, writable, u16 with divisor 10:
+  1.1–100.0 kW in 0.1 kW steps, default 4.2 kW (the manual says 0.0–100.0).
+  3 kW written through the bridge was kept, also after the input was given
+  another function and back. It is a separate limit from 32824 / 32825,
+  which have the same range and default.
 
 ---
 

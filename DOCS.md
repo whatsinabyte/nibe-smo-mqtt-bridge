@@ -713,7 +713,7 @@ Accepts a direct compressor power request in kW, bypassing the normal degree-min
 
 ### Manual electricity price registers 26817–26840
 
-24 registers holding the hourly electricity prices of menu 4.2.5.1, *Manual electricity price input*: prices entered by hand **instead of** downloaded through myUplink, for Smart Price Adaption and Smart Energy Source. They are not where the myUplink spot prices go — with SPA on myUplink prices they keep whatever was entered by hand, often nothing (an hour never set reads 2147483647, the register maximum, or 0), so they don't show the price SPA is acting on. The firmware 3.5.5 release notes say the input "can also be configured via Modbus TCP"; that is the only write path. Nibe does not document the expected value format in any publicly available manual — the exact scaling and interaction with the controller's SPA logic are unconfirmed.
+24 registers holding the hourly electricity prices of menu 4.2.5.1, *Manual electricity price input*: prices entered by hand **instead of** downloaded through myUplink, for Smart Price Adaption and Smart Energy Source. They are not where the myUplink spot prices go — with SPA on myUplink prices they keep whatever was entered by hand, often nothing (an hour never set reads 2147483647, the register maximum, which the bridge shows as unavailable, or 0), so they don't show the price SPA is acting on. The firmware 3.5.5 release notes say the input "can also be configured via Modbus TCP"; that is the only write path. Nibe does not document the expected value format in any publicly available manual — the exact scaling and interaction with the controller's SPA logic are unconfirmed.
 
 ### Register 55749 — Block new compressor (Modbus 5551)
 
@@ -746,6 +746,8 @@ These are design constraints, not bugs. Understanding them helps set the right e
 > Use names that reflect the physical installation — `"Nibe Garage"` and `"Nibe Main House"`, or `"Heat Pump North"` and `"Heat Pump South"`. The device name becomes the prefix on every entity name, so `"Nibe Garage"` produces `sensor.nibe_garage_outdoor_temperature`, which is immediately clear. Set this before the first start — changing `device_name` after initial discovery orphans the old entities in HA and creates new ones under the new name.
 
 **Write confirmation is not state verification** — when you write a value, the bridge confirms the firmware accepted the write, but does not verify the controller's actual state changed. Some registers are recalculated by the firmware's own control logic and may not hold the written value. See [Firmware-controlled values](#firmware-controlled-values--what-you-can-and-cannot-change).
+
+**An unreachable controller makes every entity unavailable** — after `api_failure_threshold` failed polls in a row (default 3, about 90 seconds), together with the "API Unreachable" notification, every data point entity is published unavailable rather than left showing its last value. The first successful poll brings them back. Home Assistant ignores actions on unavailable entities, so a write from an automation is dropped without an error. A command published directly over MQTT fails and is logged. An automation that has to act during an outage needs another path to the controller.
 
 **No write rate limiting** — the bridge does not throttle write commands. Rapidly writing to the same register in an automation loop is technically possible but not recommended — the controller may queue or reject rapid writes.
 

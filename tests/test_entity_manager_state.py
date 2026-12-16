@@ -194,6 +194,23 @@ class TestProcessAndPublishState(unittest.TestCase):
         # reconnect/restart.
         em.mqtt.publish.assert_any_call("nibe/state/100", "", retain=True)
 
+    def test_unset_manual_price_publishes_offline(self):
+        """A manual hourly price never entered reads 2147483647 (the s32
+        maximum, not the s32 sentinel): unavailable, not a 2-billion price."""
+        em = _make_em()
+        info = self._entity_info(point_id=26817, entity_type="sensor")
+        em._process_and_publish_state(info, 2147483647, "", self._metadata(variable_size="s32"))
+        em.mqtt.publish.assert_any_call(info["availability_topic"], "offline", retain=True)
+        em.mqtt.publish.assert_any_call(info["state_topic"], "", retain=True)
+
+    def test_int32_max_on_other_points_is_a_value(self):
+        """Only the manual price points treat the maximum as unset."""
+        em = _make_em()
+        info = self._entity_info(entity_type="sensor")
+        em._process_and_publish_state(info, 2147483647, "", self._metadata(variable_size="s32"))
+        published = [c.args for c in em.mqtt.publish.call_args_list]
+        self.assertNotIn((info["availability_topic"], "offline"), published)
+
     def test_sentinel_u32_sensor_publishes_offline_not_garbage_value(self):
         """The u32 sentinel (4294967295) was previously completely untested."""
         em = _make_em()

@@ -5946,7 +5946,7 @@ menus:
     - label: Input AUX6 function
       range: Function list
       point_id: 4713
-      note: The sixth selectable input, on the joint board terminal AA100-X10:7-12. A value of 0 means this AUX input
+      note: The sixth selectable input, on the joint board terminal AA100-X10:7-12. "Not used" (0) means this AUX input
         is not assigned a function.
     - label: AUX relay (AUX11)
       range: Function list
@@ -5960,7 +5960,7 @@ menus:
       range: Function list
       point_id: 22070
       note: The input function a Modbus master switches on — the same list of functions as the AUX inputs.
-    note: 'For the "Input AUX" functions: a value of 0 means that AUX input is not assigned a function, and a function whose
+    note: 'For the "Input AUX" functions: "Not used" (0) means that AUX input is not assigned a function, and a function whose
       name is not known yet shows as its number.
 
       '
@@ -5981,6 +5981,15 @@ menus:
 
         '
       settings:
+      - label: External power limitation
+        range: 1.1–100.0 kW
+        point_id: 27238
+        note: 'The limit applied while the AUX input with the function "External power limiting" is closed. The point only
+          exists while an AUX input has that function, so its entity appears and disappears with it. The manual gives
+          0.0–100.0 kW; an S1155 on firmware 4.15 declares 1.1–100.0 in 0.1 kW steps, default 4.2. Separate from Power
+          limitation value (32825): switching the input on for 2 minutes changed neither 32824 nor 32825.
+
+          '
       - label: Auxiliary operation on alarm
         range: Status
         point_id: 3937

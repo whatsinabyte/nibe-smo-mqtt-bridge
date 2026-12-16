@@ -4248,6 +4248,17 @@ class TestMutmutPhase2Survivors(unittest.TestCase):
 
         self.assertEqual(clean_unit("days"), "d")
 
+    def test_clean_unit_capitalises_litre_flow_units(self):
+        """The firmware's "l/min" (58 "Flow sensor (BF1)") must become HA's
+        "L/min" so the sensor gets the volume_flow_rate device class."""
+        from nibe_entity_detection import clean_unit, map_device_class
+
+        self.assertEqual(clean_unit("l/min"), "L/min")
+        self.assertEqual(clean_unit("l/h"), "L/h")
+        self.assertEqual(
+            map_device_class("sensor", "l/min", "Flow sensor (BF1)"), "volume_flow_rate"
+        )
+
     # ── get_entity_options: register_type selection must pick the right table ─
 
     def test_get_entity_options_reads_holding_table_entry(self):
@@ -4880,6 +4891,31 @@ class TestGroundSourceS1155Points(unittest.TestCase):
             self.assertEqual(get_entity_options(pid, ""), options, pid)
             self.assertEqual(mapping_status(pid), status, pid)
 
+    def test_heating_medium_pump_operating_mode_is_a_select(self):
+        """3752 (menu 7.1.2.1) was a 10-40 number; an S1155 offers Auto (40,
+        seen on the display) and Intermittent (10)."""
+        from nibe_entity_detection import detect_entity_type, get_entity_options, mapping_status
+
+        point = self._point(
+            3752, "Operating mode heating medium pump", "MODBUS_HOLDING_REGISTER", "u8", 10, 40
+        )
+        self.assertEqual(detect_entity_type(point)[0], "select")
+        self.assertEqual(get_entity_options(3752, ""), ["Intermittent", "Auto"])
+        self.assertEqual(mapping_status(3752), "partial")
+
+    def test_shunt_operating_mode_labels_cover_all_climate_systems(self):
+        """1762-1765 (climate systems 1-4) and 242-245 (5-8) share one code
+        set; on an S1155 5-8 switched 10/30 with 2-4 but had no labels, and
+        system 1 (no mixing valve) read 0. All carry 0 Inactive / 10 Off /
+        20 Opening / 30 Closing, 'inferred'."""
+        from nibe_entity_detection import get_value_mapping, mapping_status
+
+        labels = {0: "Inactive", 10: "Off", 20: "Opening", 30: "Closing"}
+        for pid in (1765, 1764, 242, 243, 244, 245):
+            point = self._point(pid, "Oper. mode shunt", "MODBUS_INPUT_REGISTER", "u8", 0, 0)
+            self.assertEqual(get_value_mapping(pid, point), labels, pid)
+            self.assertEqual(mapping_status(pid), "inferred", pid)
+
     def test_more_hot_water_is_a_duration_select(self):
         """4564 "More hot water" (menu 2.1) declares a degenerate range and no
         description; its values are the hours offered by the menu, read off
@@ -4930,8 +4966,9 @@ class TestGroundSourceS1155Points(unittest.TestCase):
     def test_aux_functions_are_selects_over_their_whole_range(self):
         """AUX inputs (and "AUX from Modbus") and Output AUX1 get the
         function names an S1155 shows in menu 7.4, over their whole range: a
-        function nobody has named yet — and an unassigned input's 0 — stays a
-        choice under its number, instead of the select going unavailable.
+        function nobody has named yet stays a choice under its number,
+        instead of the select going unavailable. An unassigned input (0) is
+        "Not used", as the S1155's menu shows it.
         AUX11 (12463) shares Output AUX1's list: the reference SMO S40 reads
         5 there, which its menu 7.4 shows as "not used"."""
         from nibe_entity_detection import detect_entity_type, get_entity_options
@@ -4942,7 +4979,7 @@ class TestGroundSourceS1155Points(unittest.TestCase):
             options = get_entity_options(pid, "")
             self.assertEqual(len(options), 70, pid)
             self.assertIn("SG ready A", options)
-            self.assertIn("0", options)
+            self.assertEqual(options[0], "Not used", pid)
         output = self._point(3959, "Output AUX1", "MODBUS_HOLDING_REGISTER", "u8", 0, 33)
         self.assertEqual(detect_entity_type(output)[0], "select")
         self.assertEqual(get_entity_options(3959, "")[:2], ["Alarm outp.", "Groundwater pump"])

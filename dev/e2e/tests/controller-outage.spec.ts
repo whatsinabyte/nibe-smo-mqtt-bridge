@@ -7,29 +7,30 @@ import { loginToHa, readToken } from './support/ha-login';
  * transient-absence.spec.ts. That spec withholds one point; this one
  * withholds all 1169, by stopping the mock API outright.
  *
- * Two things are asserted, and the second is the one that matters.
+ * Three things are asserted, and the last is the one that matters.
  *
  * 1. The bridge notices. `api_failure_threshold` (3 by default, and 3 in
  *    dev/e2e/bridge/options.json) consecutive failed bulk fetches flip the
  *    "API Reachable" management binary_sensor off — the diagnostic a user
  *    actually looks at when their heat pump entities stop moving.
  *
- * 2. **Nothing is destroyed.** An unreachable controller is not a controller
+ * 2. Every point entity goes `unavailable`, stays so for as long as the
+ *    outage lasts, and comes back with the first successful poll. Left
+ *    available, they would show their last values as if they were current.
+ *    The state is checked again a few polls later on purpose: the poll's
+ *    entity loop still holds the cached values, and once published every
+ *    entity "online" again right after it had been marked unavailable.
+ *
+ * 3. **Nothing is destroyed.** An unreachable controller is not a controller
  *    that removed every one of its points. `_fetch_bulk_data` returns early
  *    on failure without touching `self.bulk_data`, so the cached values stay
- *    put, every entity keeps its last known state, and the absence handling
+ *    put, every entity stays registered, and the absence handling
  *    in `_update_entity_state` is never reached. That is deliberate and it is
  *    load-bearing: if a failed fetch ever cleared or emptied `bulk_data`
  *    instead, every enabled point would look absent, and five minutes of
  *    downtime (`_ABSENT_GRACE_S`) would delete the user's entire entity set —
  *    the 4.13.12 incident multiplied by the whole register map. Nothing in
  *    the code says "do not clear bulk_data here", so this test says it.
- *
- * Note what is deliberately *not* asserted: that entities go `unavailable`.
- * They do not, by design — they hold their last value while the availability
- * topic stays `online`, and the API Reachable sensor is what reports the
- * outage. Asserting unavailability here would be asserting a behaviour the
- * bridge does not have.
  */
 
 const HA_URL = process.env.HA_URL || 'http://localhost:18123';
@@ -62,7 +63,9 @@ async function withTransientRetry<T>(operation: () => Promise<T>): Promise<T> {
   throw lastError;
 }
 
-async function fetchStates(token: string): Promise<Array<{ entity_id: string; state: string }>> {
+type State = { entity_id: string; state: string; attributes: Record<string, unknown> };
+
+async function fetchStates(token: string): Promise<State[]> {
   return withTransientRetry(async () => {
     const ctx = await pwRequest.newContext();
     try {
@@ -100,10 +103,18 @@ function bridgeEntityIds(states: Array<{ entity_id: string }>): string[] {
     .sort();
 }
 
+/** How many of the given entities are available (a deleted one is not). */
+async function countAvailable(token: string, entityIds: string[]): Promise<number> {
+  const wanted = new Set(entityIds);
+  return (await fetchStates(token)).filter(
+    (s) => wanted.has(s.entity_id) && s.state !== 'unavailable'
+  ).length;
+}
+
 test('the controller going unreachable is reported, and destroys nothing', async ({ page }) => {
   // Bounded by real poll intervals: enough failed polls to cross the
   // threshold, then a recovery poll.
-  test.setTimeout(240_000);
+  test.setTimeout(360_000);
 
   const token = readToken();
 
@@ -128,6 +139,13 @@ test('the controller going unreachable is reported, and destroys nothing', async
     })
     .toBe('on');
 
+  // The point entities, told from the bridge's own by the attribute only they
+  // have. Collected while available: HA drops attributes of unavailable ones.
+  const pointEntities = (await fetchStates(token))
+    .filter((s) => 'point_id' in s.attributes && s.state !== 'unavailable')
+    .map((s) => s.entity_id);
+  expect(pointEntities.length, 'no available point entities to watch').toBeGreaterThan(0);
+
   // The controller drops off the network entirely.
   execSync(`docker stop ${MOCK_API_CONTAINER}`, { stdio: 'ignore' });
 
@@ -142,7 +160,20 @@ test('the controller going unreachable is reported, and destroys nothing', async
       })
       .toBe('off');
 
-    // 2. Destroyed: nothing. Checked after the threshold has been crossed
+    // 2. Unavailable, and still so after several more failed polls.
+    await expect
+      .poll(async () => countAvailable(token, pointEntities), {
+        timeout: 2 * POLL_INTERVAL_S * 1000,
+        message: 'point entities stayed available while the controller was unreachable',
+      })
+      .toBe(0);
+    await new Promise((resolve) => setTimeout(resolve, 3 * POLL_INTERVAL_S * 1000));
+    expect(
+      await countAvailable(token, pointEntities),
+      'point entities came back while the controller was still unreachable'
+    ).toBe(0);
+
+    // 3. Destroyed: nothing. Checked after the threshold has been crossed
     // and the bridge has had several full poll cycles to misbehave in.
     expect(
       bridgeEntityIds(await fetchStates(token)),
@@ -154,13 +185,20 @@ test('the controller going unreachable is reported, and destroys nothing', async
     execSync(`docker start ${MOCK_API_CONTAINER}`, { stdio: 'ignore' });
   }
 
-  // 3. Recovery is automatic: no restart, no user action.
+  // Recovery is automatic: no restart, no user action.
   await expect
     .poll(async () => fetchState(token, apiReachable!.entity_id), {
       timeout: 4 * POLL_INTERVAL_S * 1000,
       message: 'API Reachable never came back on after the controller returned',
     })
     .toBe('on');
+
+  await expect
+    .poll(async () => countAvailable(token, pointEntities), {
+      timeout: 2 * POLL_INTERVAL_S * 1000,
+      message: 'point entities never came back after the controller returned',
+    })
+    .toBe(pointEntities.length);
 
   // And the entity set is still exactly what it was before any of this.
   expect(bridgeEntityIds(await fetchStates(token))).toEqual(entitiesBefore);

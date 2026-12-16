@@ -211,6 +211,7 @@ LANGUAGES: dict[int, str] = {
 # for the SMO S40's AUX relays. Which functions a controller offers depends
 # on its accessories and firmware, so the lists aren't complete.
 AUX_INPUT_FUNCTIONS: dict[int, str] = {
+    0: "Not used",  # an input with no function, as an S1155's menu 7.4 shows it
     1: "Temp. more hot water",
     2: "External adjustment",
     3: "Block additional heat",
@@ -269,7 +270,18 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         1762: {10: "Off", 20: "Opening", 30: "Closing"},
         1763: {10: "Off", 20: "Opening", 30: "Closing"},
         1764: {0: "Inactive", 10: "Off", 20: "Opening", 30: "Closing"},
-        1765: {10: "Off", 20: "Opening", 30: "Closing"},
+        # Climate system 1 read 0 for three days on an S1155 whose climate
+        # system 1 has no mixing valve: 0 as 1764 labels it.
+        1765: {0: "Inactive", 10: "Off", 20: "Opening", 30: "Closing"},
+        # Oper. mode shunt climate system 5-8 (input registers 129-132): the
+        # same codes as 1762-1764 — on an S1155 all of 2-8 read 10 / 30 and
+        # switched at the same moments (73 changes each in 7 days, all in the
+        # same minute as 1764), but
+        # 242-245 had no labels.
+        **{
+            pid: {0: "Inactive", 10: "Off", 20: "Opening", 30: "Closing"}
+            for pid in (242, 243, 244, 245)
+        },
         1766: {10: "Off", 20: "Active", 30: "Passive", 40: "Opening", 50: "Closing"},
         # Operating mode PV panels — no firmware description. The same
         # four-state encoding as the SG Ready status (3260); labels as
@@ -413,6 +425,13 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # to Manual), 1 = Auto (the firmware default, Auto in the menu), so
         # 2 = Fixed delta. 3753 is 7.1.2.6, each value read off that menu.
         5482: {0: "Manual", 1: "Auto", 2: "Fixed delta"},  # Pump speed brine, operating mode
+        # Operating mode, heating medium pump GP1 (menu 7.1.2.1): an S1155
+        # offers Auto and Intermittent. 40 read while Auto was selected on the
+        # display; 10 written through the API and kept (29.11.2026). The
+        # older models' register for this setting (yozik04/nibe, 47138) uses
+        # 10 Intermittent / 20 Continuous / 30 Economy / 40 Auto; the S1155's
+        # menu shows neither 20 nor 30. It was a 10-40 number.
+        3752: {10: "Intermittent", 40: "Auto"},
         3753: {
             10: "Intermittent",
             20: "Continuous",
@@ -509,6 +528,9 @@ MAPPING_STATUS: dict[int, str] = {
     1777: "partial",
     # Read and written on an S1155's own menus (GitHub issue #82).
     3697: "confirmed",
+    # 40 = Auto read on an S1155's display; 10 = Intermittent kept when
+    # written, its label from the older models' identical register.
+    3752: "partial",
     # Read off menu 2.1 on an S1155; 3 and 6 also written and kept.
     4564: "confirmed",
     3753: "confirmed",
@@ -588,6 +610,10 @@ MAPPING_STATUS: dict[int, str] = {
     1763: "inferred",
     1764: "inferred",
     1765: "inferred",
+    242: "inferred",
+    243: "inferred",
+    244: "inferred",
+    245: "inferred",
     1766: "inferred",
     2701: "inferred",
     2702: "inferred",
@@ -1070,7 +1096,6 @@ _UNIT_TO_DEVICE_CLASS: dict[str, str] = {
     "L/s": "volume_flow_rate",
     "L/min": "volume_flow_rate",
     "L/h": "volume_flow_rate",
-    "l/h": "volume_flow_rate",
     "m³/s": "volume_flow_rate",
     "m³/min": "volume_flow_rate",
     "m³/h": "volume_flow_rate",
@@ -1099,6 +1124,10 @@ _UNIT_NORMALISE: dict[str, str] = {
     "Â°C": "°C",
     "Â°F": "°F",
     "Â°": "°",
+    # Home Assistant's volume flow units spell litres with a capital L; the
+    # firmware's "l/min" (58 "Flow sensor (BF1)") got no device class.
+    "l/min": "L/min",
+    "l/h": "L/h",
 }
 
 # Unit strings for which HA has no valid device_class.
@@ -1450,6 +1479,14 @@ SAFETY_READ_ONLY_POINTS: frozenset[int] = frozenset(
         *range(26817, 26841),
     }
 )
+
+
+# Points where the register's own maximum means "never set": the manual
+# hourly prices (menu 4.2.5.1) read 2147483647 for an hour nobody entered
+# (DOCS.md, "Manual electricity price registers"). The size-based sentinels
+# in the entity manager only cover the other end (-2147483648 for s32).
+UNSET_AT_MAX_POINTS: frozenset[int] = frozenset(range(26817, 26841))
+UNSET_MAX_VALUE = 2147483647
 
 
 def is_writable_point(metadata: dict, point_id: int | None = None) -> bool:
