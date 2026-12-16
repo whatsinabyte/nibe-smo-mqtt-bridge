@@ -737,6 +737,8 @@ These are design constraints, not bugs. Understanding them helps set the right e
 
 **Write confirmation is not state verification** — when you write a value, the bridge confirms the firmware accepted the write, but does not verify the controller's actual state changed. Some registers are recalculated by the firmware's own control logic and may not hold the written value. See [Firmware-controlled values](#firmware-controlled-values--what-you-can-and-cannot-change).
 
+**An unreachable controller makes every entity unavailable** — after `api_failure_threshold` failed polls in a row (default 3, about 90 seconds), together with the "API Unreachable" notification, every data point entity is published unavailable rather than left showing its last value. The first successful poll brings them back. Home Assistant ignores actions on unavailable entities, so a write from an automation is dropped without an error. A command published directly over MQTT fails and is logged. An automation that has to act during an outage needs another path to the controller.
+
 **No write rate limiting** — the bridge does not throttle write commands. Rapidly writing to the same register in an automation loop is technically possible but not recommended — the controller may queue or reject rapid writes.
 
 **Restart required for configuration changes** — changing `nibe_host`, credentials, `poll_interval`, `mode`, `mode_switch_behavior`, `log_level`, `debug_mode`, or `language` requires an app restart. There is no live reconfiguration path.

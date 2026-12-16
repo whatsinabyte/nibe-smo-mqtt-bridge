@@ -1918,7 +1918,7 @@ class EntityManager:
         point_id = entity_info["point_id"]
 
         if entity_info["entity_type"] == "button":
-            self.mqtt.publish(entity_info["availability_topic"], "online", retain=True)
+            self._publish_availability(entity_info, "online")
             return
 
         with self._pending_writes_lock:
@@ -2208,6 +2208,10 @@ class EntityManager:
         """Send an entity's availability (retained) unless it is what was
         last sent on that topic (_availability_sent)."""
         topic = entity_info.get("availability_topic")
+        # During an outage nothing may claim to be available: the poll's
+        # entity loop and an MQTT reconnect both still hold the last values.
+        if self.api_consecutive_failures >= self.api_failure_threshold:
+            payload = "offline"
         if not topic or self._availability_sent.get(topic) == payload:
             return
         self.mqtt.publish(topic, payload, retain=True)
@@ -2866,13 +2870,21 @@ class EntityManager:
                 # up an unrelated concurrent write's last_error instead of
                 # this call's (expected-None, since the fetch succeeded).
                 api_last_error = self._api.last_error  # pragma: no mutate
-                # pragma: no mutate start
-                log_discovery.warning(
-                    "Bulk fetch returned an unexpected response type (%s) — "
-                    "expected a JSON object. API may be temporarily unavailable.",
-                    type(response).__name__,
-                )
-                # pragma: no mutate end
+                if response is None and api_last_error:
+                    # The request failed and nibe.api already warned with
+                    # the URL and the cause ("… — giving up"); a second
+                    # warning about a "NoneType response" only hid that.
+                    # pragma: no mutate start
+                    log_discovery.debug("Bulk fetch failed: %s", api_last_error)
+                    # pragma: no mutate end
+                else:
+                    # pragma: no mutate start
+                    log_discovery.warning(
+                        "Bulk fetch returned an unexpected response type (%s) — "
+                        "expected a JSON object. API may be temporarily unavailable.",
+                        type(response).__name__,
+                    )
+                    # pragma: no mutate end
                 self._handle_api_failure(api_last_error)
                 return False
 
@@ -3406,6 +3418,30 @@ class EntityManager:
                     },
                 )
             self._api_notification_active = True
+        if self.api_consecutive_failures == self.api_failure_threshold and self.mqtt:
+            self._mark_points_unavailable()
+
+    def _mark_points_unavailable(self) -> None:
+        """Publish every point entity unavailable once the API has failed
+        api_failure_threshold polls in a row.
+
+        Their retained states are the last values read; left "online", a
+        controller whose API stopped answering looked idle (compressor
+        "Stopped", 0 Hz) for 14 h while it ran (S1155, 29.-30.11.2026). The
+        first successful poll brings each one back: every valid value
+        publishes its entity "online" again (_process_and_publish_state).
+        """
+        with self._active_entities_lock:
+            snapshot = list(self.active_entities_by_id.values())
+        for entity_info in snapshot:
+            self._publish_availability(entity_info, "offline")
+        # pragma: no mutate start
+        log_entities.info(
+            "API unreachable for %d polls — %d entities marked unavailable until it answers",
+            self.api_consecutive_failures,
+            len(snapshot),
+        )
+        # pragma: no mutate end
 
     # ------------------------------------------------------------------ #
     # Dynamic point changes                                                #

@@ -1623,6 +1623,56 @@ class TestHandleApiFailure(unittest.TestCase):
             "HTTP 500 from https://192.0.2.5/api/v1/devices/0/points",
         )
 
+    def _with_entities(self, em):
+        em.active_entities_by_id = {
+            1: {"point_id": 1, "availability_topic": "nibe/1/available"},
+            2: {"point_id": 2, "availability_topic": "nibe/2/available"},
+        }
+        em.mqtt.publish.reset_mock()
+        return em
+
+    def _offline_topics(self, em):
+        return [
+            c.args[0]
+            for c in em.mqtt.publish.call_args_list
+            if len(c.args) > 1 and c.args[1] == "offline"
+        ]
+
+    def test_entities_marked_unavailable_at_the_threshold(self):
+        """A dead API left every entity "online" with its last value (a
+        running compressor shown Stopped for 14 h, S1155 29.-30.11.2026)."""
+        em = self._with_entities(_make_em())
+        em.api_failure_threshold = 3
+        em.api_consecutive_failures = 1
+        em._handle_api_failure()
+        self.assertEqual(self._offline_topics(em), [])
+        em._handle_api_failure()
+        self.assertEqual(sorted(self._offline_topics(em)), ["nibe/1/available", "nibe/2/available"])
+        for c in em.mqtt.publish.call_args_list:
+            if c.args[1] == "offline":
+                self.assertTrue(c.kwargs.get("retain"))
+
+    def test_entities_marked_unavailable_once_per_outage(self):
+        em = self._with_entities(_make_em())
+        em.api_failure_threshold = 3
+        em.api_consecutive_failures = 2
+        em._handle_api_failure()
+        em._handle_api_failure()
+        em._handle_api_failure()
+        self.assertEqual(len(self._offline_topics(em)), 2)
+
+    def test_a_valid_value_after_the_outage_brings_the_entity_back(self):
+        """Recovery needs no extra step: the next poll's valid value sends
+        "online", as it differs from the "offline" last sent."""
+        em = self._with_entities(_make_em())
+        em.api_failure_threshold = 1
+        em.api_consecutive_failures = 0
+        em._handle_api_failure()
+        em.mqtt.publish.reset_mock()
+        em.api_consecutive_failures = 0  # as a successful poll does
+        em._publish_availability(em.active_entities_by_id[1], "online")
+        em.mqtt.publish.assert_called_once_with("nibe/1/available", "online", retain=True)
+
     def test_handle_api_failure_skips_bridge_alert_when_pub_is_none(self):
         """1605->1616: when _pub is None, publish_bridge_alert is skipped
         but the notification and flag are still set."""

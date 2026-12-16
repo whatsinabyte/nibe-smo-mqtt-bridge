@@ -36,6 +36,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   don't accept, so the sensor had no device class. "l/h" becomes "L/h" too.
   Home Assistant may ask once to update the statistics' unit.
 
+- **Entities go unavailable when the controller stops answering.** After
+  `api_failure_threshold` failed polls (default 3, ~90 s) every data point
+  entity is published unavailable, together with the "API Unreachable"
+  notification; the first successful poll brings them back. Before, they
+  kept their last values: a controller whose REST API stopped for 14 h
+  looked idle (compressor "Stopped", 0 Hz) while it ran. Home Assistant
+  ignores actions on unavailable entities, so a write from an automation
+  during an outage is dropped without an error.
+
+- **A failed poll is warned about once.** When the controller couldn't be
+  reached, the request's own warning ("… failed: <cause> — giving up") was
+  followed by "Bulk fetch returned an unexpected response type (NoneType)",
+  which read like a malformed reply and hid the cause. That line is now
+  debug-level for a failed request; a reply of the wrong type still warns.
+
 - **The bridge's diagnostic sensors no longer fill Home Assistant's
   database.** "Active Alarms" and the entity statistics sensor carried a
   time attribute that changed on every poll, and "Bridge Uptime" counted
