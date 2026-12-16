@@ -509,7 +509,7 @@ So after the wait, if any expected menu or dynamic point is still unresolved, `_
 
 ### 4.9 `nibe_utils.py` — shared utilities
 
-Shared helpers, so they aren't duplicated across modules: `fmt_ts(ts)` formats a Unix timestamp as a human-readable string; `TLS_COMPAT_CIPHERS` is the cipher string both the real connection and the connectivity check use; `atomic_write_text(path, payload)` writes a `/data` file through a unique temp file and `os.replace` (see "Durability of `/data` fallback files" in §4.1). No state, no imports from the rest of the bridge; `atomic_write_text` is its only I/O.
+Shared helpers, so they aren't duplicated across modules: `fmt_ts(ts)` formats a Unix timestamp as a human-readable string; `TLS_COMPAT_CIPHERS` is the cipher string both the real connection and the connectivity check use; `atomic_write_text(path, payload)` writes a `/data` file through a unique temp file and `os.replace` (see "Durability of `/data` fallback files" in §4.1); `device_cert_name(ca_cert_path)` reads the configured `nibe_ca_cert` and returns the certificate's common name when it is a single non-CA certificate without a subjectAltName (the controller's own, which is then pinned), else None. No state, no imports from the rest of the bridge; `atomic_write_text` and `device_cert_name` are its only I/O.
 
 ---
 
