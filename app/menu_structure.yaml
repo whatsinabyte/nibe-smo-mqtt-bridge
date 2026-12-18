@@ -1474,7 +1474,7 @@ menus:
       - label: Block new compressor
         range: off/on
         point_id: 55749
-        note: Whether starting an additional compressor (in a multi-compressor installation) is currently blocked.
+        note: Reads 0 on an SMO S40 with an S2125-12. The controller display has no row for it.
       - label: Condenser supply line (EB101-BT12)
         range: °C
         point_id: 2494
@@ -2529,7 +2529,7 @@ menus:
       - label: Area
         range: 0 – 255
         point_id: 4797
-        note: 'Electricity price-zone selector, per Nibe''s VVM 320 manual (its own section 4.1.6, "area" field alongside the affect-heating/cooling/pool/hot-water
+        note: 'The controller shows the area as a country code, and the point holds a number: 120 is shown as NL (reported by a user on an SMO S40). Electricity price-zone selector, per Nibe''s VVM 320 manual (its own section 4.1.6, "area" field alongside the affect-heating/cooling/pool/hot-water
           settings above). Identifies which electricity market zone SPA should use for price data — set via myUplink rather
           than this register in normal use.
 
@@ -2542,19 +2542,12 @@ menus:
       submenus:
       - id: 4.2.5.2
         title: Transfer fee resolution
-        description: 'Manual transfer fees assigned to time periods, for use alongside spot pricing -- applies when
-          "Spot price" is selected in menu 4.2.5.
+        description: 'Manual transfer fees for time periods, for use alongside spot pricing. On an SMO S40 on firmware 4.15
+          (reported by a user) the menu is a pop-up in which a price is defined per period and a possible fee can be entered
+          for each period. It has no Resolution or Factor setting, and no point of it is available through the local API.
 
           '
-        settings:
-        - label: Resolution
-          range: 1 hr / 30 min / 15 min
-          point_id: null
-          note: How finely transfer fees can be assigned to time periods.
-        - label: Factor
-          range: numeric
-          point_id: null
-          note: Multiplier applied to the transfer fee.
+        settings: []
       - id: 4.2.5.1
         title: Manual electricity price input
         description: 'Twenty-four hourly electricity prices, supplied by hand instead of downloaded through myUplink, for
@@ -6009,10 +6002,6 @@ menus:
           limitation value (32825): switching the input on for 2 minutes changed neither 32824 nor 32825.
 
           '
-      - label: Auxiliary operation on alarm
-        range: Status
-        point_id: 3937
-        note: Whether auxiliary operation continues while an alarm is active.
   - id: '7.5'
     title: Tools
     description: 'Maintenance and service tools.

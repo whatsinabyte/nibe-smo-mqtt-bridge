@@ -28,6 +28,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Menus mode, menus 4.2.5, 4.2.5.2 and 3.1.8 follow what the controller shows.**
+  Menu 4.2.5.2 (transfer fees) is a pop-up with a price per period; it has
+  no Resolution or Factor setting, which were listed without a point and are
+  removed. The Smart Price Adaption area (4797) is shown as a country code
+  on the controller: 120 is NL (reported by a user). "Block new compressor"
+  (55749) no longer claims a meaning; the controller has no row for it.
+  "Auxiliary operation on alarm" (3937) is no longer listed under menu
+  7.4.2, where it was not found on the controller; it is now an unplaced
+  point.
+
 - **Menus mode, menu 3.1.8: two notes no longer claim more than is known.**
   "Blocked compressors" (2688) is a status code, not a count of blocked
   compressors: it reads 10 on an SMO S40 with one compressor. "Fan speed
