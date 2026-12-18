@@ -24,26 +24,27 @@ configuration:
     name: Názov hostiteľa MQTT brokera
     description: >-
       Názov hostiteľa alebo IP adresa MQTT brokera. Predvolená hodnota
-      "core-mosquitto" funguje s oficiálnym doplnkom Mosquitto. Pre iný
-      broker zadajte IP adresu alebo názov hostiteľa.
+      "core-mosquitto" funguje s oficiálnym doplnkom Mosquitto. Pre iný broker
+      zadajte IP adresu alebo názov hostiteľa.
   mqtt_port:
     name: Port MQTT brokera
     description: >-
-      TCP port MQTT brokera. Predvolená hodnota 1883 je štandardný
-      nešifrovaný port MQTT. Ak nižšie zapnete "MQTT TLS", zmeňte ho na 8883
-      (štandardný šifrovaný port MQTT, ktorý používa Mosquitto).
+      TCP port MQTT brokera. Predvolená hodnota 1883 je štandardný nešifrovaný
+      port MQTT. Ak nižšie zapnete "MQTT TLS", zmeňte ho na 8883 (štandardný
+      šifrovaný port MQTT, ktorý používa Mosquitto).
   mqtt_username:
     name: Používateľské meno MQTT
     description: >-
       Používateľské meno na overenie voči MQTT brokeru. Nechajte prázdne, ak
-      broker overenie nevyžaduje.
-      Pri predvolenej hodnote "core-mosquitto" poskytuje Supervisor účet doplnku Mosquitto, ktorý má prednosť pred týmto poľom.
+      broker overenie nevyžaduje. Pri predvolenej hodnote "core-mosquitto"
+      poskytuje Supervisor účet doplnku Mosquitto, ktorý má prednosť pred
+      týmto poľom.
   mqtt_password:
     name: Heslo MQTT
     description: >-
       Heslo na overenie voči MQTT brokeru. Nechajte prázdne, ak broker
-      overenie nevyžaduje.
-      Pri predvolenej hodnote "core-mosquitto" poskytuje Supervisor účet doplnku Mosquitto, ktorý má prednosť pred týmto poľom.
+      overenie nevyžaduje. Pri predvolenej hodnote "core-mosquitto" poskytuje
+      Supervisor účet doplnku Mosquitto, ktorý má prednosť pred týmto poľom.
   device_name:
     name: Názov zariadenia
     description: >-
@@ -55,11 +56,11 @@ configuration:
     description: >-
       Jazyk názvov a popisov entít, ktoré vracia REST API regulátora. "auto"
       (predvolené) sa riadi jazykom nastaveným v Home Assistante; výberom
-      konkrétneho jazyka ho prepíšete. Zoznam zodpovedá vlastnému menu
-      "Jazyk" regulátora — cez REST API je priamo potvrdených len niekoľko
-      položiek, ale výber nepodporovaného jazyka je neškodný: bez chyby sa
-      použije angličtina. Neprekladá ovládací panel Nibe Menus, ktorého obsah
-      je pevný a v angličtine. Po zmene je potrebný reštart.
+      konkrétneho jazyka ho prepíšete. Zoznam zodpovedá vlastnému menu "Jazyk"
+      regulátora — cez REST API je priamo potvrdených len niekoľko položiek,
+      ale výber nepodporovaného jazyka je neškodný: bez chyby sa použije
+      angličtina. Neprekladá ovládací panel Nibe Menus, ktorého obsah je pevný
+      a v angličtine. Po zmene je potrebný reštart.
   poll_interval:
     name: Interval dopytovania
     description: >-
@@ -74,16 +75,15 @@ configuration:
       stav teplej vody, súhrny energie a základné požadované hodnoty — dobrý
       východiskový bod pre každú inštaláciu. "monitoring" pridáva prívod a
       spiatočku, stav kompresora a ukazovatele účinnosti. "advanced" pridáva
-      celý chladivový okruh a ladiace registre. "menus" zverejňuje všetky
-      body potrebné pre ovládací panel Nibe Menus a tento panel vytvorí.
-      "all" zverejňuje všetky nájdené body; "none" nezverejňuje nič, kým
-      entity nepovolíte ručne. Uplatňuje sa pri spustení — zmena vyžaduje
-      reštart doplnku a prechod na iný režim predvolene zakáže entity, ktoré
-      do novej sady nepatria — aj entity povolené ručne cez kartu Entity
-      Manager sa pri zmene režimu odstránia, ale pri reštartoch s rovnakým
-      režimom sa zachovajú. Ak to chcete zmeniť, pozrite nižšie "Správanie
-      pri zmene režimu".
-      "essential" je odporúčaný východiskový bod.
+      celý chladivový okruh a ladiace registre. "menus" zverejňuje všetky body
+      potrebné pre ovládací panel Nibe Menus a tento panel vytvorí. "all"
+      zverejňuje všetky nájdené body; "none" nezverejňuje nič, kým entity
+      nepovolíte ručne. Uplatňuje sa pri spustení — zmena vyžaduje reštart
+      doplnku a prechod na iný režim predvolene zakáže entity, ktoré do novej
+      sady nepatria — aj entity povolené ručne cez kartu Entity Manager sa pri
+      zmene režimu odstránia, ale pri reštartoch s rovnakým režimom sa
+      zachovajú. Ak to chcete zmeniť, pozrite nižšie "Správanie pri zmene
+      režimu". "essential" je odporúčaný východiskový bod.
   mode_switch_behavior:
     name: Správanie pri zmene režimu
     description: >-
@@ -102,16 +102,16 @@ configuration:
       zobrazujú. Na bežné používanie sa odporúča "info". "debug" použite na
       diagnostiku problémov s pripojením alebo entitami — vytvára veľké
       množstvo výstupu a potom by sa mal vrátiť na "info". Na zobrazenie
-      tlačidla testovacej sady a snímača výsledku použite namiesto toho
-      nižšie "Režim ladenia".
+      tlačidla testovacej sady a snímača výsledku použite namiesto toho nižšie
+      "Režim ladenia".
   debug_mode:
     name: Režim ladenia
     description: >-
       Povolí na zariadení Management tlačidlo testovacej sady, tlačidlo
       vyprázdnenia dynamickej mapy a snímač výsledku. Nezávislé od "Úrovne
       protokolovania" vyššie — je to jediné nastavenie, ktoré určuje, či sa
-      tieto entity zobrazia. Prejaví sa pri ďalšom reštarte doplnku:
-      vypnutie entity aj odstráni, nielen zastaví pridávanie nových.
+      tieto entity zobrazia. Prejaví sa pri ďalšom reštarte doplnku: vypnutie
+      entity aj odstráni, nielen zastaví pridávanie nových.
   api_failure_threshold:
     name: Prah chýb API
     description: >-
@@ -137,27 +137,24 @@ configuration:
   nibe_ca_cert:
     name: Cesta k CA certifikátu regulátora Nibe
     description: >-
-      Voliteľné. Absolútna cesta k súboru CA certifikátu vo formáte PEM,
-      ktorý sa používa na overenie HTTPS certifikátu regulátora Nibe. Ak je
+      Voliteľné. Absolútna cesta k súboru CA certifikátu vo formáte PEM, ktorý
+      sa používa na overenie HTTPS certifikátu regulátora Nibe. Ak je
       nastavená, pre všetky volania API na regulátor sa zapne úplné overenie
       reťazca TLS a názvu hostiteľa. Funguje aj vlastný samopodpísaný
-      certifikát regulátora (uložený
-      príkazom openssl s_client -showcerts): obsahuje iba sériové číslo
-      regulátora, preto most pripne presne tento certifikát a preskočí
-      kontrolu názvu hostiteľa.
-      Nechajte prázdne, ak chcete bez overenia
-      prijať vstavaný samopodpísaný certifikát regulátora — je to predvolené a
-      v dôveryhodnej domácej sieti prijateľné, ale útok typu
-      man-in-the-middle v lokálnej sieti by mohol zachytiť prevádzku
-      regulátora.
-      Príklad: /homeassistant/nibe-ca.pem
+      certifikát regulátora (uložený príkazom openssl s_client -showcerts):
+      obsahuje iba sériové číslo regulátora, preto most pripne presne tento
+      certifikát a preskočí kontrolu názvu hostiteľa. Nechajte prázdne, ak
+      chcete bez overenia prijať vstavaný samopodpísaný certifikát regulátora
+      — je to predvolené a v dôveryhodnej domácej sieti prijateľné, ale útok
+      typu man-in-the-middle v lokálnej sieti by mohol zachytiť prevádzku
+      regulátora. Príklad: /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-
       Zapne šifrovanie TLS pre celú prevádzku medzi mostom a MQTT brokerom.
       Chráni prihlasovacie údaje MQTT a všetky príkazy entít pred čítaním
-      inými zariadeniami v lokálnej sieti. Vyžaduje broker nastavený pre TLS
-      — ak používate doplnok Mosquitto, zmeňte "Port MQTT brokera" na 8883.
+      inými zariadeniami v lokálnej sieti. Vyžaduje broker nastavený pre TLS —
+      ak používate doplnok Mosquitto, zmeňte "Port MQTT brokera" na 8883.
       Predvolene vypnuté.
   mqtt_ca_cert:
     name: Cesta k CA certifikátu MQTT brokera
@@ -167,8 +164,8 @@ configuration:
       certifikátu brokera. Nechajte prázdne, ak chcete použiť systémové
       úložisko CA, čo je správne pre brokery s certifikátom podpísaným
       verejnou certifikačnou autoritou. Nastavte, ak broker používa
-      samopodpísaný alebo súkromne podpísaný certifikát.
-      Príklad: /homeassistant/mqtt-ca.pem
+      samopodpísaný alebo súkromne podpísaný certifikát. Príklad:
+      /homeassistant/mqtt-ca.pem
 # Only labels NIBE's Slovak installer manual (VVM S320 IHB SK 2327-1)
 # names; any other label stays English.
 value_mappings:

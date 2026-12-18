@@ -34,38 +34,37 @@ configuration:
     name: MQTT kasutajanimi
     description: >-
       Kasutajanimi MQTT maakleri autentimiseks. Jätke tühjaks, kui maakler
-      autentimist ei nõua.
-      Vaikeväärtusega "core-mosquitto" annab Supervisor Mosquitto lisandmooduli konto, mis on selle välja ees eelisjärjekorras.
+      autentimist ei nõua. Vaikeväärtusega "core-mosquitto" annab Supervisor
+      Mosquitto lisandmooduli konto, mis on selle välja ees eelisjärjekorras.
   mqtt_password:
     name: MQTT parool
     description: >-
       Parool MQTT maakleri autentimiseks. Jätke tühjaks, kui maakler
-      autentimist ei nõua.
-      Vaikeväärtusega "core-mosquitto" annab Supervisor Mosquitto lisandmooduli konto, mis on selle välja ees eelisjärjekorras.
+      autentimist ei nõua. Vaikeväärtusega "core-mosquitto" annab Supervisor
+      Mosquitto lisandmooduli konto, mis on selle välja ees eelisjärjekorras.
   device_name:
     name: Seadme nimi
     description: >-
-      Kuidas kontroller seadmena Home Assistantis kuvatakse. Vaikimisi
-      "Nibe SMO S40", kuid võite selle sobitada oma tegeliku seadmega
-      (nt "Nibe S1155" või "Nibe VVM S320").
+      Kuidas kontroller seadmena Home Assistantis kuvatakse. Vaikimisi "Nibe
+      SMO S40", kuid võite selle sobitada oma tegeliku seadmega (nt "Nibe
+      S1155" või "Nibe VVM S320").
   language:
     name: Keel
     description: >-
       Kontrolleri REST API tagastatavate olemite nimede ja kirjelduste keel.
       "auto" (vaikimisi) järgib Home Assistanti seadistatud keelt; valige
       kindel keel selle asendamiseks. Loend järgib kontrolleri enda
-      "Keel"-menüüd — REST API kaudu on otseselt kinnitatud vaid mõned
-      kirjed, kuid toetamata keele valimine on kahjutu: see läheb vaikselt
-      üle inglise keelele, ilma veata. Ei tõlgi Nibe Menus juhtpaneeli,
-      mille sisu on fikseeritud ja ingliskeelne. Pärast muutmist on vaja
-      taaskäivitust.
+      "Keel"-menüüd — REST API kaudu on otseselt kinnitatud vaid mõned kirjed,
+      kuid toetamata keele valimine on kahjutu: see läheb vaikselt üle inglise
+      keelele, ilma veata. Ei tõlgi Nibe Menus juhtpaneeli, mille sisu on
+      fikseeritud ja ingliskeelne. Pärast muutmist on vaja taaskäivitust.
   poll_interval:
     name: Pärimisintervall
     description: >-
       Kui sageli kõik andmepunktid kontrollerist loetakse, sekundites.
-      Soovitatav on 30 sekundit. Kontroller on manusseade — selle REST API
-      on teisejärguline selle põhiülesande, soojuspumba juhtimise kõrval.
-      Pärast muutmist on vaja taaskäivitust.
+      Soovitatav on 30 sekundit. Kontroller on manusseade — selle REST API on
+      teisejärguline selle põhiülesande, soojuspumba juhtimise kõrval. Pärast
+      muutmist on vaja taaskäivitust.
   mode:
     name: Olemirežiim
     description: >-
@@ -74,35 +73,35 @@ configuration:
       hea lähtepunkt igale paigaldusele. "monitoring" lisab peale- ja
       tagasivoolu, kompressori oleku ja tõhususe näitajad. "advanced" lisab
       kogu külmaaineahela ja häälestusregistrid. "menus" avaldab kõik Nibe
-      Menus juhtpaneeli jaoks vajalikud punktid ja koostab selle
-      juhtpaneeli. "all" avaldab kõik leitud punktid; "none" ei avalda
-      midagi, kuni lubate olemeid käsitsi. Rakendatakse käivitamisel —
-      muutmine nõuab lisandmooduli taaskäivitust ja teisele režiimile
-      üleminek keelab vaikimisi olemid, mis uude valikusse ei kuulu — ka
-      Entity Manageri kaardi kaudu käsitsi lubatud olemid eemaldatakse
-      režiimi muutmisel, kuid need säilivad sama režiimiga taaskäivitustel.
-      Selle muutmiseks vt allpool "Režiimi vahetamise käitumine".
-      "essential" on soovitatav lähtepunkt.
+      Menus juhtpaneeli jaoks vajalikud punktid ja koostab selle juhtpaneeli.
+      "all" avaldab kõik leitud punktid; "none" ei avalda midagi, kuni lubate
+      olemeid käsitsi. Rakendatakse käivitamisel — muutmine nõuab
+      lisandmooduli taaskäivitust ja teisele režiimile üleminek keelab
+      vaikimisi olemid, mis uude valikusse ei kuulu — ka Entity Manageri
+      kaardi kaudu käsitsi lubatud olemid eemaldatakse režiimi muutmisel, kuid
+      need säilivad sama režiimiga taaskäivitustel. Selle muutmiseks vt
+      allpool "Režiimi vahetamise käitumine". "essential" on soovitatav
+      lähtepunkt.
   mode_switch_behavior:
     name: Režiimi vahetamise käitumine
     description: >-
       Mis juhtub juba lubatud olemitega, kui lülitute teisele režiimile.
-      "replace" (vaikimisi) viib lubatud olemid täpselt uue režiimi
-      punktideni — kõik praegu lubatud olemid, mis uude režiimi ei kuulu,
-      sealhulgas Entity Manageri kaardi kaudu käsitsi lubatud, keelatakse.
-      "merge" ainult lisab uue režiimi punktid juba lubatutele — režiimi
-      muutmine ei keela kunagi midagi. Kehtib iga režiimi vahetuse korral.
-      Ei mõjuta uut paigaldust ega taaskäivitust sama režiimiga — seda
-      käivitab ainult tegelik režiimi muutmine.
+      "replace" (vaikimisi) viib lubatud olemid täpselt uue režiimi punktideni
+      — kõik praegu lubatud olemid, mis uude režiimi ei kuulu, sealhulgas
+      Entity Manageri kaardi kaudu käsitsi lubatud, keelatakse. "merge" ainult
+      lisab uue režiimi punktid juba lubatutele — režiimi muutmine ei keela
+      kunagi midagi. Kehtib iga režiimi vahetuse korral. Ei mõjuta uut
+      paigaldust ega taaskäivitust sama režiimiga — seda käivitab ainult
+      tegelik režiimi muutmine.
   log_level:
     name: Logimistase
     description: >-
-      Ainult lisandmooduli logi üksikasjalikkus — ei mõjuta, milliseid
-      olemeid kuvatakse. Tavakasutuseks on soovitatav "info". Kasutage
-      ühendus- või olemiprobleemide diagnoosimiseks "debug" — see tekitab
-      suure hulga väljundit ja tuleks seejärel tagasi "info" peale panna.
-      Testikomplekti nupu ja tulemusanduri kuvamiseks kasutage allpool
-      hoopis "Silumisrežiim".
+      Ainult lisandmooduli logi üksikasjalikkus — ei mõjuta, milliseid olemeid
+      kuvatakse. Tavakasutuseks on soovitatav "info". Kasutage ühendus- või
+      olemiprobleemide diagnoosimiseks "debug" — see tekitab suure hulga
+      väljundit ja tuleks seejärel tagasi "info" peale panna. Testikomplekti
+      nupu ja tulemusanduri kuvamiseks kasutage allpool hoopis
+      "Silumisrežiim".
   debug_mode:
     name: Silumisrežiim
     description: >-
@@ -115,16 +114,16 @@ configuration:
   api_failure_threshold:
     name: API tõrgete lävi
     description: >-
-      Järjestikuste ebaõnnestunud päringute arv, enne kui HA teavituste
-      kellas kuvatakse püsiteavitus. Vaikeväärtus 3 tähendab kolme järjestikust
+      Järjestikuste ebaõnnestunud päringute arv, enne kui HA teavituste kellas
+      kuvatakse püsiteavitus. Vaikeväärtus 3 tähendab kolme järjestikust
       tõrget (vaikeintervalliga 90 sekundit) enne hoiatust. Ebastabiilses
       võrgus suurendage seda valehäirete vältimiseks.
   changelog_retention_days:
     name: Muudatuste logi säilitamine (päevad)
     description: >-
-      Mitu päeva hoitakse Entity Manageri muudatuste logi kirjeid enne
-      nende kustutamist. Vanemad kirjed eemaldatakse silla igal
-      taaskäivitusel. Vaikimisi 90 päeva sobib enamikule paigaldustele.
+      Mitu päeva hoitakse Entity Manageri muudatuste logi kirjeid enne nende
+      kustutamist. Vanemad kirjed eemaldatakse silla igal taaskäivitusel.
+      Vaikimisi 90 päeva sobib enamikule paigaldustele.
   remove_frontend:
     name: Eemalda kasutajaliides väljalülitamisel
     description: >-
@@ -140,16 +139,15 @@ configuration:
       Valikuline. Absoluutne tee PEM-vormingus CA-sertifikaadi failini, mida
       kasutatakse Nibe kontrolleri HTTPS-sertifikaadi kontrollimiseks.
       Määramisel lülitatakse kõigi kontrollerile suunatud API-päringute jaoks
-      sisse täielik TLS-ahela ja hostinime kontroll. Sobib ka kontrolleri
-      enda iseallkirjastatud sertifikaat (salvestatud käsuga openssl
-      s_client -showcerts): see sisaldab ainult kontrolleri seerianumbrit,
-      seega seob sild ühenduse täpselt selle sertifikaadiga ja jätab
-      hostinime kontrolli vahele. Jätke tühjaks, et
-      aktsepteerida kontrolleri sisseehitatud iseallkirjastatud sertifikaati
-      ilma kontrollita — see on vaikimisi ja usaldusväärses koduvõrgus
-      vastuvõetav, kuid tähendab, et vahendajarünnak kohtvõrgus võiks
-      kontrolleri liiklust pealt kuulata.
-      Näide: /homeassistant/nibe-ca.pem
+      sisse täielik TLS-ahela ja hostinime kontroll. Sobib ka kontrolleri enda
+      iseallkirjastatud sertifikaat (salvestatud käsuga openssl s_client
+      -showcerts): see sisaldab ainult kontrolleri seerianumbrit, seega seob
+      sild ühenduse täpselt selle sertifikaadiga ja jätab hostinime kontrolli
+      vahele. Jätke tühjaks, et aktsepteerida kontrolleri sisseehitatud
+      iseallkirjastatud sertifikaati ilma kontrollita — see on vaikimisi ja
+      usaldusväärses koduvõrgus vastuvõetav, kuid tähendab, et vahendajarünnak
+      kohtvõrgus võiks kontrolleri liiklust pealt kuulata. Näide:
+      /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-

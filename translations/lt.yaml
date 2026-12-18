@@ -38,31 +38,32 @@ configuration:
     name: MQTT naudotojo vardas
     description: >-
       Naudotojo vardas MQTT tarpininko autentifikavimui. Palikite tuščią, jei
-      tarpininkas autentifikavimo nereikalauja.
-      Esant numatytajai reikšmei "core-mosquitto", Supervisor pateikia Mosquitto priedo paskyrą, kuri turi pirmenybę prieš šį lauką.
+      tarpininkas autentifikavimo nereikalauja. Esant numatytajai reikšmei
+      "core-mosquitto", Supervisor pateikia Mosquitto priedo paskyrą, kuri
+      turi pirmenybę prieš šį lauką.
   mqtt_password:
     name: MQTT slaptažodis
     description: >-
       Slaptažodis MQTT tarpininko autentifikavimui. Palikite tuščią, jei
-      tarpininkas autentifikavimo nereikalauja.
-      Esant numatytajai reikšmei "core-mosquitto", Supervisor pateikia Mosquitto priedo paskyrą, kuri turi pirmenybę prieš šį lauką.
+      tarpininkas autentifikavimo nereikalauja. Esant numatytajai reikšmei
+      "core-mosquitto", Supervisor pateikia Mosquitto priedo paskyrą, kuri
+      turi pirmenybę prieš šį lauką.
   device_name:
     name: Įrenginio pavadinimas
     description: >-
-      Kaip valdiklis rodomas kaip įrenginys Home Assistant. Numatytasis
-      "Nibe SMO S40", bet galite jį pritaikyti savo tikrajai įrangai
-      (pvz., "Nibe S1155" arba "Nibe VVM S320").
+      Kaip valdiklis rodomas kaip įrenginys Home Assistant. Numatytasis "Nibe
+      SMO S40", bet galite jį pritaikyti savo tikrajai įrangai (pvz., "Nibe
+      S1155" arba "Nibe VVM S320").
   language:
     name: Kalba
     description: >-
       Valdiklio REST API grąžinamų objektų pavadinimų ir aprašymų kalba.
-      "auto" (numatytoji) atitinka Home Assistant nustatytą kalbą;
-      pasirinkite konkrečią kalbą, kad ją pakeistumėte. Sąrašas atitinka
-      paties valdiklio meniu "Kalba" — per REST API tiesiogiai patvirtinti
-      tik keli įrašai, tačiau nepalaikomos kalbos pasirinkimas nekenksmingas:
-      be klaidos naudojama anglų kalba. Neverčia Nibe Menus valdymo skydelio,
-      kurio turinys fiksuotas ir angliškas. Po pakeitimo reikia paleisti iš
-      naujo.
+      "auto" (numatytoji) atitinka Home Assistant nustatytą kalbą; pasirinkite
+      konkrečią kalbą, kad ją pakeistumėte. Sąrašas atitinka paties valdiklio
+      meniu "Kalba" — per REST API tiesiogiai patvirtinti tik keli įrašai,
+      tačiau nepalaikomos kalbos pasirinkimas nekenksmingas: be klaidos
+      naudojama anglų kalba. Neverčia Nibe Menus valdymo skydelio, kurio
+      turinys fiksuotas ir angliškas. Po pakeitimo reikia paleisti iš naujo.
   poll_interval:
     name: Užklausų intervalas
     description: >-
@@ -77,23 +78,23 @@ configuration:
       temperatūras, karšto vandens būseną, energijos sumas ir pagrindines
       nustatytąsias vertes — gera pradžia bet kuriai instaliacijai.
       "monitoring" prideda tiekimą ir grąžą, kompresoriaus būseną ir
-      efektyvumo rodiklius. "advanced" prideda visą šaldymo agento grandinę
-      ir derinimo registrus. "menus" skelbia visus Nibe Menus valdymo
-      skydeliui reikalingus taškus ir sukuria šį skydelį. "all" skelbia visus
-      rastus taškus; "none" nieko neskelbia, kol objektų neįjungsite
-      rankiniu būdu. Taikoma paleidžiant — pakeitimui reikia iš naujo
-      paleisti priedą, o perjungus į kitą režimą pagal numatytuosius
-      nustatymus išjungiami objektai, nepriklausantys naujam rinkiniui — ir
-      rankiniu būdu per Entity Manager kortelę įjungti objektai pašalinami
-      keičiant režimą, bet išsaugomi paleidžiant iš naujo tuo pačiu režimu.
-      Norėdami tai pakeisti, žr. toliau "Režimo keitimo elgsena".
-      "essential" yra rekomenduojama pradžia.
+      efektyvumo rodiklius. "advanced" prideda visą šaldymo agento grandinę ir
+      derinimo registrus. "menus" skelbia visus Nibe Menus valdymo skydeliui
+      reikalingus taškus ir sukuria šį skydelį. "all" skelbia visus rastus
+      taškus; "none" nieko neskelbia, kol objektų neįjungsite rankiniu būdu.
+      Taikoma paleidžiant — pakeitimui reikia iš naujo paleisti priedą, o
+      perjungus į kitą režimą pagal numatytuosius nustatymus išjungiami
+      objektai, nepriklausantys naujam rinkiniui — ir rankiniu būdu per Entity
+      Manager kortelę įjungti objektai pašalinami keičiant režimą, bet
+      išsaugomi paleidžiant iš naujo tuo pačiu režimu. Norėdami tai pakeisti,
+      žr. toliau "Režimo keitimo elgsena". "essential" yra rekomenduojama
+      pradžia.
   mode_switch_behavior:
     name: Režimo keitimo elgsena
     description: >-
       Kas nutinka jau įjungtiems objektams perjungus į kitą režimą. "replace"
-      (numatytoji) įjungtą rinkinį suderina tiksliai su naujo režimo taškais
-      — viskas, kas dabar įjungta ir nepriklauso naujam režimui, įskaitant
+      (numatytoji) įjungtą rinkinį suderina tiksliai su naujo režimo taškais —
+      viskas, kas dabar įjungta ir nepriklauso naujam režimui, įskaitant
       rankiniu būdu per Entity Manager kortelę įjungtus objektus, išjungiama.
       "merge" tik prideda naujo režimo taškus prie jau įjungtų — režimo
       keitimas niekada nieko neišjungia. Taikoma kiekvienam režimo keitimui.
@@ -118,9 +119,9 @@ configuration:
   api_failure_threshold:
     name: API klaidų slenkstis
     description: >-
-      Iš eilės nepavykusių užklausų skaičius, po kurio HA pranešimų
-      varpelyje parodomas nuolatinis pranešimas. Numatytoji reikšmė 3 reiškia
-      tris klaidas iš eilės (90 sekundžių esant numatytajam intervalui) prieš
+      Iš eilės nepavykusių užklausų skaičius, po kurio HA pranešimų varpelyje
+      parodomas nuolatinis pranešimas. Numatytoji reikšmė 3 reiškia tris
+      klaidas iš eilės (90 sekundžių esant numatytajam intervalui) prieš
       įspėjimą. Nestabiliame tinkle padidinkite, kad išvengtumėte klaidingų
       pavojaus signalų.
   changelog_retention_days:
@@ -132,28 +133,25 @@ configuration:
   remove_frontend:
     name: Pašalinti sąsają sustabdant
     description: >-
-      Prieš sustabdydami priedą nustatykite true, kad kito tvarkingo
-      išjungimo metu būtų automatiškai pašalintas Nibe Bridge valdymo
-      skydelis, Lovelace išteklio registracija, kortelės failas ir visi
-      išsaugoti MQTT pranešimai. Naudokite tik šalindami. Įprastiems
-      paleidimams iš naujo tai neturi įtakos. Visą šalinimo procedūrą
-      rasite dokumentacijoje.
+      Prieš sustabdydami priedą nustatykite true, kad kito tvarkingo išjungimo
+      metu būtų automatiškai pašalintas Nibe Bridge valdymo skydelis, Lovelace
+      išteklio registracija, kortelės failas ir visi išsaugoti MQTT
+      pranešimai. Naudokite tik šalindami. Įprastiems paleidimams iš naujo tai
+      neturi įtakos. Visą šalinimo procedūrą rasite dokumentacijoje.
   nibe_ca_cert:
     name: Nibe valdiklio CA sertifikato kelias
     description: >-
       Neprivaloma. Absoliutus kelias iki PEM formato CA sertifikato failo,
       naudojamo Nibe valdiklio HTTPS sertifikatui patikrinti. Nustačius,
       visoms API užklausoms į valdiklį įjungiamas visas TLS grandinės ir
-      pagrindinio kompiuterio vardo tikrinimas. Tinka ir paties
-      valdiklio savarankiškai pasirašytas sertifikatas
-      (išsaugotas komanda openssl s_client -showcerts): jame nurodytas tik
-      valdiklio serijos numeris, todėl tiltas prisega būtent šį sertifikatą
-      ir praleidžia pagrindinio kompiuterio vardo tikrinimą.
-      Palikite tuščią, kad be
-      patikrinimo būtų priimamas valdiklio įtaisytasis savarankiškai
-      pasirašytas sertifikatas — tai numatytoji reikšmė, priimtina patikimame
-      namų tinkle, tačiau tarpininko ataka vietiniame tinkle galėtų
-      perimti valdiklio srautą.
+      pagrindinio kompiuterio vardo tikrinimas. Tinka ir paties valdiklio
+      savarankiškai pasirašytas sertifikatas (išsaugotas komanda openssl
+      s_client -showcerts): jame nurodytas tik valdiklio serijos numeris,
+      todėl tiltas prisega būtent šį sertifikatą ir praleidžia pagrindinio
+      kompiuterio vardo tikrinimą. Palikite tuščią, kad be patikrinimo būtų
+      priimamas valdiklio įtaisytasis savarankiškai pasirašytas sertifikatas —
+      tai numatytoji reikšmė, priimtina patikimame namų tinkle, tačiau
+      tarpininko ataka vietiniame tinkle galėtų perimti valdiklio srautą.
       Pavyzdys: /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
@@ -166,13 +164,12 @@ configuration:
   mqtt_ca_cert:
     name: MQTT tarpininko CA sertifikato kelias
     description: >-
-      Neprivaloma. Naudojama tik įjungus "MQTT TLS". Absoliutus kelias iki
-      PEM formato CA sertifikato failo, naudojamo tarpininko TLS sertifikatui
+      Neprivaloma. Naudojama tik įjungus "MQTT TLS". Absoliutus kelias iki PEM
+      formato CA sertifikato failo, naudojamo tarpininko TLS sertifikatui
       patikrinti. Palikite tuščią, kad būtų naudojama sistemos CA saugykla —
       tai tinka tarpininkams su viešosios sertifikavimo įstaigos pasirašytu
       sertifikatu. Nustatykite, jei tarpininkas naudoja savarankiškai arba
-      privačiai pasirašytą sertifikatą.
-      Pavyzdys: /homeassistant/mqtt-ca.pem
+      privačiai pasirašytą sertifikatą. Pavyzdys: /homeassistant/mqtt-ca.pem
 # Only labels NIBE's Lithuanian installer manual (VVM S320 IHB LT 2327-1)
 # names; any other label stays English.
 value_mappings:

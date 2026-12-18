@@ -8,181 +8,175 @@ configuration:
   nibe_port:
     name: Port API sterownika
     description: >-
-      Port HTTPS lokalnego REST API sterownika. Domyślna wartość 8443
-      jest prawidłowa dla wszystkich produktów z serii S i zwykle nie
-      wymaga zmiany.
+      Port HTTPS lokalnego REST API sterownika. Domyślna wartość 8443 jest
+      prawidłowa dla wszystkich produktów z serii S i zwykle nie wymaga
+      zmiany.
   nibe_username:
     name: Nazwa użytkownika API sterownika
     description: >-
-      Nazwa użytkownika ustawiona w menu serwisowym sterownika
-      (menu 7.5.15). Musi dokładnie odpowiadać wartości skonfigurowanej
-      na sterowniku.
+      Nazwa użytkownika ustawiona w menu serwisowym sterownika (menu 7.5.15).
+      Musi dokładnie odpowiadać wartości skonfigurowanej na sterowniku.
   nibe_password:
     name: Hasło API sterownika
     description: >-
-      Hasło ustawione w menu serwisowym sterownika (menu 7.5.15).
-      Rozróżniana jest wielkość liter.
+      Hasło ustawione w menu serwisowym sterownika (menu 7.5.15). Rozróżniana
+      jest wielkość liter.
   mqtt_host:
     name: Nazwa hosta brokera MQTT
     description: >-
-      Nazwa hosta lub adres IP brokera MQTT. Domyślna wartość
-      "core-mosquitto" działa z oficjalnym dodatkiem Mosquitto. W
-      przypadku innego brokera użyj adresu IP lub nazwy hosta.
+      Nazwa hosta lub adres IP brokera MQTT. Domyślna wartość "core-mosquitto"
+      działa z oficjalnym dodatkiem Mosquitto. W przypadku innego brokera użyj
+      adresu IP lub nazwy hosta.
   mqtt_port:
     name: Port brokera MQTT
     description: >-
       Port TCP brokera MQTT. Domyślna wartość 1883 to standardowy,
-      nieszyfrowany port MQTT. Jeśli włączysz poniżej "MQTT TLS", zmień
-      go na 8883 (standardowy szyfrowany port używany przez Mosquitto).
+      nieszyfrowany port MQTT. Jeśli włączysz poniżej "MQTT TLS", zmień go na
+      8883 (standardowy szyfrowany port używany przez Mosquitto).
   mqtt_username:
     name: Nazwa użytkownika MQTT
     description: >-
-      Nazwa użytkownika do uwierzytelniania w brokerze MQTT. Pozostaw
-      puste, jeśli broker nie wymaga uwierzytelniania.
-      Przy domyślnej wartości "core-mosquitto" Supervisor dostarcza konto dodatku Mosquitto, które ma pierwszeństwo przed tym polem.
+      Nazwa użytkownika do uwierzytelniania w brokerze MQTT. Pozostaw puste,
+      jeśli broker nie wymaga uwierzytelniania. Przy domyślnej wartości
+      "core-mosquitto" Supervisor dostarcza konto dodatku Mosquitto, które ma
+      pierwszeństwo przed tym polem.
   mqtt_password:
     name: Hasło MQTT
     description: >-
-      Hasło do uwierzytelniania w brokerze MQTT. Pozostaw puste, jeśli
-      broker nie wymaga uwierzytelniania.
-      Przy domyślnej wartości "core-mosquitto" Supervisor dostarcza konto dodatku Mosquitto, które ma pierwszeństwo przed tym polem.
+      Hasło do uwierzytelniania w brokerze MQTT. Pozostaw puste, jeśli broker
+      nie wymaga uwierzytelniania. Przy domyślnej wartości "core-mosquitto"
+      Supervisor dostarcza konto dodatku Mosquitto, które ma pierwszeństwo
+      przed tym polem.
   device_name:
     name: Nazwa urządzenia
     description: >-
-      Sposób wyświetlania sterownika w Home Assistant. Domyślnie
-      "Nibe SMO S40", ale można to dostosować do rzeczywistego sprzętu
-      (np. "Nibe S1155" lub "Nibe VVM S320").
+      Sposób wyświetlania sterownika w Home Assistant. Domyślnie "Nibe SMO
+      S40", ale można to dostosować do rzeczywistego sprzętu (np. "Nibe S1155"
+      lub "Nibe VVM S320").
   language:
     name: Język
     description: >-
       Język nazw/opisów encji zwracanych przez REST API sterownika. "auto"
       (domyślnie) podąża za językiem ustawionym w samym Home Assistant;
-      wybierz konkretny język, aby to nadpisać. Ta lista odzwierciedla
-      własne menu "Language" sterownika — tylko kilka pozycji zostało
-      bezpośrednio potwierdzonych jako działające przez samo REST API, ale
-      wybór nieobsługiwanego języka jest nieszkodliwy: system po cichu
-      przełącza się na angielski, nigdy nie zwracając błędu. Nie tłumaczy
-      pulpitu Menu Nibe, który pozostaje stałą treścią w języku angielskim.
-      Po zmianie tego ustawienia wymagany jest restart.
+      wybierz konkretny język, aby to nadpisać. Ta lista odzwierciedla własne
+      menu "Language" sterownika — tylko kilka pozycji zostało bezpośrednio
+      potwierdzonych jako działające przez samo REST API, ale wybór
+      nieobsługiwanego języka jest nieszkodliwy: system po cichu przełącza się
+      na angielski, nigdy nie zwracając błędu. Nie tłumaczy pulpitu Menu Nibe,
+      który pozostaje stałą treścią w języku angielskim. Po zmianie tego
+      ustawienia wymagany jest restart.
   poll_interval:
     name: Interwał odpytywania
     description: >-
       Jak często wszystkie punkty danych są pobierane ze sterownika, w
       sekundach. Zalecane jest 30 sekund. Sterownik jest urządzeniem
-      wbudowanym — jego REST API jest drugorzędne wobec głównego
-      zadania, jakim jest sterowanie pompą ciepła. Po zmianie tego
-      ustawienia wymagany jest restart.
+      wbudowanym — jego REST API jest drugorzędne wobec głównego zadania,
+      jakim jest sterowanie pompą ciepła. Po zmianie tego ustawienia wymagany
+      jest restart.
   mode:
     name: Tryb encji
     description: >-
-      Który zestaw encji udostępnia bridge: "essential" obejmuje
-      podstawowe temperatury, status ciepłej wody, sumy energii i
-      podstawowe wartości zadane — dobry punkt wyjścia dla każdej
-      instalacji. "monitoring" dodaje przewody zasilające/powrotne,
-      status sprężarki i wskaźniki wydajności. "advanced" dodaje pełny
-      obwód czynnika chłodniczego oraz rejestry dostrojenia. "menus"
-      udostępnia każdy punkt potrzebny do pulpitu Menu Nibe i buduje ten
-      pulpit. "all" udostępnia każdy wykryty punkt; "none" nie
-      udostępnia niczego, dopóki nie włączysz encji ręcznie. Jest to
+      Który zestaw encji udostępnia bridge: "essential" obejmuje podstawowe
+      temperatury, status ciepłej wody, sumy energii i podstawowe wartości
+      zadane — dobry punkt wyjścia dla każdej instalacji. "monitoring" dodaje
+      przewody zasilające/powrotne, status sprężarki i wskaźniki wydajności.
+      "advanced" dodaje pełny obwód czynnika chłodniczego oraz rejestry
+      dostrojenia. "menus" udostępnia każdy punkt potrzebny do pulpitu Menu
+      Nibe i buduje ten pulpit. "all" udostępnia każdy wykryty punkt; "none"
+      nie udostępnia niczego, dopóki nie włączysz encji ręcznie. Jest to
       stosowane przy uruchomieniu — zmiana wymaga ponownego uruchomienia
-      dodatku, a przełączenie na inny tryb domyślnie wyłącza encje, które
-      nie znajdują się w nowo wybranym zestawie — encje włączone ręcznie
-      za pomocą karty Entity Manager są również usuwane przy zmianie
-      trybu, ale zachowywane przy ponownym uruchomieniu w tym samym
-      trybie. Zobacz "Zachowanie przy zmianie trybu" poniżej, aby to
-      zmienić. "essential" to zalecany punkt wyjścia.
+      dodatku, a przełączenie na inny tryb domyślnie wyłącza encje, które nie
+      znajdują się w nowo wybranym zestawie — encje włączone ręcznie za pomocą
+      karty Entity Manager są również usuwane przy zmianie trybu, ale
+      zachowywane przy ponownym uruchomieniu w tym samym trybie. Zobacz
+      "Zachowanie przy zmianie trybu" poniżej, aby to zmienić. "essential" to
+      zalecany punkt wyjścia.
   mode_switch_behavior:
     name: Zachowanie przy zmianie trybu
     description: >-
-      Co dzieje się z już włączonymi encjami po przełączeniu na inny
-      tryb. "replace" (domyślnie) przywraca zestaw włączonych encji
-      dokładnie do punktów nowego trybu — wszystko, co jest obecnie
-      włączone i nie należy do nowego trybu, w tym encje włączone
-      ręcznie za pomocą karty Entity Manager, zostaje wyłączone. "merge"
-      jedynie dodaje punkty nowego trybu do tego, co już jest włączone —
-      zmiana trybu nigdy niczego nie wyłącza. Dotyczy każdej zmiany
-      trybu. Nie ma wpływu na nową instalację ani na ponowne
-      uruchomienie w tym samym trybie — wywołuje to tylko faktyczna
+      Co dzieje się z już włączonymi encjami po przełączeniu na inny tryb.
+      "replace" (domyślnie) przywraca zestaw włączonych encji dokładnie do
+      punktów nowego trybu — wszystko, co jest obecnie włączone i nie należy
+      do nowego trybu, w tym encje włączone ręcznie za pomocą karty Entity
+      Manager, zostaje wyłączone. "merge" jedynie dodaje punkty nowego trybu
+      do tego, co już jest włączone — zmiana trybu nigdy niczego nie wyłącza.
+      Dotyczy każdej zmiany trybu. Nie ma wpływu na nową instalację ani na
+      ponowne uruchomienie w tym samym trybie — wywołuje to tylko faktyczna
       zmiana trybu.
   log_level:
     name: Poziom logowania
     description: >-
       Szczegółowość dziennika dodatku — nie wpływa na to, które encje są
-      widoczne. "info" jest zalecane do normalnego użytku. Użyj "debug",
-      aby diagnozować problemy z połączeniem lub encjami — generuje to
-      dużą ilość danych wyjściowych i powinno zostać przywrócone do
-      "info" po zakończeniu diagnostyki. Użyj zamiast tego "Trybu
-      debugowania" poniżej, aby pokazać przycisk pakietu testów i
-      czujnik wyników.
+      widoczne. "info" jest zalecane do normalnego użytku. Użyj "debug", aby
+      diagnozować problemy z połączeniem lub encjami — generuje to dużą ilość
+      danych wyjściowych i powinno zostać przywrócone do "info" po zakończeniu
+      diagnostyki. Użyj zamiast tego "Trybu debugowania" poniżej, aby pokazać
+      przycisk pakietu testów i czujnik wyników.
   debug_mode:
     name: Tryb debugowania
     description: >-
-      Włącza przycisk pakietu testów, przycisk czyszczenia dynamicznej
-      mapy oraz czujnik wyników na urządzeniu zarządzającym. Niezależne
-      od "Poziomu logowania" powyżej — to jedyne ustawienie, które
-      kontroluje, czy te encje są widoczne. Zaczyna działać po następnym
-      ponownym uruchomieniu dodatku: wyłączenie go usuwa również te
-      encje, a nie tylko zatrzymuje dodawanie nowych.
+      Włącza przycisk pakietu testów, przycisk czyszczenia dynamicznej mapy
+      oraz czujnik wyników na urządzeniu zarządzającym. Niezależne od "Poziomu
+      logowania" powyżej — to jedyne ustawienie, które kontroluje, czy te
+      encje są widoczne. Zaczyna działać po następnym ponownym uruchomieniu
+      dodatku: wyłączenie go usuwa również te encje, a nie tylko zatrzymuje
+      dodawanie nowych.
   api_failure_threshold:
     name: Próg błędów API
     description: >-
-      Liczba kolejnych nieudanych odpytań, zanim w dzwonku powiadomień
-      HA pojawi się trwałe powiadomienie. Domyślna wartość 3 oznacza
-      trzy kolejne niepowodzenia (90 sekund przy domyślnym interwale)
-      przed ostrzeżeniem. Zwiększ tę wartość w przypadku niestabilnej
-      sieci, aby uniknąć fałszywych alarmów.
+      Liczba kolejnych nieudanych odpytań, zanim w dzwonku powiadomień HA
+      pojawi się trwałe powiadomienie. Domyślna wartość 3 oznacza trzy kolejne
+      niepowodzenia (90 sekund przy domyślnym interwale) przed ostrzeżeniem.
+      Zwiększ tę wartość w przypadku niestabilnej sieci, aby uniknąć
+      fałszywych alarmów.
   changelog_retention_days:
     name: Przechowywanie dziennika zmian (dni)
     description: >-
-      Ile dni wpisy w dzienniku zmian Entity Manager są przechowywane
-      przed usunięciem. Wpisy starsze niż ta wartość są usuwane przy
-      każdym restarcie bridge'a. Domyślna wartość 90 dni odpowiada
-      większości instalacji.
+      Ile dni wpisy w dzienniku zmian Entity Manager są przechowywane przed
+      usunięciem. Wpisy starsze niż ta wartość są usuwane przy każdym
+      restarcie bridge'a. Domyślna wartość 90 dni odpowiada większości
+      instalacji.
   remove_frontend:
     name: Usuń frontend przy zamykaniu
     description: >-
-      Ustaw na true przed zatrzymaniem dodatku, aby automatycznie
-      usunąć pulpit Nibe Bridge, rejestrację zasobu Lovelace, plik
-      karty oraz wszystkie zachowane wiadomości MQTT przy następnym
-      normalnym zamknięciu. Używaj tego tylko przy odinstalowywaniu.
-      Normalne restarty nie są tym objęte. Pełną procedurę
-      odinstalowania opisano w dokumentacji.
+      Ustaw na true przed zatrzymaniem dodatku, aby automatycznie usunąć
+      pulpit Nibe Bridge, rejestrację zasobu Lovelace, plik karty oraz
+      wszystkie zachowane wiadomości MQTT przy następnym normalnym zamknięciu.
+      Używaj tego tylko przy odinstalowywaniu. Normalne restarty nie są tym
+      objęte. Pełną procedurę odinstalowania opisano w dokumentacji.
   nibe_ca_cert:
     name: Ścieżka do certyfikatu CA sterownika Nibe
     description: >-
-      Opcjonalne. Bezwzględna ścieżka do pliku certyfikatu CA w
-      formacie PEM, używanego do weryfikacji certyfikatu HTTPS
-      sterownika. Po ustawieniu włączana jest pełna weryfikacja
-      łańcucha TLS oraz sprawdzanie nazwy hosta dla wszystkich wywołań
-      API do sterownika. Działa także własny, samopodpisany certyfikat
-      sterownika (zapisany
-      poleceniem openssl s_client -showcerts): zawiera on tylko numer
-      seryjny sterownika, więc most przypina dokładnie ten certyfikat i
-      pomija sprawdzanie nazwy hosta.
-      Pozostaw puste, aby zaakceptować wbudowany,
-      samopodpisany certyfikat sterownika bez weryfikacji — jest to
-      ustawienie domyślne i akceptowalne w zaufanej sieci domowej, ale
-      oznacza, że atak typu man-in-the-middle w sieci LAN mógłby
-      przechwycić ruch do sterownika. Przykład: /homeassistant/nibe-ca.pem
+      Opcjonalne. Bezwzględna ścieżka do pliku certyfikatu CA w formacie PEM,
+      używanego do weryfikacji certyfikatu HTTPS sterownika. Po ustawieniu
+      włączana jest pełna weryfikacja łańcucha TLS oraz sprawdzanie nazwy
+      hosta dla wszystkich wywołań API do sterownika. Działa także własny,
+      samopodpisany certyfikat sterownika (zapisany poleceniem openssl
+      s_client -showcerts): zawiera on tylko numer seryjny sterownika, więc
+      most przypina dokładnie ten certyfikat i pomija sprawdzanie nazwy hosta.
+      Pozostaw puste, aby zaakceptować wbudowany, samopodpisany certyfikat
+      sterownika bez weryfikacji — jest to ustawienie domyślne i akceptowalne
+      w zaufanej sieci domowej, ale oznacza, że atak typu man-in-the-middle w
+      sieci LAN mógłby przechwycić ruch do sterownika. Przykład:
+      /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-
-      Włącza szyfrowanie TLS dla całego ruchu między bridge'em a
-      brokerem MQTT. Chroni dane logowania MQTT oraz wszystkie
-      polecenia encji przed odczytaniem przez inne urządzenia w sieci
-      lokalnej. Wymaga, aby broker był skonfigurowany do obsługi TLS —
-      zmień "MQTT broker port" na 8883, jeśli używasz dodatku
-      Mosquitto. Domyślnie wyłączone.
+      Włącza szyfrowanie TLS dla całego ruchu między bridge'em a brokerem
+      MQTT. Chroni dane logowania MQTT oraz wszystkie polecenia encji przed
+      odczytaniem przez inne urządzenia w sieci lokalnej. Wymaga, aby broker
+      był skonfigurowany do obsługi TLS — zmień "MQTT broker port" na 8883,
+      jeśli używasz dodatku Mosquitto. Domyślnie wyłączone.
   mqtt_ca_cert:
     name: Ścieżka do certyfikatu CA brokera MQTT
     description: >-
-      Opcjonalne. Używane tylko, gdy "MQTT TLS" jest włączone.
-      Bezwzględna ścieżka do pliku certyfikatu CA w formacie PEM,
-      używanego do weryfikacji certyfikatu TLS brokera. Pozostaw puste,
-      aby użyć systemowego magazynu CA, co jest prawidłowe dla
-      brokerów z certyfikatem podpisanym przez publiczne CA. Ustaw tę
-      wartość, jeśli broker używa certyfikatu samopodpisanego lub
-      podpisanego prywatnie. Przykład: /homeassistant/mqtt-ca.pem
+      Opcjonalne. Używane tylko, gdy "MQTT TLS" jest włączone. Bezwzględna
+      ścieżka do pliku certyfikatu CA w formacie PEM, używanego do weryfikacji
+      certyfikatu TLS brokera. Pozostaw puste, aby użyć systemowego magazynu
+      CA, co jest prawidłowe dla brokerów z certyfikatem podpisanym przez
+      publiczne CA. Ustaw tę wartość, jeśli broker używa certyfikatu
+      samopodpisanego lub podpisanego prywatnie. Przykład:
+      /homeassistant/mqtt-ca.pem
 
 # Value mapping translations for nibe_entity_detection.py's hardcoded
 # VALUE_MAPPINGS labels (English is the canonical source) — see
