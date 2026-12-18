@@ -9,6 +9,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.6.1] — 2026-12-18
+
+The controller's own self-signed certificate can now be used in
+`nibe_ca_cert`, so the connection can be verified without a certificate
+authority.
+
+**Check `nibe_ca_cert` before updating.** If the option points to a file the
+add-on cannot see, it used to fall back silently to an unverified connection;
+now the add-on logs the missing path as an error and does not start. The old
+documentation gave `/ssl/...` as the example path, which the add-on has no
+access to, so anyone who followed it is affected. Use a path under
+`/homeassistant/...`, or clear the option to connect without verification.
+
 ### Added
 
 - **`nibe_ca_cert` accepts the controller's own self-signed certificate.**
