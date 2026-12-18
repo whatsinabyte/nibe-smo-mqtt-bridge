@@ -2,9 +2,9 @@ configuration:
   nibe_host:
     name: Styrenhetens IP-adress
     description: >-
-      IP-adress eller värdnamn för din Nibe S-series styrenhet på ditt
-      lokala nätverk. Det rekommenderas starkt att tilldela en statisk
-      IP-adress via din router.
+      IP-adress eller värdnamn för din Nibe S-series styrenhet på ditt lokala
+      nätverk. Det rekommenderas starkt att tilldela en statisk IP-adress via
+      din router.
   nibe_port:
     name: API-port för styrenheten
     description: >-
@@ -13,8 +13,8 @@ configuration:
   nibe_username:
     name: API-användarnamn för styrenheten
     description: >-
-      Användarnamn inställt i styrenhetens Service-meny (meny 7.5.15).
-      Måste exakt matcha värdet som konfigurerats på styrenheten.
+      Användarnamn inställt i styrenhetens Service-meny (meny 7.5.15). Måste
+      exakt matcha värdet som konfigurerats på styrenheten.
   nibe_password:
     name: API-lösenord för styrenheten
     description: >-
@@ -24,33 +24,34 @@ configuration:
     name: MQTT-brokerns värdnamn
     description: >-
       Värdnamn eller IP-adress för din MQTT-broker. Standardvärdet
-      "core-mosquitto" fungerar med den officiella Mosquitto-tillägget.
-      Använd en IP-adress eller ett värdnamn för andra brokers.
+      "core-mosquitto" fungerar med den officiella Mosquitto-tillägget. Använd
+      en IP-adress eller ett värdnamn för andra brokers.
   mqtt_port:
     name: MQTT-brokerns port
     description: >-
       TCP-port för din MQTT-broker. Standardvärdet 1883 är den vanliga
-      okrypterade MQTT-porten. Om du aktiverar "MQTT TLS" nedan, ändra
-      denna till 8883 (den vanliga krypterade porten som används av
-      Mosquitto).
+      okrypterade MQTT-porten. Om du aktiverar "MQTT TLS" nedan, ändra denna
+      till 8883 (den vanliga krypterade porten som används av Mosquitto).
   mqtt_username:
     name: MQTT-användarnamn
     description: >-
       Användarnamn för autentisering mot MQTT-brokern. Lämna tomt om din
-      broker inte kräver autentisering.
-      Med standardvärdet "core-mosquitto" tillhandahåller Supervisor Mosquitto-tilläggets konto, som har företräde framför det här fältet.
+      broker inte kräver autentisering. Med standardvärdet "core-mosquitto"
+      tillhandahåller Supervisor Mosquitto-tilläggets konto, som har företräde
+      framför det här fältet.
   mqtt_password:
     name: MQTT-lösenord
     description: >-
-      Lösenord för autentisering mot MQTT-brokern. Lämna tomt om din
-      broker inte kräver autentisering.
-      Med standardvärdet "core-mosquitto" tillhandahåller Supervisor Mosquitto-tilläggets konto, som har företräde framför det här fältet.
+      Lösenord för autentisering mot MQTT-brokern. Lämna tomt om din broker
+      inte kräver autentisering. Med standardvärdet "core-mosquitto"
+      tillhandahåller Supervisor Mosquitto-tilläggets konto, som har företräde
+      framför det här fältet.
   device_name:
     name: Enhetsnamn
     description: >-
-      Hur styrenheten visas i Home Assistant. Standardvärdet är
-      "Nibe SMO S40", men du kan ändra detta till att matcha din faktiska
-      hårdvara (t.ex. "Nibe S1155" eller "Nibe VVM S320").
+      Hur styrenheten visas i Home Assistant. Standardvärdet är "Nibe SMO
+      S40", men du kan ändra detta till att matcha din faktiska hårdvara
+      (t.ex. "Nibe S1155" eller "Nibe VVM S320").
   language:
     name: Språk
     description: >-
@@ -61,15 +62,15 @@ configuration:
       poster har direkt bekräftats fungera via själva REST-API:et, men att
       välja ett språk som inte stöds är ofarligt: det faller tyst tillbaka
       till engelska, aldrig ett fel. Översätter inte
-      Nibe-menyer-instrumentpanelen, som förblir fast engelskt innehåll.
-      En omstart krävs efter att denna inställning ändrats.
+      Nibe-menyer-instrumentpanelen, som förblir fast engelskt innehåll. En
+      omstart krävs efter att denna inställning ändrats.
   poll_interval:
     name: Avfrågningsintervall
     description: >-
-      Hur ofta alla datapunkter hämtas från styrenheten, i sekunder.
-      30 sekunder rekommenderas. Styrenheten är en inbyggd enhet — dess
-      REST-API är sekundärt till dess huvuduppgift att styra din
-      värmepump. En omstart krävs efter att denna inställning ändrats.
+      Hur ofta alla datapunkter hämtas från styrenheten, i sekunder. 30
+      sekunder rekommenderas. Styrenheten är en inbyggd enhet — dess REST-API
+      är sekundärt till dess huvuduppgift att styra din värmepump. En omstart
+      krävs efter att denna inställning ändrats.
   mode:
     name: Entitetsläge
     description: >-
@@ -78,105 +79,98 @@ configuration:
       börvärden — en bra utgångspunkt för alla installationer. "monitoring"
       lägger till tilloppsledningar/returledningar, kompressorstatus och
       effektivitetsindikatorer. "advanced" lägger till hela köldmediekretsen
-      och finjusteringsregister. "menus" exponerar varje punkt som behövs
-      för Nibe-menyernas instrumentpanel och bygger den panelen. "all"
-      exponerar varje upptäckt punkt; "none" exponerar inget förrän du
-      aktiverar entiteter manuellt. Detta tillämpas vid uppstart — att
-      ändra det kräver en omstart av tillägget, och att byta till ett
-      annat läge inaktiverar som standard entiteter som inte ingår i det
-      nya valet — entiteter du aktiverat manuellt via Entity
-      Manager-kortet rensas också vid lägesbyte, men bevaras vid omstart
-      i samma läge. Se "Beteende vid lägesbyte" nedan för att ändra
-      detta. "essential" är den rekommenderade utgångspunkten.
+      och finjusteringsregister. "menus" exponerar varje punkt som behövs för
+      Nibe-menyernas instrumentpanel och bygger den panelen. "all" exponerar
+      varje upptäckt punkt; "none" exponerar inget förrän du aktiverar
+      entiteter manuellt. Detta tillämpas vid uppstart — att ändra det kräver
+      en omstart av tillägget, och att byta till ett annat läge inaktiverar
+      som standard entiteter som inte ingår i det nya valet — entiteter du
+      aktiverat manuellt via Entity Manager-kortet rensas också vid lägesbyte,
+      men bevaras vid omstart i samma läge. Se "Beteende vid lägesbyte" nedan
+      för att ändra detta. "essential" är den rekommenderade utgångspunkten.
   mode_switch_behavior:
     name: Beteende vid lägesbyte
     description: >-
-      Vad som händer med redan aktiverade entiteter när du byter till
-      ett annat läge. "replace" (standard) återställer den aktiverade
+      Vad som händer med redan aktiverade entiteter när du byter till ett
+      annat läge. "replace" (standard) återställer den aktiverade
       uppsättningen till exakt det nya lägets punkter — allt som för
       närvarande är aktiverat och inte ingår i det nya läget, inklusive
       entiteter som aktiverats manuellt via Entity Manager-kortet,
-      inaktiveras. "merge" lägger endast till det nya lägets punkter
-      till det som redan är aktiverat — inget inaktiveras någonsin av
-      ett lägesbyte. Gäller för varje lägesbyte. Har ingen effekt vid en
-      ny installation eller vid omstart i samma läge — endast ett
-      faktiskt lägesbyte utlöser detta.
+      inaktiveras. "merge" lägger endast till det nya lägets punkter till det
+      som redan är aktiverat — inget inaktiveras någonsin av ett lägesbyte.
+      Gäller för varje lägesbyte. Har ingen effekt vid en ny installation
+      eller vid omstart i samma läge — endast ett faktiskt lägesbyte utlöser
+      detta.
   log_level:
     name: Loggnivå
     description: >-
-      Tilläggets loggutförlighet — påverkar inte vilka entiteter som
-      visas. "info" rekommenderas för normal användning. Använd "debug"
-      för att felsöka anslutnings- eller entitetsproblem — det ger en
-      stor mängd utdata och bör återställas till "info" efteråt. Använd
-      "Felsökningsläge" nedan istället för att visa testsvit-knappen och
-      resultatsensorn.
+      Tilläggets loggutförlighet — påverkar inte vilka entiteter som visas.
+      "info" rekommenderas för normal användning. Använd "debug" för att
+      felsöka anslutnings- eller entitetsproblem — det ger en stor mängd
+      utdata och bör återställas till "info" efteråt. Använd "Felsökningsläge"
+      nedan istället för att visa testsvit-knappen och resultatsensorn.
   debug_mode:
     name: Felsökningsläge
     description: >-
-      Aktiverar testsvit-knappen, knappen för att rensa den dynamiska
-      kartan och resultatsensorn på hanteringsenheten. Oberoende av
-      "Loggnivå" ovan — detta är den enda inställningen som styr om
-      dessa entiteter visas. Träder i kraft vid nästa omstart av
-      tillägget: om det stängs av tas entiteterna också bort, inte bara
-      slutar nya läggas till.
+      Aktiverar testsvit-knappen, knappen för att rensa den dynamiska kartan
+      och resultatsensorn på hanteringsenheten. Oberoende av "Loggnivå" ovan —
+      detta är den enda inställningen som styr om dessa entiteter visas.
+      Träder i kraft vid nästa omstart av tillägget: om det stängs av tas
+      entiteterna också bort, inte bara slutar nya läggas till.
   api_failure_threshold:
     name: Tröskelvärde för API-fel
     description: >-
-      Antal på varandra följande misslyckade avfrågningar innan en
-      beständig avisering visas i HA:s aviseringsklocka. Standardvärdet 3
-      innebär tre misslyckanden i rad (90 sekunder vid standardintervallet)
-      innan en varning ges. Höj detta på ett instabilt nätverk för att
-      undvika falska larm.
+      Antal på varandra följande misslyckade avfrågningar innan en beständig
+      avisering visas i HA:s aviseringsklocka. Standardvärdet 3 innebär tre
+      misslyckanden i rad (90 sekunder vid standardintervallet) innan en
+      varning ges. Höj detta på ett instabilt nätverk för att undvika falska
+      larm.
   changelog_retention_days:
     name: Bevarande av ändringslogg (dagar)
     description: >-
-      Hur många dagar poster i Entity Managers ändringslogg behålls innan
-      de rensas bort. Poster äldre än detta tas bort vid varje omstart av
+      Hur många dagar poster i Entity Managers ändringslogg behålls innan de
+      rensas bort. Poster äldre än detta tas bort vid varje omstart av
       bryggan. Standardvärdet 90 dagar passar de flesta installationer.
   remove_frontend:
     name: Ta bort frontend vid avstängning
     description: >-
-      Ställ in på true innan du stoppar tillägget för att automatiskt ta
-      bort Nibe Bridge-panelen, Lovelace-resursregistreringen, kortfilen
-      och alla bevarade MQTT-meddelanden vid nästa normala avstängning.
-      Använd endast detta vid avinstallation. Normala omstarter påverkas
-      inte. Se dokumentationen för den fullständiga avinstallationsproceduren.
+      Ställ in på true innan du stoppar tillägget för att automatiskt ta bort
+      Nibe Bridge-panelen, Lovelace-resursregistreringen, kortfilen och alla
+      bevarade MQTT-meddelanden vid nästa normala avstängning. Använd endast
+      detta vid avinstallation. Normala omstarter påverkas inte. Se
+      dokumentationen för den fullständiga avinstallationsproceduren.
   nibe_ca_cert:
     name: Sökväg till CA-certifikat för Nibe-styrenheten
     description: >-
       Valfritt. Absolut sökväg till en PEM-formaterad CA-certifikatfil som
-      används för att verifiera styrenhetens HTTPS-certifikat. När detta
-      är inställt aktiveras fullständig TLS-kedjeverifiering och
-      värdnamnskontroll för alla API-anrop till styrenheten.
-      Styrenhetens eget självsignerade certifikat (sparat med openssl
-      s_client -showcerts) fungerar också: det innehåller bara styrenhetens
-      serienummer, så bryggan fäster exakt det certifikatet och hoppar över
-      värdnamnskontrollen.
-      Lämna tomt
-      för att acceptera styrenhetens inbyggda självsignerade certifikat
+      används för att verifiera styrenhetens HTTPS-certifikat. När detta är
+      inställt aktiveras fullständig TLS-kedjeverifiering och
+      värdnamnskontroll för alla API-anrop till styrenheten. Styrenhetens eget
+      självsignerade certifikat (sparat med openssl s_client -showcerts)
+      fungerar också: det innehåller bara styrenhetens serienummer, så bryggan
+      fäster exakt det certifikatet och hoppar över värdnamnskontrollen. Lämna
+      tomt för att acceptera styrenhetens inbyggda självsignerade certifikat
       utan verifiering — detta är standard och accepteras på ett pålitligt
       hemnätverk, men innebär att en man-in-the-middle-attack på ditt LAN
-      skulle kunna avlyssna trafiken till styrenheten.
-      Exempel: /homeassistant/nibe-ca.pem
+      skulle kunna avlyssna trafiken till styrenheten. Exempel:
+      /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-
-      Aktiverar TLS-kryptering för all trafik mellan bryggan och
-      MQTT-brokern. Skyddar dina MQTT-inloggningsuppgifter och alla
-      entitetskommandon från att läsas av andra enheter på det lokala
-      nätverket. Kräver att din broker är konfigurerad för TLS — ändra
-      "MQTT broker port" till 8883 om du använder Mosquitto-tillägget.
-      Avaktiverad som standard.
+      Aktiverar TLS-kryptering för all trafik mellan bryggan och MQTT-brokern.
+      Skyddar dina MQTT-inloggningsuppgifter och alla entitetskommandon från
+      att läsas av andra enheter på det lokala nätverket. Kräver att din
+      broker är konfigurerad för TLS — ändra "MQTT broker port" till 8883 om
+      du använder Mosquitto-tillägget. Avaktiverad som standard.
   mqtt_ca_cert:
     name: Sökväg till CA-certifikat för MQTT-brokern
     description: >-
-      Valfritt. Används endast när "MQTT TLS" är aktiverat. Absolut
-      sökväg till en PEM-formaterad CA-certifikatfil som används för att
-      verifiera brokerns TLS-certifikat. Lämna tomt för att använda
-      systemets CA-lager, vilket är korrekt för brokers med ett
-      certifikat signerat av en offentlig CA. Ställ in detta om din
-      broker använder ett självsignerat eller privat signerat certifikat.
-      Exempel: /homeassistant/mqtt-ca.pem
+      Valfritt. Används endast när "MQTT TLS" är aktiverat. Absolut sökväg
+      till en PEM-formaterad CA-certifikatfil som används för att verifiera
+      brokerns TLS-certifikat. Lämna tomt för att använda systemets CA-lager,
+      vilket är korrekt för brokers med ett certifikat signerat av en
+      offentlig CA. Ställ in detta om din broker använder ett självsignerat
+      eller privat signerat certifikat. Exempel: /homeassistant/mqtt-ca.pem
 
 # Value mapping translations for nibe_entity_detection.py's hardcoded
 # VALUE_MAPPINGS labels (English is the canonical source) — see

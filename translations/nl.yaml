@@ -14,8 +14,8 @@ configuration:
   nibe_username:
     name: API-gebruikersnaam controller
     description: >-
-      Gebruikersnaam ingesteld in het servicemenu van de controller
-      (menu 7.5.15). Moet exact overeenkomen met de waarde op de controller.
+      Gebruikersnaam ingesteld in het servicemenu van de controller (menu
+      7.5.15). Moet exact overeenkomen met de waarde op de controller.
   nibe_password:
     name: API-wachtwoord controller
     description: >-
@@ -31,20 +31,22 @@ configuration:
     name: MQTT-broker poort
     description: >-
       TCP-poort van uw MQTT-broker. De standaardwaarde 1883 is de
-      onversleutelde MQTT-poort. Als u "MQTT TLS" inschakelt, wijzig deze
-      dan naar 8883 (de versleutelde poort die Mosquitto gebruikt).
+      onversleutelde MQTT-poort. Als u "MQTT TLS" inschakelt, wijzig deze dan
+      naar 8883 (de versleutelde poort die Mosquitto gebruikt).
   mqtt_username:
     name: MQTT-gebruikersnaam
     description: >-
       Gebruikersnaam voor authenticatie bij de MQTT-broker. Laat leeg als uw
-      broker geen authenticatie vereist.
-      Met de standaardwaarde "core-mosquitto" levert de Supervisor het account van de Mosquitto-add-on; dat heeft voorrang op dit veld.
+      broker geen authenticatie vereist. Met de standaardwaarde
+      "core-mosquitto" levert de Supervisor het account van de
+      Mosquitto-add-on; dat heeft voorrang op dit veld.
   mqtt_password:
     name: MQTT-wachtwoord
     description: >-
       Wachtwoord voor authenticatie bij de MQTT-broker. Laat leeg als uw
-      broker geen authenticatie vereist.
-      Met de standaardwaarde "core-mosquitto" levert de Supervisor het account van de Mosquitto-add-on; dat heeft voorrang op dit veld.
+      broker geen authenticatie vereist. Met de standaardwaarde
+      "core-mosquitto" levert de Supervisor het account van de
+      Mosquitto-add-on; dat heeft voorrang op dit veld.
   device_name:
     name: Apparaatnaam
     description: >-
@@ -61,15 +63,15 @@ configuration:
       controller zelf — slechts enkele opties zijn rechtstreeks bevestigd te
       werken via de REST API, maar een niet-ondersteunde taal kiezen is
       onschadelijk: dit valt stilzwijgend terug op Engels, nooit een fout.
-      Vertaalt het Nibe-menusdashboard niet, dat blijft vaste Engelse
-      inhoud. Een herstart is vereist na het wijzigen van deze instelling.
+      Vertaalt het Nibe-menusdashboard niet, dat blijft vaste Engelse inhoud.
+      Een herstart is vereist na het wijzigen van deze instelling.
   poll_interval:
     name: Peilinterval
     description: >-
-      Hoe vaak alle datapunten bij de controller worden opgehaald, in seconden.
-      30 seconden wordt aanbevolen. De controller is een embedded apparaat —
-      de REST API is ondergeschikt aan het aansturen van uw warmtepomp.
-      Een herstart is vereist na het wijzigen van deze instelling.
+      Hoe vaak alle datapunten bij de controller worden opgehaald, in
+      seconden. 30 seconden wordt aanbevolen. De controller is een embedded
+      apparaat — de REST API is ondergeschikt aan het aansturen van uw
+      warmtepomp. Een herstart is vereist na het wijzigen van deze instelling.
   mode:
     name: Entiteitsmodus
     description: >-
@@ -79,8 +81,8 @@ configuration:
       aanvoer-/retourlijnen, compressorstatus en efficiëntie-indicatoren toe.
       "advanced" voegt het volledige koudemiddelcircuit en afstelinstellingen
       toe. "menus" stelt elk punt beschikbaar dat nodig is voor het
-      Nibe-menusdashboard en bouwt dat dashboard. "all" stelt elk ontdekt
-      punt beschikbaar; "none" stelt niets beschikbaar totdat u entiteiten
+      Nibe-menusdashboard en bouwt dat dashboard. "all" stelt elk ontdekt punt
+      beschikbaar; "none" stelt niets beschikbaar totdat u entiteiten
       handmatig inschakelt. Dit wordt toegepast bij het opstarten — wijzigen
       vereist een herstart van de add-on. Overschakelen naar een andere modus
       schakelt standaard entiteiten uit die niet in de nieuwe selectie zitten,
@@ -92,36 +94,34 @@ configuration:
     name: Gedrag bij moduswissel
     description: >-
       Wat er gebeurt met reeds ingeschakelde entiteiten wanneer u naar een
-      andere modus overschakelt. "replace" (standaard) brengt de
-      ingeschakelde set exact terug naar de punten van de nieuwe modus —
-      alles wat momenteel is ingeschakeld en geen deel uitmaakt van de
-      nieuwe modus, inclusief handmatig via de Entity Manager-kaart
-      ingeschakelde entiteiten, wordt uitgeschakeld. "merge" voegt alleen
-      de punten van de nieuwe modus toe aan wat al is ingeschakeld — er
-      wordt nooit iets uitgeschakeld door een moduswissel. Geldt voor
-      elke moduswissel. Heeft geen effect bij een nieuwe installatie of
-      bij herstarten met dezelfde modus — alleen een daadwerkelijke
-      moduswissel activeert dit.
+      andere modus overschakelt. "replace" (standaard) brengt de ingeschakelde
+      set exact terug naar de punten van de nieuwe modus — alles wat momenteel
+      is ingeschakeld en geen deel uitmaakt van de nieuwe modus, inclusief
+      handmatig via de Entity Manager-kaart ingeschakelde entiteiten, wordt
+      uitgeschakeld. "merge" voegt alleen de punten van de nieuwe modus toe
+      aan wat al is ingeschakeld — er wordt nooit iets uitgeschakeld door een
+      moduswissel. Geldt voor elke moduswissel. Heeft geen effect bij een
+      nieuwe installatie of bij herstarten met dezelfde modus — alleen een
+      daadwerkelijke moduswissel activeert dit.
   log_level:
     name: Logniveau
     description: >-
       Uitgebreidheid van het add-on logboek — heeft geen invloed op welke
       entiteiten worden weergegeven. "info" wordt aanbevolen voor normaal
       gebruik. Gebruik "debug" om verbindings- of entiteitsproblemen te
-      diagnosticeren — dit produceert een grote hoeveelheid uitvoer en
-      moet daarna worden teruggezet naar "info". Gebruik in plaats daarvan
-      "Foutopsporingsmodus" hieronder om de testsuiteknop en
-      resultaatsensor te tonen.
+      diagnosticeren — dit produceert een grote hoeveelheid uitvoer en moet
+      daarna worden teruggezet naar "info". Gebruik in plaats daarvan
+      "Foutopsporingsmodus" hieronder om de testsuiteknop en resultaatsensor
+      te tonen.
   debug_mode:
     name: Foutopsporingsmodus
     description: >-
-      Schakelt de testsuiteknop, de knop voor het wissen van de
-      dynamische kaart en de resultaatsensor in op het Beheer-apparaat.
-      Onafhankelijk van "Logniveau" hierboven — dit is de enige
-      instelling die bepaalt of deze entiteiten worden weergegeven. Wordt
-      van kracht bij de volgende herstart van de add-on: als deze wordt
-      uitgeschakeld, worden de entiteiten ook verwijderd, niet alleen
-      stopt het toevoegen van nieuwe.
+      Schakelt de testsuiteknop, de knop voor het wissen van de dynamische
+      kaart en de resultaatsensor in op het Beheer-apparaat. Onafhankelijk van
+      "Logniveau" hierboven — dit is de enige instelling die bepaalt of deze
+      entiteiten worden weergegeven. Wordt van kracht bij de volgende herstart
+      van de add-on: als deze wordt uitgeschakeld, worden de entiteiten ook
+      verwijderd, niet alleen stopt het toevoegen van nieuwe.
   api_failure_threshold:
     name: API-foutdrempel
     description: >-
@@ -134,15 +134,15 @@ configuration:
     name: Wijzigingenlogboek bewaren (dagen)
     description: >-
       Hoeveel dagen vermeldingen in het wijzigingenlogboek van de Entity
-      Manager worden bewaard voordat ze worden verwijderd. Vermeldingen
-      ouder dan deze waarde worden bij elke herstart verwijderd. De
-      standaardwaarde van 90 dagen is geschikt voor de meeste installaties.
+      Manager worden bewaard voordat ze worden verwijderd. Vermeldingen ouder
+      dan deze waarde worden bij elke herstart verwijderd. De standaardwaarde
+      van 90 dagen is geschikt voor de meeste installaties.
   remove_frontend:
     name: Frontend verwijderen bij afsluiten
     description: >-
-      Stel dit in op true voordat u de add-on stopt om automatisch het
-      Nibe Bridge-dashboard, de Lovelace-resourceregistratie, het kaartbestand
-      en alle bewaarde MQTT-berichten te verwijderen bij de volgende normale
+      Stel dit in op true voordat u de add-on stopt om automatisch het Nibe
+      Bridge-dashboard, de Lovelace-resourceregistratie, het kaartbestand en
+      alle bewaarde MQTT-berichten te verwijderen bij de volgende normale
       afsluiting. Gebruik dit alleen bij het verwijderen van de add-on.
       Normale herstarts worden niet beïnvloed. Zie de documentatie voor de
       volledige verwijderprocedure.
@@ -153,32 +153,31 @@ configuration:
       voor het verifiëren van het HTTPS-certificaat van de controller. Indien
       ingesteld worden volledige TLS-ketenverificatie en hostnaamcontrole
       ingeschakeld voor alle API-aanroepen naar de controller. Het eigen
-      zelfondertekende certificaat van de controller (opgeslagen
-      met openssl s_client -showcerts) werkt ook: het bevat alleen het
-      serienummer van de controller, dus de bridge pint precies dit
-      certificaat en slaat de hostnaamcontrole over.
-      Laat leeg om
-      het ingebouwde zelfondertekende certificaat van de controller zonder
-      verificatie te accepteren — dit is de standaard en acceptabel op een
-      vertrouwd thuisnetwerk. Voorbeeld: /homeassistant/nibe-ca.pem
+      zelfondertekende certificaat van de controller (opgeslagen met openssl
+      s_client -showcerts) werkt ook: het bevat alleen het serienummer van de
+      controller, dus de bridge pint precies dit certificaat en slaat de
+      hostnaamcontrole over. Laat leeg om het ingebouwde zelfondertekende
+      certificaat van de controller zonder verificatie te accepteren — dit is
+      de standaard en acceptabel op een vertrouwd thuisnetwerk. Voorbeeld:
+      /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-
-      Schakel TLS-versleuteling in voor al het verkeer tussen de bridge en
-      de MQTT-broker. Beschermt uw MQTT-inloggegevens en alle
-      entiteitsopdrachten tegen afluisteren op het lokale netwerk. Vereist
-      dat uw broker is geconfigureerd voor TLS — wijzig de MQTT-brokerpoort
-      naar 8883 als u de Mosquitto-add-on gebruikt. Standaard uitgeschakeld.
+      Schakel TLS-versleuteling in voor al het verkeer tussen de bridge en de
+      MQTT-broker. Beschermt uw MQTT-inloggegevens en alle entiteitsopdrachten
+      tegen afluisteren op het lokale netwerk. Vereist dat uw broker is
+      geconfigureerd voor TLS — wijzig de MQTT-brokerpoort naar 8883 als u de
+      Mosquitto-add-on gebruikt. Standaard uitgeschakeld.
   mqtt_ca_cert:
     name: Pad naar CA-certificaat MQTT-broker
     description: >-
-      Optioneel. Alleen gebruikt als "MQTT TLS" is ingeschakeld. Absoluut
-      pad naar een CA-certificaatbestand in PEM-formaat voor het verifiëren
-      van het TLS-certificaat van de broker. Laat leeg om de systeem-CA-store
-      te gebruiken, wat correct is voor brokers met een door een publieke CA
+      Optioneel. Alleen gebruikt als "MQTT TLS" is ingeschakeld. Absoluut pad
+      naar een CA-certificaatbestand in PEM-formaat voor het verifiëren van
+      het TLS-certificaat van de broker. Laat leeg om de systeem-CA-store te
+      gebruiken, wat correct is voor brokers met een door een publieke CA
       ondertekend certificaat. Stel dit in als uw broker een zelfondertekend
-      of privé-ondertekend certificaat gebruikt.
-      Voorbeeld: /homeassistant/mqtt-ca.pem
+      of privé-ondertekend certificaat gebruikt. Voorbeeld:
+      /homeassistant/mqtt-ca.pem
 
 # Value mapping translations for nibe_entity_detection.py's hardcoded
 # VALUE_MAPPINGS labels (English is the canonical source) — see

@@ -2,9 +2,8 @@ configuration:
   nibe_host:
     name: Kontroliera IP adrese
     description: >-
-      Nibe S sērijas kontroliera IP adrese vai resursdatora nosaukums
-      lokālajā tīklā. Ļoti ieteicams maršrutētājā piešķirt statisku IP
-      adresi.
+      Nibe S sērijas kontroliera IP adrese vai resursdatora nosaukums lokālajā
+      tīklā. Ļoti ieteicams maršrutētājā piešķirt statisku IP adresi.
   nibe_port:
     name: Kontroliera API ports
     description: >-
@@ -36,20 +35,22 @@ configuration:
     name: MQTT lietotājvārds
     description: >-
       Lietotājvārds autentifikācijai MQTT brokerī. Atstājiet tukšu, ja
-      brokeris autentifikāciju neprasa.
-      Ar noklusējuma vērtību "core-mosquitto" Supervisor nodrošina Mosquitto papildinājuma kontu, kam ir prioritāte pār šo lauku.
+      brokeris autentifikāciju neprasa. Ar noklusējuma vērtību
+      "core-mosquitto" Supervisor nodrošina Mosquitto papildinājuma kontu, kam
+      ir prioritāte pār šo lauku.
   mqtt_password:
     name: MQTT parole
     description: >-
       Parole autentifikācijai MQTT brokerī. Atstājiet tukšu, ja brokeris
-      autentifikāciju neprasa.
-      Ar noklusējuma vērtību "core-mosquitto" Supervisor nodrošina Mosquitto papildinājuma kontu, kam ir prioritāte pār šo lauku.
+      autentifikāciju neprasa. Ar noklusējuma vērtību "core-mosquitto"
+      Supervisor nodrošina Mosquitto papildinājuma kontu, kam ir prioritāte
+      pār šo lauku.
   device_name:
     name: Ierīces nosaukums
     description: >-
       Kā kontrolieris tiek parādīts kā ierīce Home Assistant. Pēc noklusējuma
-      "Nibe SMO S40", bet varat to pielāgot savai faktiskajai iekārtai
-      (piem., "Nibe S1155" vai "Nibe VVM S320").
+      "Nibe SMO S40", bet varat to pielāgot savai faktiskajai iekārtai (piem.,
+      "Nibe S1155" vai "Nibe VVM S320").
   language:
     name: Valoda
     description: >-
@@ -57,35 +58,34 @@ configuration:
       "auto" (noklusējums) seko Home Assistant iestatītajai valodai;
       izvēlieties konkrētu valodu, lai to aizstātu. Saraksts atbilst paša
       kontroliera izvēlnei "Valoda" — caur REST API tieši apstiprināti ir
-      tikai daži ieraksti, taču neatbalstītas valodas izvēle ir nekaitīga:
-      bez kļūdas tiek izmantota angļu valoda. Netulko Nibe Menus vadības
-      paneli, kura saturs ir fiksēts un angļu valodā. Pēc izmaiņām
-      nepieciešama restartēšana.
+      tikai daži ieraksti, taču neatbalstītas valodas izvēle ir nekaitīga: bez
+      kļūdas tiek izmantota angļu valoda. Netulko Nibe Menus vadības paneli,
+      kura saturs ir fiksēts un angļu valodā. Pēc izmaiņām nepieciešama
+      restartēšana.
   poll_interval:
     name: Vaicājumu intervāls
     description: >-
       Cik bieži no kontroliera tiek nolasīti visi datu punkti, sekundēs.
-      Ieteicamas 30 sekundes. Kontrolieris ir iegulta ierīce — tā REST API
-      ir otršķirīga salīdzinājumā ar tā galveno uzdevumu, siltumsūkņa
-      vadību. Pēc izmaiņām nepieciešama restartēšana.
+      Ieteicamas 30 sekundes. Kontrolieris ir iegulta ierīce — tā REST API ir
+      otršķirīga salīdzinājumā ar tā galveno uzdevumu, siltumsūkņa vadību. Pēc
+      izmaiņām nepieciešama restartēšana.
   mode:
     name: Entītiju režīms
     description: >-
       Kādu entītiju kopu publicē tilts: "essential" ietver galvenās
-      temperatūras, karstā ūdens stāvokli, enerģijas kopsummas un
-      galvenās iestatītās vērtības — labs sākumpunkts jebkurai iekārtai.
-      "monitoring" pievieno turpgaitu un atgaitu, kompresora stāvokli un
-      efektivitātes rādītājus. "advanced" pievieno visu aukstumaģenta
-      kontūru un regulēšanas reģistrus. "menus" publicē visus Nibe Menus
-      vadības panelim vajadzīgos punktus un izveido šo paneli. "all"
-      publicē visus atrastos punktus; "none" neko nepublicē, kamēr
-      entītijas neieslēdzat manuāli. Tiek piemērots startēšanas laikā —
-      izmaiņām nepieciešama papildinājuma restartēšana, un pāreja uz citu
-      režīmu pēc noklusējuma atspējo entītijas, kas neietilpst jaunajā
-      kopā — arī manuāli caur Entity Manager karti ieslēgtās entītijas tiek
-      noņemtas, mainot režīmu, taču saglabājas, restartējot ar to pašu
-      režīmu. Lai to mainītu, skatiet tālāk "Režīma maiņas uzvedība".
-      "essential" ir ieteicamais sākumpunkts.
+      temperatūras, karstā ūdens stāvokli, enerģijas kopsummas un galvenās
+      iestatītās vērtības — labs sākumpunkts jebkurai iekārtai. "monitoring"
+      pievieno turpgaitu un atgaitu, kompresora stāvokli un efektivitātes
+      rādītājus. "advanced" pievieno visu aukstumaģenta kontūru un regulēšanas
+      reģistrus. "menus" publicē visus Nibe Menus vadības panelim vajadzīgos
+      punktus un izveido šo paneli. "all" publicē visus atrastos punktus;
+      "none" neko nepublicē, kamēr entītijas neieslēdzat manuāli. Tiek
+      piemērots startēšanas laikā — izmaiņām nepieciešama papildinājuma
+      restartēšana, un pāreja uz citu režīmu pēc noklusējuma atspējo
+      entītijas, kas neietilpst jaunajā kopā — arī manuāli caur Entity Manager
+      karti ieslēgtās entītijas tiek noņemtas, mainot režīmu, taču saglabājas,
+      restartējot ar to pašu režīmu. Lai to mainītu, skatiet tālāk "Režīma
+      maiņas uzvedība". "essential" ir ieteicamais sākumpunkts.
   mode_switch_behavior:
     name: Režīma maiņas uzvedība
     description: >-
@@ -93,19 +93,19 @@ configuration:
       "replace" (noklusējums) saskaņo ieslēgto kopu tieši ar jaunā režīma
       punktiem — viss, kas pašlaik ieslēgts un neietilpst jaunajā režīmā,
       ieskaitot manuāli caur Entity Manager karti ieslēgtās entītijas, tiek
-      atspējots. "merge" tikai pievieno jaunā režīma punktus jau
-      ieslēgtajiem — režīma maiņa nekad neko neatspējo. Attiecas uz katru
-      režīma maiņu. Neietekmē jaunu instalāciju vai restartēšanu ar to pašu
-      režīmu — to izraisa tikai faktiska režīma maiņa.
+      atspējots. "merge" tikai pievieno jaunā režīma punktus jau ieslēgtajiem
+      — režīma maiņa nekad neko neatspējo. Attiecas uz katru režīma maiņu.
+      Neietekmē jaunu instalāciju vai restartēšanu ar to pašu režīmu — to
+      izraisa tikai faktiska režīma maiņa.
   log_level:
     name: Žurnāla līmenis
     description: >-
       Tikai papildinājuma žurnāla detalizācija — neietekmē, kuras entītijas
-      tiek rādītas. Parastai lietošanai ieteicams "info". Izmantojiet
-      "debug" savienojuma vai entītiju problēmu diagnosticēšanai — tas
-      rada lielu izvades apjomu, un pēc tam tas jāatjauno uz "info". Testu
-      komplekta pogas un rezultāta sensora rādīšanai izmantojiet tālāk
-      "Atkļūdošanas režīms".
+      tiek rādītas. Parastai lietošanai ieteicams "info". Izmantojiet "debug"
+      savienojuma vai entītiju problēmu diagnosticēšanai — tas rada lielu
+      izvades apjomu, un pēc tam tas jāatjauno uz "info". Testu komplekta
+      pogas un rezultāta sensora rādīšanai izmantojiet tālāk "Atkļūdošanas
+      režīms".
   debug_mode:
     name: Atkļūdošanas režīms
     description: >-
@@ -143,15 +143,13 @@ configuration:
       izmanto Nibe kontroliera HTTPS sertifikāta pārbaudei. Ja iestatīts,
       visiem API izsaukumiem uz kontrolieri tiek ieslēgta pilna TLS ķēdes un
       resursdatora nosaukuma pārbaude. Der arī paša kontroliera
-      pašparakstītais sertifikāts (saglabāts ar
-      openssl s_client -showcerts): tajā norādīts tikai kontroliera sērijas
-      numurs, tāpēc tilts piesprauž tieši šo sertifikātu un izlaiž
-      resursdatora nosaukuma pārbaudi.
-      Atstājiet tukšu, lai bez pārbaudes
-      pieņemtu kontroliera iebūvēto pašparakstīto sertifikātu — tas ir
-      noklusējums un pieņemams uzticamā mājas tīklā, taču starpnieka uzbrukums
-      lokālajā tīklā varētu pārtvert kontroliera datplūsmu.
-      Piemērs: /homeassistant/nibe-ca.pem
+      pašparakstītais sertifikāts (saglabāts ar openssl s_client -showcerts):
+      tajā norādīts tikai kontroliera sērijas numurs, tāpēc tilts piesprauž
+      tieši šo sertifikātu un izlaiž resursdatora nosaukuma pārbaudi.
+      Atstājiet tukšu, lai bez pārbaudes pieņemtu kontroliera iebūvēto
+      pašparakstīto sertifikātu — tas ir noklusējums un pieņemams uzticamā
+      mājas tīklā, taču starpnieka uzbrukums lokālajā tīklā varētu pārtvert
+      kontroliera datplūsmu. Piemērs: /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-
@@ -168,8 +166,7 @@ configuration:
       TLS sertifikāta pārbaudei. Atstājiet tukšu, lai izmantotu sistēmas CA
       krātuvi, kas der brokeriem ar publiskas sertifikācijas iestādes
       parakstītu sertifikātu. Iestatiet to, ja brokeris izmanto pašparakstītu
-      vai privāti parakstītu sertifikātu.
-      Piemērs: /homeassistant/mqtt-ca.pem
+      vai privāti parakstītu sertifikātu. Piemērs: /homeassistant/mqtt-ca.pem
 # Only labels NIBE's Latvian installer manual (SMO S40 IHB LV 2515-3) names;
 # any other label stays English.
 value_mappings:
