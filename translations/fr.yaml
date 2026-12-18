@@ -161,6 +161,10 @@ configuration:
       PEM utilisé pour vérifier le certificat HTTPS du contrôleur Nibe.
       Lorsqu'il est défini, la vérification complète de la chaîne TLS et
       du nom d'hôte est activée pour tous les appels API au contrôleur.
+      Le certificat auto-signé du contrôleur lui-même (enregistré avec
+      openssl s_client -showcerts) convient aussi : il ne contient que le
+      numéro de série du contrôleur, donc le pont épingle exactement ce
+      certificat et ignore la vérification du nom d'hôte.
       Laissez vide pour accepter le certificat auto-signé intégré du
       contrôleur sans vérification — c'est le comportement par défaut et
       acceptable sur un réseau domestique de confiance, mais cela signifie

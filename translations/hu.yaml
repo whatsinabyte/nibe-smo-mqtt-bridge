@@ -146,7 +146,12 @@ configuration:
       Opcionális. Egy PEM formátumú CA-tanúsítványfájl abszolút elérési
       útja, amellyel a Nibe vezérlő HTTPS-tanúsítványa ellenőrizhető.
       Megadása esetén a vezérlő felé irányuló összes API-hívásnál teljes
-      TLS-lánc- és gépnév-ellenőrzés történik. Hagyja üresen, hogy a vezérlő
+      TLS-lánc- és gépnév-ellenőrzés történik. A vezérlő saját, önaláírt
+      tanúsítványa (az openssl s_client -showcerts
+      paranccsal mentve) is megfelel: csak a vezérlő sorozatszámát
+      tartalmazza, ezért a híd pontosan ezt a tanúsítványt rögzíti, és
+      kihagyja a gépnév-ellenőrzést.
+      Hagyja üresen, hogy a vezérlő
       beépített, önaláírt tanúsítványát ellenőrzés nélkül elfogadja — ez az
       alapértelmezés, és megbízható otthoni hálózaton elfogadható, de egy
       közbeékelődéses támadás a helyi hálózaton lehallgathatná a vezérlő

@@ -142,7 +142,12 @@ configuration:
       Nav obligāti. Absolūtais ceļš uz PEM formāta CA sertifikāta failu, ko
       izmanto Nibe kontroliera HTTPS sertifikāta pārbaudei. Ja iestatīts,
       visiem API izsaukumiem uz kontrolieri tiek ieslēgta pilna TLS ķēdes un
-      resursdatora nosaukuma pārbaude. Atstājiet tukšu, lai bez pārbaudes
+      resursdatora nosaukuma pārbaude. Der arī paša kontroliera
+      pašparakstītais sertifikāts (saglabāts ar
+      openssl s_client -showcerts): tajā norādīts tikai kontroliera sērijas
+      numurs, tāpēc tilts piesprauž tieši šo sertifikātu un izlaiž
+      resursdatora nosaukuma pārbaudi.
+      Atstājiet tukšu, lai bez pārbaudes
       pieņemtu kontroliera iebūvēto pašparakstīto sertifikātu — tas ir
       noklusējums un pieņemams uzticamā mājas tīklā, taču starpnieka uzbrukums
       lokālajā tīklā varētu pārtvert kontroliera datplūsmu.

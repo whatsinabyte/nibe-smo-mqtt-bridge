@@ -143,7 +143,12 @@ configuration:
       Neobvezno. Absolutna pot do datoteke potrdila CA v obliki PEM, s
       katero se preveri potrdilo HTTPS krmilnika Nibe. Če je nastavljena, se
       za vse klice API na krmilnik vklopi popolno preverjanje verige TLS in
-      imena gostitelja. Pustite prazno, da se vgrajeno samopodpisano potrdilo
+      imena gostitelja. Deluje tudi lastno samopodpisano potrdilo
+      krmilnika (shranjeno z
+      openssl s_client -showcerts): vsebuje le serijsko številko krmilnika,
+      zato most pripne natanko to potrdilo in preskoči preverjanje imena
+      gostitelja.
+      Pustite prazno, da se vgrajeno samopodpisano potrdilo
       krmilnika sprejme brez preverjanja — to je privzeto in sprejemljivo v
       zaupanja vrednem domačem omrežju, vendar bi lahko napad s posrednikom v
       lokalnem omrežju prestregel promet krmilnika.

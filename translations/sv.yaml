@@ -147,7 +147,12 @@ configuration:
       Valfritt. Absolut sökväg till en PEM-formaterad CA-certifikatfil som
       används för att verifiera styrenhetens HTTPS-certifikat. När detta
       är inställt aktiveras fullständig TLS-kedjeverifiering och
-      värdnamnskontroll för alla API-anrop till styrenheten. Lämna tomt
+      värdnamnskontroll för alla API-anrop till styrenheten.
+      Styrenhetens eget självsignerade certifikat (sparat med openssl
+      s_client -showcerts) fungerar också: det innehåller bara styrenhetens
+      serienummer, så bryggan fäster exakt det certifikatet och hoppar över
+      värdnamnskontrollen.
+      Lämna tomt
       för att acceptera styrenhetens inbyggda självsignerade certifikat
       utan verifiering — detta är standard och accepteras på ett pålitligt
       hemnätverk, men innebär att en man-in-the-middle-attack på ditt LAN

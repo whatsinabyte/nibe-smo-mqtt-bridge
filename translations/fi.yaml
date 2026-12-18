@@ -159,7 +159,12 @@ configuration:
       CA-varmennetiedostoon, jota käytetään Nibe-ohjaimen
       HTTPS-varmenteen todentamiseen. Kun tämä on asetettu, täysi
       TLS-ketjun ja isäntänimen todennus otetaan käyttöön kaikissa
-      ohjaimelle tehtävissä API-kutsuissa. Jätä tyhjäksi
+      ohjaimelle tehtävissä API-kutsuissa. Myös ohjaimen oma itse
+      allekirjoitettu varmenne (tallennettu
+      komennolla openssl s_client -showcerts) käy: se sisältää vain ohjaimen
+      sarjanumeron, joten silta kiinnittää täsmälleen tämän varmenteen ja
+      ohittaa isäntänimen todennuksen.
+      Jätä tyhjäksi
       hyväksyäksesi ohjaimen sisäänrakennetun itse allekirjoitetun
       varmenteen ilman todennusta — tämä on oletusarvo ja hyväksyttävää
       luotetussa kotiverkossa, mutta tarkoittaa, että

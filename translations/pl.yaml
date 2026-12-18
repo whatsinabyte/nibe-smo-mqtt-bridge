@@ -154,7 +154,12 @@ configuration:
       formacie PEM, używanego do weryfikacji certyfikatu HTTPS
       sterownika. Po ustawieniu włączana jest pełna weryfikacja
       łańcucha TLS oraz sprawdzanie nazwy hosta dla wszystkich wywołań
-      API do sterownika. Pozostaw puste, aby zaakceptować wbudowany,
+      API do sterownika. Działa także własny, samopodpisany certyfikat
+      sterownika (zapisany
+      poleceniem openssl s_client -showcerts): zawiera on tylko numer
+      seryjny sterownika, więc most przypina dokładnie ten certyfikat i
+      pomija sprawdzanie nazwy hosta.
+      Pozostaw puste, aby zaakceptować wbudowany,
       samopodpisany certyfikat sterownika bez weryfikacji — jest to
       ustawienie domyślne i akceptowalne w zaufanej sieci domowej, ale
       oznacza, że atak typu man-in-the-middle w sieci LAN mógłby

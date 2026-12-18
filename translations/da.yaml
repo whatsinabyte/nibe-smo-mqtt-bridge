@@ -152,7 +152,13 @@ configuration:
       Valgfrit. Absolut sti til en PEM-formateret CA-certifikatfil, der
       bruges til at verificere styreenhedens HTTPS-certifikat. Når dette
       er angivet, aktiveres fuld TLS-kædeverifikation og
-      værtsnavnskontrol for alle API-kald til styreenheden. Lad stå
+      værtsnavnskontrol for alle API-kald til styreenheden.
+      Styreenhedens eget selvsignerede certifikat (gemt med openssl
+      s_client
+      -showcerts) virker også: det indeholder kun styreenhedens serienummer,
+      så broen fastlåser netop dette certifikat og springer
+      værtsnavnskontrollen over.
+      Lad stå
       tomt for at acceptere styreenhedens indbyggede selvsignerede
       certifikat uden verifikation — dette er standard og acceptabelt
       på et betroet hjemmenetværk, men betyder, at et

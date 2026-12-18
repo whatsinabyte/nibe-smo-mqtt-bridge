@@ -140,7 +140,12 @@ configuration:
       Voliteľné. Absolútna cesta k súboru CA certifikátu vo formáte PEM,
       ktorý sa používa na overenie HTTPS certifikátu regulátora Nibe. Ak je
       nastavená, pre všetky volania API na regulátor sa zapne úplné overenie
-      reťazca TLS a názvu hostiteľa. Nechajte prázdne, ak chcete bez overenia
+      reťazca TLS a názvu hostiteľa. Funguje aj vlastný samopodpísaný
+      certifikát regulátora (uložený
+      príkazom openssl s_client -showcerts): obsahuje iba sériové číslo
+      regulátora, preto most pripne presne tento certifikát a preskočí
+      kontrolu názvu hostiteľa.
+      Nechajte prázdne, ak chcete bez overenia
       prijať vstavaný samopodpísaný certifikát regulátora — je to predvolené a
       v dôveryhodnej domácej sieti prijateľné, ale útok typu
       man-in-the-middle v lokálnej sieti by mohol zachytiť prevádzku

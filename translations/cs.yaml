@@ -149,7 +149,12 @@ configuration:
       Volitelné. Absolutní cesta k souboru CA certifikátu ve formátu PEM
       použitého k ověření HTTPS certifikátu řídicí jednotky Nibe. Je-li
       nastaveno, povolí se úplné ověření řetězu TLS a názvu hostitele pro
-      všechna volání API na řídicí jednotku. Ponechte prázdné pro přijetí
+      všechna volání API na řídicí jednotku. Lze použít i vlastní
+      samopodepsaný certifikát řídicí jednotky (uložený
+      pomocí openssl s_client -showcerts): obsahuje pouze sériové číslo
+      řídicí jednotky, proto most připne právě tento certifikát a kontrolu
+      názvu hostitele přeskočí.
+      Ponechte prázdné pro přijetí
       vestavěného samopodepsaného certifikátu řídicí jednotky bez ověření
       — toto je výchozí chování a je přijatelné v důvěryhodné domácí síti,
       ale znamená to, že útok typu man-in-the-middle ve vaší LAN by mohl

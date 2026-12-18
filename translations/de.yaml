@@ -163,7 +163,12 @@ configuration:
       PEM-Format, die zur Verifizierung des HTTPS-Zertifikats des
       Reglers verwendet wird. Wenn gesetzt, werden vollständige
       TLS-Kettenverifizierung und Hostnamenprüfung für alle API-Aufrufe
-      an den Regler aktiviert. Leer lassen, um das eingebaute
+      an den Regler aktiviert. Das eigene selbstsignierte Zertifikat des
+      Reglers (gespeichert mit
+      openssl s_client -showcerts) funktioniert ebenfalls: Es enthält nur
+      die Seriennummer des Reglers, daher bindet die Bridge genau dieses
+      Zertifikat fest und überspringt die Hostnamenprüfung.
+      Leer lassen, um das eingebaute
       selbstsignierte Zertifikat des Reglers ohne Verifizierung zu
       akzeptieren — dies ist die Standardeinstellung und in einem
       vertrauenswürdigen Heimnetzwerk akzeptabel, bedeutet aber, dass

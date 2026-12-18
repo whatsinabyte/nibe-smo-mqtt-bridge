@@ -144,7 +144,12 @@ configuration:
       Neprivaloma. Absoliutus kelias iki PEM formato CA sertifikato failo,
       naudojamo Nibe valdiklio HTTPS sertifikatui patikrinti. Nustačius,
       visoms API užklausoms į valdiklį įjungiamas visas TLS grandinės ir
-      pagrindinio kompiuterio vardo tikrinimas. Palikite tuščią, kad be
+      pagrindinio kompiuterio vardo tikrinimas. Tinka ir paties
+      valdiklio savarankiškai pasirašytas sertifikatas
+      (išsaugotas komanda openssl s_client -showcerts): jame nurodytas tik
+      valdiklio serijos numeris, todėl tiltas prisega būtent šį sertifikatą
+      ir praleidžia pagrindinio kompiuterio vardo tikrinimą.
+      Palikite tuščią, kad be
       patikrinimo būtų priimamas valdiklio įtaisytasis savarankiškai
       pasirašytas sertifikatas — tai numatytoji reikšmė, priimtina patikimame
       namų tinkle, tačiau tarpininko ataka vietiniame tinkle galėtų

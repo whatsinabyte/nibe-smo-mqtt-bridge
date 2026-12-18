@@ -152,7 +152,12 @@ configuration:
       Optioneel. Absoluut pad naar een CA-certificaatbestand in PEM-formaat
       voor het verifiëren van het HTTPS-certificaat van de controller. Indien
       ingesteld worden volledige TLS-ketenverificatie en hostnaamcontrole
-      ingeschakeld voor alle API-aanroepen naar de controller. Laat leeg om
+      ingeschakeld voor alle API-aanroepen naar de controller. Het eigen
+      zelfondertekende certificaat van de controller (opgeslagen
+      met openssl s_client -showcerts) werkt ook: het bevat alleen het
+      serienummer van de controller, dus de bridge pint precies dit
+      certificaat en slaat de hostnaamcontrole over.
+      Laat leeg om
       het ingebouwde zelfondertekende certificaat van de controller zonder
       verificatie te accepteren — dit is de standaard en acceptabel op een
       vertrouwd thuisnetwerk. Voorbeeld: /homeassistant/nibe-ca.pem

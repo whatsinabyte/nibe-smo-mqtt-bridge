@@ -21,6 +21,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   compatibility widening the unverified path already had, for the
   controller's old TLS stack.
 
+### Changed
+
+- **The self-signed-certificate note in the `nibe_ca_cert` option text is
+  now in all 22 languages.** Until now only English and Estonian explained
+  that the controller's own certificate can be used.
+
 ### Fixed
 
 - **A `nibe_ca_cert` file that doesn't exist stops the add-on.** The

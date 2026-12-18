@@ -148,7 +148,12 @@ configuration:
       Opțional. Calea absolută către un fișier de certificat CA în format PEM
       folosit pentru verificarea certificatului HTTPS al controlerului Nibe.
       Când este setată, verificarea completă a lanțului TLS și a numelui de
-      gazdă este activată pentru toate apelurile API către controler. Lăsați
+      gazdă este activată pentru toate apelurile API către controler.
+      Funcționează și certificatul autosemnat propriu al controlerului
+      (salvat cu openssl s_client -showcerts): conține doar numărul de serie
+      al controlerului, așa că puntea fixează exact acest certificat și
+      omite verificarea numelui de gazdă.
+      Lăsați
       gol pentru a accepta fără verificare certificatul autosemnat integrat
       al controlerului — aceasta este valoarea implicită și este acceptabilă
       într-o rețea de domiciliu de încredere, dar înseamnă că un atac

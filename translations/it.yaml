@@ -158,7 +158,12 @@ configuration:
       Opzionale. Percorso assoluto a un file di certificato CA in formato
       PEM usato per verificare il certificato HTTPS del controllore Nibe.
       Se impostato, viene abilitata la verifica completa della catena TLS
-      e del nome host per tutte le chiamate API al controllore. Lascia
+      e del nome host per tutte le chiamate API al controllore. Funziona
+      anche il certificato autofirmato del controllore stesso
+      (salvato con openssl s_client -showcerts): contiene solo il numero di
+      serie del controllore, quindi il bridge fissa esattamente quel
+      certificato e salta la verifica del nome host.
+      Lascia
       vuoto per accettare il certificato autofirmato integrato del
       controllore senza verifica — questo è il comportamento predefinito
       ed è accettabile su una rete domestica affidabile, ma significa che

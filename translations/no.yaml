@@ -151,7 +151,12 @@ configuration:
       Valgfritt. Absolutt sti til en PEM-formatert CA-sertifikatfil som
       brukes til å verifisere styringsenhetens HTTPS-sertifikat. Når
       dette er satt, aktiveres full TLS-kjedeverifisering og
-      vertsnavnkontroll for alle API-kall til styringsenheten. La stå
+      vertsnavnkontroll for alle API-kall til styringsenheten.
+      Styringsenhetens eget selvsignerte sertifikat (lagret med openssl
+      s_client -showcerts) fungerer også: det inneholder bare
+      styringsenhetens serienummer, så broen fester akkurat dette
+      sertifikatet og hopper over vertsnavnkontrollen.
+      La stå
       tomt for å akseptere styringsenhetens innebygde selvsignerte
       sertifikat uten verifisering — dette er standard og akseptabelt på
       et pålitelig hjemmenettverk, men betyr at et

@@ -159,7 +159,11 @@ configuration:
       PEM usado para verificar el certificado HTTPS del controlador Nibe.
       Cuando se establece, se habilita la verificación completa de la
       cadena TLS y del nombre de host para todas las llamadas API al
-      controlador. Déjelo en blanco para aceptar el certificado
+      controlador. También sirve el propio certificado autofirmado del controlador
+      (guardado con openssl s_client -showcerts): solo contiene el número de
+      serie del controlador, así que el puente fija exactamente ese
+      certificado y omite la comprobación del nombre de host.
+      Déjelo en blanco para aceptar el certificado
       autofirmado integrado del controlador sin verificación — esto es
       el valor predeterminado y es aceptable en una red doméstica de
       confianza, pero significa que un ataque de intermediario en su red
