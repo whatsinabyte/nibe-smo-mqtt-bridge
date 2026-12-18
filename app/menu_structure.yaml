@@ -3164,9 +3164,9 @@ menus:
         the evaporator coil. Cross-reference: refrigerant-circuit defrost status and timing → menu 3.1.8 Heat pump 1.
 
         '
-      note: 'Only "Start fan de-icing" is available via the local API. The remaining sub-settings (continuous de-icing, deactivate,
-        operate fan during defrosting, silent mode defrosting) are not exposed as local registers and must be configured on
-        the controller display. Confirmed present in the SMO S40, VVM S320 and VVM S330 installer manuals; the SVM S332
+      note: 'Of this menu, "Start fan de-icing" can be triggered from here; its other settings (continuous de-icing, deactivate,
+        operate fan during defrosting, silent mode defrosting) are changed on the controller display. Confirmed present in the
+        SMO S40, VVM S320 and VVM S330 installer manuals; the SVM S332
         installer manual (a split system with an AMS 20 outdoor unit) documents no equivalent menu, so this may not apply
         there.
 
@@ -3179,15 +3179,19 @@ menus:
       - label: Continuous fan de-icing
         range: off/on
         point_id: null
+        note: 'Every tenth defrosting is then a fan de-icing. This can increase annual energy consumption (S2125 installer manual).'
       - label: Deactivate fan de-icing
         range: off/on
         point_id: null
+        note: 'Disables the fan de-icing function from the indoor unit (S2125 firmware 3.1.19 and later, per the firmware changelog).'
       - label: Operate fan during defrosting
         range: off/on
         point_id: null
+        note: 'The fan then never stops during the defrosting process: for S2125-8 and -12 when the ambient temperature is above -10°C, for S2125-16 and -20 above -25°C. This can increase annual energy consumption (S2125 installer manual).'
       - label: Silent mode defrosting
         range: off/on
         point_id: null
+        note: 'S2125-12 only: a choice between high and low power defrost, high power being the default (S2125 firmware 3.2.3 and later, per the firmware changelog).'
     - id: 4.11.4
       title: Home screen
       description: 'Configures which function cards are shown on the controller''s home screen. Each toggle enables or disables
