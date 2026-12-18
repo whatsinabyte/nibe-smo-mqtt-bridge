@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Menus mode: a controller that reports no product name keeps its
+  air/water menus.** The Model then reads "Nibe S-series", and the bridge
+  treated that as a ground-source unit, which hid menus such as 4.11.3 Fan
+  de-icing on an SMO S40. A model that is not recognised, or is empty, is
+  no longer filtered by family, so both families' menus show; the
+  ground-source models (S1155, S1156, S1157, S1255, S1256, S1257, S735) and
+  the air/water ones (SMO S40, VVM S310/S320/S325/S330/S500, SVM S332) are
+  recognised as before.
+
 ---
 
 ## [1.6.1] — 2026-12-18

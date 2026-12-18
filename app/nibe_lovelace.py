@@ -1242,7 +1242,18 @@ _AIR_WATER_MODEL_PREFIXES = (
 )
 
 
-def _detect_controller_family(model_name: str | None) -> str:
+_WATER_WATER_MODEL_PREFIXES = (
+    "S1155",
+    "S1156",
+    "S1157",
+    "S1255",
+    "S1256",
+    "S1257",
+    "S735",
+)
+
+
+def _detect_controller_family(model_name: str | None) -> str | None:
     """Classify the connected controller as "air_water" or "water_water"
     (ground-source, brine-circuit models with a built-in controller), from
     the product model name the REST API reports (device_info["model"], set
@@ -1258,17 +1269,26 @@ def _detect_controller_family(model_name: str | None) -> str:
     manuals, not a guess: VVM S320 and VVM S330's own menu 4.11 overviews
     both list "Fan de-icing" (menu 4.11.3), matching SMO S40 exactly,
     which single-model matching used to hide from them incorrectly.
-    Everything else — ground-source models (S1155/S1156/S1255/S1256/
-    S1157/S1257), S735/S735C, and any unrecognised or empty name —
-    defaults to "water_water". This still fails in the safer direction
-    for names outside this list: an unrecognised model just picks up a
-    handful of harmless extra tabs, rather than a real ground-source
-    installation silently losing GP1/brine controls because its exact
-    model string wasn't recognised.
+    The recognised water/water prefixes are the ground-source models
+    (S1155/S1156/S1157/S1255/S1256/S1257) and S735/S735C, which has its
+    own GP1 pump.
+
+    Any other name returns None, which means "do not filter": the
+    dashboard shows both families' menus. That includes an empty name and
+    the bridge's own fallback "Nibe S-series", which is what the model
+    reads when the controller reports no product name — an SMO S40 does
+    this, and classing it as water/water hid its fan de-icing menu. Extra
+    tabs for the other family are the smaller loss than dropping menus
+    that apply.
     """
-    if model_name and model_name.upper().startswith(_AIR_WATER_MODEL_PREFIXES):
+    if not model_name:
+        return None
+    name = model_name.upper()
+    if name.startswith(_AIR_WATER_MODEL_PREFIXES):
         return "air_water"
-    return "water_water"
+    if name.startswith(_WATER_WATER_MODEL_PREFIXES):
+        return "water_water"
+    return None
 
 
 def _filter_menu_structure_by_family(menus: list, controller_family: str) -> list:
