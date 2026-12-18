@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.6.2] — 2026-12-18
+
+The Menus dashboard now works out which kind of system is connected from the
+controller's own type codes. An SMO S40 that reports no product name no
+longer loses its air/water menus, such as 4.11.3 Fan de-icing. A new
+"Detected System" sensor on the Management device shows what was recognised,
+and a notification tells you when a code is not in the bridge's table yet.
+
 ### Added
 
 - **A "Detected System" sensor on the Management device.** It names the
