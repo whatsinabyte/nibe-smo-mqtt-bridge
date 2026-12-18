@@ -1469,8 +1469,8 @@ menus:
       - label: Blocked compressors
         range: Status
         point_id: 2688
-        note: Number of compressors currently blocked from starting. A non-zero value means the firmware is preventing one
-          or more compressors from running due to an alarm condition or blocking input.
+        note: A status code, not a count. It reads 10 on an SMO S40 with an S2125-12 (one compressor) and 2 on an S1155;
+          NIBE does not document what the values mean.
       - label: Block new compressor
         range: off/on
         point_id: 55749
@@ -1704,10 +1704,11 @@ menus:
         range: A
         point_id: 3252
         note: Live compressor current draw.
-      - label: Fan rpm, requested (EB101-EP14, read-only)
-        range: rpm
+      - label: Fan speed (EB101-EP14, read-only)
+        range: Read-only
         point_id: 3354
-        note: Requested fan speed for this compressor module, as distinct from the live actual fan speed reported above.
+        note: The controller reports this value without a unit. It is a separate point from "Fan speed (EB101)" above, which
+          is in rpm.
       - label: Generated power heating (EB101, read-only)
         range: kW
         point_id: 839

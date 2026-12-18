@@ -28,6 +28,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Menus mode, menu 3.1.8: two notes no longer claim more than is known.**
+  "Blocked compressors" (2688) is a status code, not a count of blocked
+  compressors: it reads 10 on an SMO S40 with one compressor. "Fan speed
+  (EB101-EP14)" (3354) is shown without the unit rpm and without
+  "requested": the controller reports no unit for it, and it is a different
+  point from the fan speed in rpm.
+
 - **The Menus dashboard picks its family menus from the heat pump's type
   code**, then the model name. An S2125 (code 17) behind an SMO S40 that
   reports no product name keeps its air/water menus (4.11.3 Fan de-icing).
