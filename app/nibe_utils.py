@@ -55,7 +55,9 @@ def device_cert_name(ca_cert_path: str) -> str | None:
         # in every CPython 3 release and used by its own test suite); avoids a
         # dependency on the cryptography package for one field.
         info = ssl._ssl._test_decode_cert(ca_cert_path)  # type: ignore[attr-defined]
-    except (OSError, ssl.SSLError, ValueError):
+    except (OSError, ssl.SSLError, ValueError, AttributeError):
+        # AttributeError: the private decoder is gone in a future Python; fall
+        # back to the normal hostname check instead of failing startup.
         return None
     if info.get("subjectAltName"):
         return None

@@ -316,3 +316,16 @@ class TestDeviceCertName(unittest.TestCase):
             out.write("not a certificate")
         self.assertIsNone(device_cert_name(os.path.join(self._dir, "missing.pem")))
         self.assertIsNone(device_cert_name(garbage))
+
+    def test_decoder_missing_in_this_python_returns_none(self):
+        """The stdlib decoder is private: if a future Python drops it, fall
+        back to the normal host name check instead of crashing startup."""
+        import ssl
+        from unittest.mock import patch
+
+        from conftest import make_test_cert
+        from nibe_utils import device_cert_name
+
+        cert, _ = make_test_cert(self._dir, "dev", "06500000000003")
+        with patch.object(ssl, "_ssl", object()):
+            self.assertIsNone(device_cert_name(cert))
