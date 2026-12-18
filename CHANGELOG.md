@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Menus mode: menu 5.2.3 "Network usage"** is listed under 5.2 Network
+  settings, as an SMO S40 on 4.15 shows it: "Primary internet access" and
+  "Local control network", each Wi-Fi or Ethernet (reported by a user).
+  The menu has no points in the REST API.
+
 ---
 
 ## [1.6.1] — 2026-12-18

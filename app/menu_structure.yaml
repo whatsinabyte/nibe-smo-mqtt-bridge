@@ -3252,7 +3252,8 @@ menus:
     local_api: false
   - id: '5.2'
     title: Network settings
-    description: 'Choose whether the system connects via Wi-Fi (menu 5.2.1) or Ethernet network cable (menu 5.2.2). Set TCP/IP
+    description: 'Choose whether the system connects via Wi-Fi (menu 5.2.1) or Ethernet network cable (menu 5.2.2); menu 5.2.3
+      chooses which of the two is used for internet access and for local control. Set TCP/IP
       settings here. Activate "Automatic" to use DHCP, or configure IP address, network mask, gateway, and DNS manually.
 
       '
@@ -3275,6 +3276,19 @@ menus:
       title: Ethernet
       description: 'Configure Ethernet (network cable) TCP/IP settings. Activate "Automatic" to use DHCP, or configure IP
         address, network mask, gateway, and DNS manually.
+
+        '
+      settings: []
+      local_api: false
+    - id: 5.2.3
+      title: Network usage
+      description: 'Choose which connection is used for each of two purposes: "Primary internet access" and "Local control
+        network". Each is set to Wi-Fi or Ethernet.
+
+        '
+      note: 'Added in firmware 4.14.6, whose changelog gives it as the menu "to support multiple simultaneous IP networks".
+        The installer manuals for earlier editions do not list it. Wording and options as shown on an SMO S40 running 4.15
+        (reported by a user).
 
         '
       settings: []
