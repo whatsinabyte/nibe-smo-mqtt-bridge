@@ -42,13 +42,19 @@ import urllib.error
 import urllib.request
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
-from urllib.parse import urlparse
+from urllib.parse import quote, urlparse
 
 from nibe_connectivity_check import run_connectivity_check
 from nibe_mqtt_publisher import (
     BrowserTopic,
     MgmtTopic,
     MqttDiscoveryPublisher,
+)
+from nibe_system_detection import (
+    CONTROLLER_TYPE_POINT,
+    SystemDetection,
+    current_system_detection,
+    describe,
 )
 from nibe_test_runner import run_test_suite
 from nibe_utils import as_object
@@ -1642,11 +1648,103 @@ def update_alarm_state(
         entity_manager._alarm_notified_ids = None
 
 
+_NEW_ISSUE_URL = "https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/issues/new"
+_SYSTEM_NOTICE_ID = "nibe_unrecognised_system"
+
+
+def update_system_detection(
+    entity_manager: "EntityManager", publisher: MqttDiscoveryPublisher
+) -> SystemDetection:
+    """Publish which system the type codes name, and tell the user when a
+    code is not in the bridge's table (menus then show unfiltered)."""
+    detection = current_system_detection(
+        entity_manager.device_info.get("model"), entity_manager.bulk_data
+    )
+    label = describe(detection) if detection.codes_read else None
+    if label != publisher.detected_system and entity_manager._mgmt_discovery_args is not None:
+        publisher.detected_system = label
+        # The Management device's Model follows it, so its configs go out again.
+        publisher.publish_management_discovery(*entity_manager._mgmt_discovery_args)
+    publisher.detected_system = label
+    publisher.publish_detected_system(
+        describe(detection),
+        {
+            "controller_type_code": detection.controller_code,
+            "heat_pump_type_code": detection.heat_pump_code,
+            "menu_family": detection.family or "not filtered",
+            "recognised": detection.recognised,
+        },
+    )
+    _update_system_notice(entity_manager, detection)
+    _regenerate_menus_if_family_changed(entity_manager, detection)
+    return detection
+
+
+def _regenerate_menus_if_family_changed(
+    entity_manager: "EntityManager", detection: SystemDetection
+) -> None:
+    """Regenerate the Menus dashboard when the type codes name another
+    family than the one it was built for, as when the first build ran before
+    the codes were read."""
+    built = entity_manager.menu_dashboard_family
+    if not isinstance(built, tuple) or built == (detection.family,):
+        return
+    regenerate = entity_manager._on_enabled_state_change
+    if regenerate is None:  # not in menus mode
+        return
+    # Recorded first, so one change regenerates once; the build records it again.
+    entity_manager.menu_dashboard_family = (detection.family,)
+    log_startup.info(  # pragma: no mutate
+        "Menu family is now %s (dashboard was built for %s): regenerating",
+        detection.family or "not filtered",
+        built[0] or "not filtered",
+    )
+    regenerate()
+
+
+def _update_system_notice(entity_manager: "EntityManager", detection: SystemDetection) -> None:
+    """Send the "system not recognised" notification once per set of unknown
+    codes, and dismiss it when every code is recognised."""
+    if not detection.codes_read:
+        return
+    previous = entity_manager._system_notice_codes
+    if not isinstance(previous, tuple):
+        previous = None
+    unknown = detection.unknown_codes
+    if unknown == previous:
+        return
+    entity_manager._system_notice_codes = unknown
+    mqtt_client = entity_manager.mqtt
+    if not unknown:
+        # Also on the first read: a notice from before a restart is unknown to
+        # this process.
+        dismiss_ha(mqtt_client, _SYSTEM_NOTICE_ID)
+        return
+    codes = ", ".join(
+        f"{'controller' if pid == CONTROLLER_TYPE_POINT else 'heat pump'} type {code}"
+        for pid, code in unknown
+    )
+    title = f"System type not recognised ({codes})"
+    link = (
+        f"{_NEW_ISSUE_URL}?title={quote('System type codes: ' + codes)}"
+        f"&body={quote('Type codes read from the controller: ' + codes + '.')}"
+    )
+    message = (
+        f"The bridge does not know this system's type code(s): {codes}.\n\n"
+        "Until they are added, the Menus dashboard shows the menus of every system "
+        "type instead of only yours; nothing else is affected.\n\n"
+        f"To have the code added, [open an issue]({link}) with the numbers above "
+        "and, if you know it, the model of your system."
+    )
+    notify_ha(mqtt_client, title=title, message=message, notification_id=_SYSTEM_NOTICE_ID)
+
+
 def update_stats_and_health(
     entity_manager: "EntityManager", publisher: MqttDiscoveryPublisher
 ) -> None:
     """Publish all bridge health/stats sensors in one call."""
     _publish_stats(entity_manager, publisher)
+    update_system_detection(entity_manager, publisher)
     publisher.publish_bridge_started(
         entity_manager.bridge_start_time,
         entity_manager.api_consecutive_failures,

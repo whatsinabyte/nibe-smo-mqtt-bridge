@@ -337,6 +337,20 @@ The MQTT protocol between the bridge and the Entity Manager card is documented i
 
 ---
 
+### 4.3a `nibe_system_detection.py` — pure system detection
+
+Names the connected system from the controller's own type codes: point 2527 (the controller, "Heat pump type (EB100)") and point 2471 (the heat pump, "Heat pump type (EB101)"). Labels come from the `VALUE_MAPPINGS` tables in `nibe_entity_detection.py`; `HEAT_PUMP_TYPE_FAMILY` and `CONTROLLER_TYPE_FAMILY` say which family a code implies. An SMO S40 (40) is deliberately not in the second table: it can sit with air/water or ground-source units, so only the heat pump code (or a controller with the heat pump built in, such as the S1155) decides.
+
+`detect_system()` returns the labels, the family (heat pump code, then controller code, then the family of the model name, else `None`, meaning "do not filter menus") and any code that is present but has no label. `family_from_model_name()` is the model-name rule that `_detect_controller_family` used to be. `nibe_lovelace.py` uses the family when it builds the Menus dashboard, from the bulk data at that moment. `nibe_ha_integration.update_system_detection()` publishes the "Detected System" sensor each poll and sends one persistent notification per set of unknown codes (id `nibe_unrecognised_system`), dismissed once they are recognised.
+
+When the API sends no product name, the Management device's Model (`MqttDiscoveryPublisher._management_model`) is the detected system's text instead of "Nibe S-series", an unknown code shown as `unknown type N`; the management configs are republished when that text changes. The main device keeps the API's model, since republishing every entity's config for it is not worth it.
+
+The dashboard remembers which family it was built for (`EntityManager.menu_dashboard_family`). If a later poll's detection names another one, as when the first build ran before the codes were read, `update_system_detection()` regenerates the dashboard once through the same callback as the Regenerate Dashboard button. Nothing is held back: an unknown family builds the unfiltered dashboard, which is the safe superset.
+
+The startup point set `MODES['menus']` is still built from the model name alone, before any type code has been read. For a controller whose name is not recognised it is therefore the unfiltered set, a superset of what the dashboard shows; points that exist only on the other family's hardware are not on the controller, so no entities are created for them.
+
+---
+
 ### 4.4a `nibe_caching.py` — LRUCache
 
 Extracted from `nibe_entity_manager.py`. A small, generic cache class with no knowledge of Nibe/HA/MQTT concepts.

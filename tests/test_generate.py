@@ -6615,7 +6615,7 @@ class TestRunStartupSequence(unittest.TestCase):
         self.assertEqual(self.MockEM.call_args.kwargs["value_translations"], {"Off": "Uit"})
 
     def test_controller_family_comes_from_the_device_model(self):
-        from nibe_lovelace import _detect_controller_family
+        from nibe_system_detection import family_from_model_name as _detect_controller_family
 
         self._run(model="SMO S40")
         self.assertEqual(

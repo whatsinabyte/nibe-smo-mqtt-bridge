@@ -29,6 +29,7 @@ from typing import TYPE_CHECKING, Any
 
 import yaml
 from nibe_entity_detection import clean_string, clean_unit, get_value_mapping, is_writable_point
+from nibe_system_detection import current_system_detection
 
 if TYPE_CHECKING:
     from nibe_dynamic_map import DynamicPointMap
@@ -1152,7 +1153,7 @@ def _build_menu_dashboard_config(
     vertical-stack card with interleaved markdown and entities cards.
 
     controller_family : "air_water" or "water_water" (see
-                     _detect_controller_family), or None to skip filtering
+                     family_from_model_name), or None to skip filtering
                      entirely (shows every menu regardless of family — used
                      when the connected model couldn't be determined).
                      Menus/submenus tagged with a `family` key that doesn't
@@ -1229,66 +1230,6 @@ def _build_menu_dashboard_config(
             views.append(unplaced_view)
 
     return {"views": views}
-
-
-_AIR_WATER_MODEL_PREFIXES = (
-    "SMO S40",
-    "VVM S310",
-    "VVM S320",
-    "VVM S325",
-    "VVM S330",
-    "VVM S500",
-    "SVM S332",
-)
-
-
-_WATER_WATER_MODEL_PREFIXES = (
-    "S1155",
-    "S1156",
-    "S1157",
-    "S1255",
-    "S1256",
-    "S1257",
-    "S735",
-)
-
-
-def _detect_controller_family(model_name: str | None) -> str | None:
-    """Classify the connected controller as "air_water" or "water_water"
-    (ground-source, brine-circuit models with a built-in controller), from
-    the product model name the REST API reports (device_info["model"], set
-    from the API's own product.name field — see _build_device_info).
-
-    This is the signal _filter_menu_structure_by_family uses to drop
-    ground-source-only submenus (GP1 pump, brine circuit) from an
-    air/water installation's dashboard, and vice versa.
-
-    The recognised air/water prefixes are exactly DOCS.md's own "Indoor
-    units / controllers" group (SMO S40, VVM S310/320/325/330/500, SVM
-    S332) — confirmed directly against those models' own installer
-    manuals, not a guess: VVM S320 and VVM S330's own menu 4.11 overviews
-    both list "Fan de-icing" (menu 4.11.3), matching SMO S40 exactly,
-    which single-model matching used to hide from them incorrectly.
-    The recognised water/water prefixes are the ground-source models
-    (S1155/S1156/S1157/S1255/S1256/S1257) and S735/S735C, which has its
-    own GP1 pump.
-
-    Any other name returns None, which means "do not filter": the
-    dashboard shows both families' menus. That includes an empty name and
-    the bridge's own fallback "Nibe S-series", which is what the model
-    reads when the controller reports no product name — an SMO S40 does
-    this, and classing it as water/water hid its fan de-icing menu. Extra
-    tabs for the other family are the smaller loss than dropping menus
-    that apply.
-    """
-    if not model_name:
-        return None
-    name = model_name.upper()
-    if name.startswith(_AIR_WATER_MODEL_PREFIXES):
-        return "air_water"
-    if name.startswith(_WATER_WATER_MODEL_PREFIXES):
-        return "water_water"
-    return None
 
 
 def _filter_menu_structure_by_family(menus: list, controller_family: str) -> list:
@@ -1598,7 +1539,12 @@ def _setup_menu_dashboard_build(
         all_points_snapshot,
         point_defaults,
     )
-    controller_family = _detect_controller_family(entity_manager.device_info.get("model"))
+    # The type codes in the bulk data name the system, which settles the
+    # family when the API reported no model name (see nibe_system_detection).
+    controller_family = current_system_detection(
+        entity_manager.device_info.get("model"), bulk_data_snapshot
+    ).family
+    entity_manager.menu_dashboard_family = (controller_family,)
     dashboard_config = _build_menu_dashboard_config(
         menu_structure,
         registry_watcher,
@@ -2687,7 +2633,7 @@ def build_menu_points(yaml_path: str, controller_family: str | None = None) -> f
 
     controller_family : same meaning as in _build_menu_dashboard_config —
                      "air_water" or "water_water" (see
-                     _detect_controller_family), or None to skip filtering
+                     family_from_model_name), or None to skip filtering
                      entirely. Passing the detected family here is what
                      keeps "menus" mode from enabling ground-source-only
                      points (GP1, brine circuit) on an air/water

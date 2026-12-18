@@ -23,7 +23,7 @@ services:
       MOCK_NIBE_PORT: "8443"
       # Another model's dump and product name — e.g. the S1155 from GitHub
       # issue #82, on its own stack (stacks.sh up-one / ground-source-s1155).
-      MOCK_PRODUCT_NAME: ${MOCK_PRODUCT_NAME:-SMO S40}
+      MOCK_PRODUCT_NAME: ${MOCK_PRODUCT_NAME-SMO S40}
     volumes:
       - ${MOCK_DUMP:-../../reference-dumps/all_points_en.json}:/data/all_points_en.json:ro
     ports:

@@ -51,6 +51,7 @@ from nibe_entity_detection import (
     is_unitless_quantity,
     mapping_status,
 )
+from nibe_system_detection import FALLBACK_MODEL
 from nibe_utils import fmt_ts as _fmt_ts
 
 log_mqtt = logging.getLogger("nibe.mqtt")
@@ -128,6 +129,11 @@ class MgmtTopic(StrEnum):
     STARTED_CONFIG = f"{_HA_BASE}/sensor/nibe_bridge_started/config"
     STARTED_STATE = f"{_HA_BASE}/sensor/nibe_bridge_started/state"
     STARTED_ATTRS = f"{_HA_BASE}/sensor/nibe_bridge_started/attributes"
+
+    # ── Detected system sensor ────────────────────────────────────────────
+    SYSTEM_CONFIG = f"{_HA_BASE}/sensor/nibe_detected_system/config"
+    SYSTEM_STATE = f"{_HA_BASE}/sensor/nibe_detected_system/state"
+    SYSTEM_ATTRS = f"{_HA_BASE}/sensor/nibe_detected_system/attributes"
 
     # ── API last-fetch timestamp sensor ───────────────────────────────────
     LAST_FETCH_CONFIG = f"{_HA_BASE}/sensor/nibe_last_fetch_timestamp/config"
@@ -353,6 +359,9 @@ class MqttDiscoveryPublisher:
     ) -> None:
         self.mqtt = mqtt_client
         self.device_info = device_info
+        # What the type codes name, e.g. "SMO S40 · S2125-12"; shown as the
+        # Management device's Model while the API reports no product name.
+        self.detected_system: str | None = None
         self.device_id = device_id
         self.device_name = device_name
         # {english_label: translated_label} for select entities' options
@@ -1081,6 +1090,19 @@ class MqttDiscoveryPublisher:
             json.dumps({"consecutive_failures": api_consecutive_failures}),
         )
 
+    def _management_model(self) -> str:
+        """The API's product name; when it sent none, the system the type
+        codes name (or the raw code if it is not in the table)."""
+        model = str(self.device_info.get("model", FALLBACK_MODEL))
+        if model == FALLBACK_MODEL and self.detected_system:
+            return self.detected_system
+        return model
+
+    def publish_detected_system(self, state: str, attributes: dict) -> None:
+        """Publish which controller and heat pump the type codes name."""
+        self._pub_state(MgmtTopic.SYSTEM_STATE, state)
+        self._pub_state(MgmtTopic.SYSTEM_ATTRS, json.dumps(attributes))
+
     def publish_api_reachability(
         self,
         api_consecutive_failures: int,
@@ -1274,7 +1296,7 @@ class MqttDiscoveryPublisher:
             "identifiers": [f"{self.device_id}_management"],
             "name": f"{self.device_name} Management",
             "manufacturer": self.device_info.get("manufacturer", "NIBE"),
-            "model": self.device_info.get("model", "Nibe S-series"),
+            "model": self._management_model(),
             "serial_number": self.device_info.get("serial_number", ""),
         }
         mgmt_device = {k: v for k, v in mgmt_device.items() if v != ""}
@@ -1429,6 +1451,19 @@ class MqttDiscoveryPublisher:
                 "icon": "mdi:clock-outline",
                 "entity_category": "diagnostic",
                 "device_class": "timestamp",
+            },
+        )
+        _pub(
+            MgmtTopic.SYSTEM_CONFIG,
+            {
+                "name": f"{self.device_name} Detected System",
+                "unique_id": "nibe_detected_system",
+                "state_topic": MgmtTopic.SYSTEM_STATE,
+                "json_attributes_topic": MgmtTopic.SYSTEM_ATTRS,
+                "availability_topic": avail,
+                "device": mgmt_device,
+                "icon": "mdi:heat-pump-outline",
+                "entity_category": "diagnostic",
             },
         )
         _pub(

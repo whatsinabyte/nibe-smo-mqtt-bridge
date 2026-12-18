@@ -22,6 +22,7 @@ from conftest import (
 )
 from hypothesis import given
 from hypothesis import strategies as st
+from nibe_system_detection import family_from_model_name
 
 # menu_structure.yaml cache reset — see conftest.py's global autouse
 # _reset_menu_structure_cache fixture. It applies to every test file
@@ -1620,69 +1621,57 @@ class TestDetectControllerFamily(unittest.TestCase):
     losing GP1/brine controls."""
 
     def test_smo_s40_is_air_water(self):
-        import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family("SMO S40"), "air_water")
+        self.assertEqual(family_from_model_name("SMO S40"), "air_water")
 
     def test_smo_s40_case_insensitive(self):
-        import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family("smo s40"), "air_water")
+        self.assertEqual(family_from_model_name("smo s40"), "air_water")
 
     def test_smo_s40_with_suffix_still_matches_by_prefix(self):
-        import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family("SMO S40-12"), "air_water")
+        self.assertEqual(family_from_model_name("SMO S40-12"), "air_water")
 
     def test_vvm_s320_is_air_water(self):
-        import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family("VVM S320"), "air_water")
+        self.assertEqual(family_from_model_name("VVM S320"), "air_water")
 
     def test_vvm_s330_is_air_water(self):
-        import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family("VVM S330"), "air_water")
+        self.assertEqual(family_from_model_name("VVM S330"), "air_water")
 
     def test_svm_s332_is_air_water(self):
-        import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family("SVM S332"), "air_water")
+        self.assertEqual(family_from_model_name("SVM S332"), "air_water")
 
     def test_known_ground_source_model_is_water_water(self):
-        import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family("S1155-16"), "water_water")
+        self.assertEqual(family_from_model_name("S1155-16"), "water_water")
 
     def test_s735_is_water_water(self):
         """S735 has its own internal GP1 pump like the ground-source
         models, so water_water is still the functionally correct outcome
         even though S735 is technically air/water."""
-        import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family("S735"), "water_water")
+        self.assertEqual(family_from_model_name("S735"), "water_water")
 
     def test_unrecognised_model_is_not_filtered(self):
-        import nibe_lovelace as nl
 
-        self.assertIsNone(nl._detect_controller_family("Some Future Model"))
+        self.assertIsNone(family_from_model_name("Some Future Model"))
 
     def test_none_is_not_filtered(self):
-        import nibe_lovelace as nl
 
-        self.assertIsNone(nl._detect_controller_family(None))
+        self.assertIsNone(family_from_model_name(None))
 
     def test_empty_string_is_not_filtered(self):
-        import nibe_lovelace as nl
 
-        self.assertIsNone(nl._detect_controller_family(""))
+        self.assertIsNone(family_from_model_name(""))
 
     def test_bridge_fallback_model_is_not_filtered(self):
         """The model reads "Nibe S-series" when the controller reports no
         product name; an SMO S40 does, and must keep its air/water menus."""
-        import nibe_lovelace as nl
 
-        self.assertIsNone(nl._detect_controller_family("Nibe S-series"))
+        self.assertIsNone(family_from_model_name("Nibe S-series"))
 
 
 class TestFilterMenuStructureByFamily(unittest.TestCase):
@@ -11418,6 +11407,47 @@ class TestSetupMenuDashboardBuildInputs(unittest.TestCase):
             nl._setup_menu_dashboard_build(lambda: None, watcher, False)
         self.assertEqual(build.call_args.kwargs["controller_family"], "air_water")
         self.assertEqual(build.call_args.kwargs["point_steps"], {7: "0.5 °C"})
+
+    def test_type_codes_settle_the_family_when_the_api_names_no_model(self):
+        """An SMO S40 that reports no product name reads "Nibe S-series"; its
+        heat pump type code (point 2471 = 17, S2125-12) still gives the
+        family, so the dashboard keeps its air/water menus."""
+        import nibe_lovelace as nl
+
+        em = MagicMock()
+        em.device_info = {"model": "Nibe S-series"}
+        em.mqtt_enabled_points = set()
+        em.active_dynamic_points = set()
+        em.bulk_data = {2527: {"raw_value": 40}, 2471: {"raw_value": 17}}
+        em.all_points_by_id = {}
+        watcher = MagicMock()
+        watcher._em = em
+        with (
+            patch.object(nl, "_load_menu_structure_yaml", return_value=[{"id": "1", "title": "A"}]),
+            patch.object(nl, "_wait_for_registry_stable"),
+            patch.object(nl, "_build_menu_dashboard_config", return_value=None) as build,
+        ):
+            nl._setup_menu_dashboard_build(lambda: None, watcher, False)
+        self.assertEqual(build.call_args.kwargs["controller_family"], "air_water")
+
+    def test_unknown_model_and_no_codes_leave_the_menus_unfiltered(self):
+        import nibe_lovelace as nl
+
+        em = MagicMock()
+        em.device_info = {"model": "Nibe S-series"}
+        em.mqtt_enabled_points = set()
+        em.active_dynamic_points = set()
+        em.bulk_data = {}
+        em.all_points_by_id = {}
+        watcher = MagicMock()
+        watcher._em = em
+        with (
+            patch.object(nl, "_load_menu_structure_yaml", return_value=[{"id": "1", "title": "A"}]),
+            patch.object(nl, "_wait_for_registry_stable"),
+            patch.object(nl, "_build_menu_dashboard_config", return_value=None) as build,
+        ):
+            nl._setup_menu_dashboard_build(lambda: None, watcher, False)
+        self.assertIsNone(build.call_args.kwargs["controller_family"])
 
 
 class TestPointValueHelpersEdges(unittest.TestCase):

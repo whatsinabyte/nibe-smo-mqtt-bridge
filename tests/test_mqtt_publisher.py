@@ -5387,6 +5387,13 @@ class TestPublishManagementSensors(unittest.TestCase):
         attrs = self._payload_for(self.MgmtTopic.STATS_ATTRS)
         self.assertEqual(attrs["enabled_percentage"], 0)
 
+    # ── publish_detected_system ──────────────────────────────────────────
+
+    def test_publish_detected_system_publishes_state_and_attributes(self):
+        self.pub.publish_detected_system("SMO S40 · S2125-12", {"recognised": True})
+        self.assertEqual(self._payload_for(self.MgmtTopic.SYSTEM_STATE), "SMO S40 · S2125-12")
+        self.assertEqual(self._payload_for(self.MgmtTopic.SYSTEM_ATTRS), {"recognised": True})
+
     # ── publish_bridge_started ────────────────────────────────────────────────────────
 
     def test_publish_bridge_started_publishes_state_and_attrs(self):
@@ -6082,6 +6089,22 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
                 "icon": "mdi:clock-outline",
                 "entity_category": "diagnostic",
                 "device_class": "timestamp",
+            },
+        )
+
+    def test_detected_system_config_exact_payload(self):
+        self.pub.publish_management_discovery("essential")
+        self.assertEqual(
+            self._payload(self.M.SYSTEM_CONFIG),
+            {
+                "name": "Test Device Detected System",
+                "unique_id": "nibe_detected_system",
+                "state_topic": self.M.SYSTEM_STATE,
+                "json_attributes_topic": self.M.SYSTEM_ATTRS,
+                "availability_topic": self.avail,
+                "device": self.mgmt_device,
+                "icon": "mdi:heat-pump-outline",
+                "entity_category": "diagnostic",
             },
         )
 

@@ -97,7 +97,6 @@ from nibe_ha_integration import (
 )
 from nibe_lovelace import (
     _build_point_to_menu,
-    _detect_controller_family,
     _load_menu_structure_yaml,
     build_menu_points,
     copy_card_file,
@@ -113,6 +112,7 @@ from nibe_mqtt_publisher import (
     MgmtTopic,
     MqttDiscoveryPublisher,
 )
+from nibe_system_detection import family_from_model_name
 from nibe_test_runner import abort_test_suite
 from nibe_utils import TLS_COMPAT_CIPHERS, atomic_write_text, device_cert_name
 
@@ -1037,7 +1037,7 @@ def _load_menu_structure(
 
     controller_family: passed through to build_menu_points() so "menus"
     mode only enables points that apply to the connected hardware family
-    (see _detect_controller_family) — not passed to _build_point_to_menu,
+    (see family_from_model_name) — not passed to _build_point_to_menu,
     whose reverse point_id -> (menu_id, menu_title) lookup is used for
     dynamic-change notifications and should still recognise every point
     regardless of which family's menus the dashboard currently shows.
@@ -1391,7 +1391,7 @@ def _run_startup_sequence(
     # family-filtered menu set the dashboard itself will show — see
     # build_menu_points's own docstring for why this must not diverge.
     _app_dir = os.path.dirname(__file__)
-    _controller_family = _detect_controller_family(device_info.get("model"))
+    _controller_family = family_from_model_name(device_info.get("model"))
     # pragma: no mutate start
     log_startup.info(
         "Menu family for model %r: %s",

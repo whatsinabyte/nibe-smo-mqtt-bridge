@@ -9,6 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A "Detected System" sensor on the Management device.** It names the
+  controller and heat pump from the controller's own type codes (points
+  2527 and 2471), for example "SMO S40 · S2125-12".
+- **A notification when a system type code is not in the bridge's table.**
+  It names the codes and links to a prefilled GitHub issue, so the code can
+  be added. Until then the Menus dashboard shows every system type's menus.
+  It is dismissed once the codes are recognised.
+- **The Management device's Model shows the detected system** when the
+  controller reports no product name, instead of "Nibe S-series": the
+  translated names, or `unknown type N` for a code that is not in the table.
+
+### Changed
+
+- **The Menus dashboard picks its family menus from the heat pump's type
+  code**, then the model name. An S2125 (code 17) behind an SMO S40 that
+  reports no product name keeps its air/water menus (4.11.3 Fan de-icing).
+  A controller with the heat pump built in (S1155) is ground-source. An SMO
+  S40 alone is not decisive, since it can run either kind of unit. If the
+  dashboard was built before the codes were read, it is regenerated once
+  when a poll names another family.
+
 ### Fixed
 
 - **Menus mode: a controller that reports no product name keeps its

@@ -328,6 +328,7 @@ Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships 
 | Active Alarms | Sensor | Diagnostic | Number of active alarms; attributes contain full alarm detail |
 | API Reachable | Binary sensor | Diagnostic | ON when the last bulk fetch succeeded |
 | Bridge Started | Sensor | Diagnostic | When the bridge started |
+| Detected System | Sensor | Diagnostic | The controller and heat pump named by the controller's own type codes, for example `SMO S40 · S2125-12`; a code the bridge does not know shows as `unknown type 99` |
 | API Last Fetch | Sensor | Diagnostic | Timestamp of the last successful bulk data fetch |
 | API Fetch Duration | Sensor | Diagnostic | Duration of the last bulk fetch in seconds |
 
@@ -574,6 +575,8 @@ When `mode` is set to `menus`, the bridge creates a second dashboard — **Nibe 
 This makes `menus` mode the natural choice for users who already know the Nibe controller interface and want that same structure in HA — every setting is where you would expect it to be.
 
 A few of the largest menus (currently "Indoor climate," "My system," "Installer settings & accessories," and the "Operating info" submenu under "Info") are too large to read comfortably as one long tab, so they appear differently: opening one shows a short summary plus a list of links to its own sub-sections, each of which is its own separate view reached by tapping through — rather than one continuously scrolling page. These sub-section views don't clutter the dashboard's own tab bar; you navigate to them from the summary page and back again with your browser's own back button.
+
+A few menus apply to only one kind of system: the ground-source ones (GP1 pump, brine circuit, collector defrost) and 4.11.3 Fan de-icing. The bridge shows a tab only when it matches your system, which it works out from the heat pump's type code (and the model name the API reports). The **Detected System** sensor on the Management device shows what it found. When the controller reports no product name, the same text is the **Model** on the Management device's card, next to the serial number. If it reads `unknown type N`, the code is not in the bridge's table: open the issue the notification links to (or report the number on GitHub) and say which model your system is. If a type code is not in the bridge's table, every system type's menus are shown, and a notification gives the codes and a link to report them so they can be added. Nothing else is affected.
 
 A few things to know about the Nibe Menus dashboard:
 

@@ -97,6 +97,7 @@ from nibe_entity_detection import (
     reverse_divisor,
 )
 from nibe_mqtt_publisher import BrowserTopic, MqttDiscoveryPublisher, t_attributes, t_config
+from nibe_system_detection import FALLBACK_MODEL
 from nibe_utils import as_object, atomic_write_text
 from nibe_utils import fmt_ts as _fmt_ts
 
@@ -831,6 +832,14 @@ class EntityManager:
         # True until the first successful alarm poll: a notification left from
         # before a restart is unknown to this process and must still be cleared.
         self._alarm_first_poll_pending: bool = True
+        # Type codes (point id, code) the "system not recognised" notification
+        # was last sent for; None until the type codes have been read once.
+        self._system_notice_codes: tuple[tuple[int, int], ...] | None = None
+        # The menu family the Nibe Menus dashboard was last built for, as a
+        # one-item tuple so that "built for no family" (None) differs from
+        # "not built yet" (None here). A poll that reads another family
+        # regenerates the dashboard (update_system_detection).
+        self.menu_dashboard_family: tuple[str | None] | None = None
         self._last_alarm_count: int = -1  # -1 forces first log
         self._last_stats_key: tuple | None = None
         self._write_notification_active: bool = False
@@ -6474,7 +6483,7 @@ def _build_device_info(
     """
     product = api_response.get("product", {})
     api_name = (product.get("name") or "").strip()
-    model_name = api_name or "Nibe S-series"
+    model_name = api_name or FALLBACK_MODEL
 
     # Use the config device_name as-is — it is always the user's explicit
     # choice.  If the API provides a name and the config is still the
