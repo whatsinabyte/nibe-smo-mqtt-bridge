@@ -21,6 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **The Management device's Model shows the detected system** when the
   controller reports no product name, instead of "Nibe S-series": the
   translated names, or `unknown type N` for a code that is not in the table.
+- **Menus mode: menu 5.2.3 "Network usage"** is listed under 5.2 Network
+  settings, as an SMO S40 on 4.15 shows it: "Primary internet access" and
+  "Local control network", each Wi-Fi or Ethernet (reported by a user).
+  The menu has no points in the REST API.
 
 ### Changed
 
@@ -31,6 +35,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   S40 alone is not decisive, since it can run either kind of unit. If the
   dashboard was built before the codes were read, it is regenerated once
   when a poll names another family.
+
+- **Menus mode, menu 4.11.3 Fan de-icing: the four switches have notes.**
+  Continuous fan de-icing, Deactivate fan de-icing, Operate fan during
+  defrosting and Silent mode defrosting now say what they do, from the S2125
+  installer manual and the firmware changelog. The menu's note no longer
+  states that these settings are absent from the local API.
 
 ### Fixed
 
