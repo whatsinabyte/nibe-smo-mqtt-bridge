@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Menus mode: menu 5.2.3 "Network usage"** is listed under 5.2 Network
+  settings, as an SMO S40 on 4.15 shows it: "Primary internet access" and
+  "Local control network", each Wi-Fi or Ethernet (reported by a user).
+  The menu has no points in the REST API.
+
 ### Changed
 
 - **Menus mode, menu 4.11.3 Fan de-icing: the four switches have notes.**
@@ -16,6 +23,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   defrosting and Silent mode defrosting now say what they do, from the S2125
   installer manual and the firmware changelog. The menu's note no longer
   states that these settings are absent from the local API.
+
+### Fixed
+
+- **Menus mode: a controller that reports no product name keeps its
+  air/water menus.** The Model then reads "Nibe S-series", and the bridge
+  treated that as a ground-source unit, which hid menus such as 4.11.3 Fan
+  de-icing on an SMO S40. A model that is not recognised, or is empty, is
+  no longer filtered by family, so both families' menus show; the
+  ground-source models (S1155, S1156, S1157, S1255, S1256, S1257, S735) and
+  the air/water ones (SMO S40, VVM S310/S320/S325/S330/S500, SVM S332) are
+  recognised as before.
 
 ---
 

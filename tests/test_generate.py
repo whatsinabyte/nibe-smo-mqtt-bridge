@@ -7515,6 +7515,7 @@ class TestRunStartupSequenceFullWiringGaps(unittest.TestCase):
         response=None,
         discover_ok=True,
         mqtt_enabled_points=None,
+        model="S40",
     ):
         """Runs _run_startup_sequence with everything patched, but returns
         every mock so callers can inspect exact call arguments."""
@@ -7537,7 +7538,7 @@ class TestRunStartupSequenceFullWiringGaps(unittest.TestCase):
         with (
             patch.dict("generate_nibe_mqtt.MODES", {}, clear=False),
             patch(
-                "generate_nibe_mqtt._build_device_info", return_value={"model": "S40"}
+                "generate_nibe_mqtt._build_device_info", return_value={"model": model}
             ) as mocks_bdi,
             patch("generate_nibe_mqtt.MqttDiscoveryPublisher") as MockPub,
             patch("generate_nibe_mqtt.EntityManager") as MockEM,
@@ -7647,8 +7648,16 @@ class TestRunStartupSequenceFullWiringGaps(unittest.TestCase):
         """The family MODES['menus'] gets filtered by must come from the
         same device_info the dashboard uses — otherwise entity enablement
         and the dashboard can end up looking at two different families."""
-        m = self._run_full()
+        m = self._run_full(model="SMO S40")
+        self.assertEqual(m["mock_load"].call_args.kwargs.get("controller_family"), "air_water")
+        m = self._run_full(model="S1155-16")
         self.assertEqual(m["mock_load"].call_args.kwargs.get("controller_family"), "water_water")
+
+    def test_unnamed_controller_is_not_filtered_by_family(self):
+        """A controller that reports no product name reads "Nibe S-series";
+        it keeps both families' menus."""
+        m = self._run_full(model="Nibe S-series")
+        self.assertIsNone(m["mock_load"].call_args.kwargs.get("controller_family"))
 
     # -- device-info debug log -----------------------------------------------
 

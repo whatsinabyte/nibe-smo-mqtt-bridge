@@ -1392,6 +1392,13 @@ def _run_startup_sequence(
     # build_menu_points's own docstring for why this must not diverge.
     _app_dir = os.path.dirname(__file__)
     _controller_family = _detect_controller_family(device_info.get("model"))
+    # pragma: no mutate start
+    log_startup.info(
+        "Menu family for model %r: %s",
+        device_info.get("model"),
+        _controller_family or "not filtered",
+    )
+    # pragma: no mutate end
     entity_manager.point_to_menu_map, MODES["menus"] = _load_menu_structure(
         _app_dir, log_if_mode=(initial_mode == "menus"), controller_family=_controller_family
     )

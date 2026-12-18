@@ -1654,28 +1654,35 @@ class TestDetectControllerFamily(unittest.TestCase):
 
         self.assertEqual(nl._detect_controller_family("S1155-16"), "water_water")
 
-    def test_s735_defaults_to_water_water(self):
+    def test_s735_is_water_water(self):
         """S735 has its own internal GP1 pump like the ground-source
-        models, so defaulting it to water_water is still the functionally
-        correct outcome even though S735 is technically air/water."""
+        models, so water_water is still the functionally correct outcome
+        even though S735 is technically air/water."""
         import nibe_lovelace as nl
 
         self.assertEqual(nl._detect_controller_family("S735"), "water_water")
 
-    def test_unrecognised_model_defaults_to_water_water(self):
+    def test_unrecognised_model_is_not_filtered(self):
         import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family("Some Future Model"), "water_water")
+        self.assertIsNone(nl._detect_controller_family("Some Future Model"))
 
-    def test_none_defaults_to_water_water(self):
+    def test_none_is_not_filtered(self):
         import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family(None), "water_water")
+        self.assertIsNone(nl._detect_controller_family(None))
 
-    def test_empty_string_defaults_to_water_water(self):
+    def test_empty_string_is_not_filtered(self):
         import nibe_lovelace as nl
 
-        self.assertEqual(nl._detect_controller_family(""), "water_water")
+        self.assertIsNone(nl._detect_controller_family(""))
+
+    def test_bridge_fallback_model_is_not_filtered(self):
+        """The model reads "Nibe S-series" when the controller reports no
+        product name; an SMO S40 does, and must keep its air/water menus."""
+        import nibe_lovelace as nl
+
+        self.assertIsNone(nl._detect_controller_family("Nibe S-series"))
 
 
 class TestFilterMenuStructureByFamily(unittest.TestCase):
