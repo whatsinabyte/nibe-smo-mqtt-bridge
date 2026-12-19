@@ -165,8 +165,9 @@ configuration:
       pravilno za posrednike s potrdilom, ki ga je podpisal javni overitelj.
       Nastavite jo, če posrednik uporablja samopodpisano ali zasebno podpisano
       potrdilo. Primer: /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Slovenian installer manual (SMO S40 IHB SL 2515-3)
-# names; any other label stays English.
+# Labels that NIBE's Slovenian installer manual (SMO S40 IHB SL 2515-3)
+# names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
   Activates: Aktivira
   Active: Aktivno
@@ -175,10 +176,14 @@ value_mappings:
   Auto: Samod.
   Blocked: Blokirano
   Blocking: Blokada
+  Calibration: Umerjanje
   Cancelling: Preklic v teku
   Charging: Polnjenje
+  Closed: Zapre
+  CO2: CO2
   Compressor alarm: Alarm kompresorja
   Connected: Priključen
+  Continuous: Neprekinjeno
   Cooling: Hlajenje
   Deactivates: Deaktivira
   Defrost: Odmrzovanje
@@ -186,6 +191,7 @@ value_mappings:
   Energy storage: Shranjevanje energije
   External power limiting: Zunanja omejitev moči
   Filter replacement: Zamenjava filtra
+  Fixed delta: Fiksna razlika
   Forced control: Prisiljeno krmiljenje
   Heating: Ogrevanje
   High outdoor temperature: Visoka zunanja temperatura
@@ -200,6 +206,7 @@ value_mappings:
   Manual: Ročno
   Medium: Srednja
   'No': Ne
+  No alarm: Ni alarma
   No data: Ni podatka
   None: Brez
   Normal: Normalni
@@ -211,6 +218,7 @@ value_mappings:
   Operating mode: Način delovanja
   Other: Drugo
   Overcapacity: Presežna zmogljivost
+  Passive: Pasivno
   Pool: Bazen
   Pool 2: Bazen 2
   Preheating: Predgretje
@@ -234,6 +242,7 @@ value_mappings:
   Stopping: Ustavljanje
   Successful: Uspešno
   Tariff: Tarifa
+  Transfer: Prenos
   Undefined: Nedoločeno
   Underfloor heating: Talno ogrevanje
   Radiator & Underfloor heating: Rad. in talno ogr.

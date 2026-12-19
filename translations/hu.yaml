@@ -175,8 +175,9 @@ configuration:
       tanúsítvánnyal rendelkező brókerekhez megfelelő. Adja meg, ha a bróker
       önaláírt vagy privát módon aláírt tanúsítványt használ. Példa:
       /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Hungarian installer manual (VVM S320 IHB HU 2327-1)
-# names; any other label stays English.
+# Labels that NIBE's Hungarian installer manual (VVM S320 IHB HU 2327-1)
+# names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
   Activates: Bekapcsol
   Active: Aktív
@@ -186,22 +187,30 @@ value_mappings:
   Auto: Auto
   Blocked: Tiltva
   Blocking: Letiltás
+  Calibration: Kalibráció
   Cancelling: Érvénytelenítés
   Charging: Töltés
   Closed: Zárt
+  CO2: CO2
+  Comfort: Komfort
   Compressor alarm: Kompresszorriasztás
   Connected: Kapcsolódva
+  Continuous: Folyamatos
   Cooling: Hűtés
   Deactivates: Kikapcsol
   Defrost: Leolvasztás
   Discharging: Folyadékág
   Energy storage: Energiatároló
+  Ext. HM pump: Külső szivattyú
+  Ext. hot water: Külső melegvíz
   External power limiting: Külső teljesítménykorlátozás
   Filter replacement: Szűrőcsere
+  Fixed delta: Fix delta
   Forced control: Tesztüzemmód
   Heating: Fűtés
   High outdoor temperature: Magas kültéri hőmérséklet
   Hot water: Melegvíz
+  HW circulation: HMV cirkuláció
   Inactive: Inaktív
   Intermittent: Szakaszos
   Large: Magas
@@ -212,6 +221,7 @@ value_mappings:
   Manual: Manuális
   Medium: Közepes
   'No': Nem
+  No alarm: Nincs riasztás
   No data: Nincs adat
   None: Nincs
   Normal: Normál
@@ -225,6 +235,7 @@ value_mappings:
   Other: Egyéb
   Overcapacity: Többletkapacitás
   Own setting: Saját beállítás
+  Passive: Passzív
   Pool: Medence
   Pool 2: Medence 2
   Preheating: Karterfűtés
@@ -232,13 +243,16 @@ value_mappings:
   Radiator: Radiátor
   Radiator & Underfloor heating: Rad + padlóf.
   Running: Üzemel
+  Saving: Megtakarítás
   Schedule / holiday: Ütemezés / szabadság
   Scheduling: Ütemezés
   Small: Alacsony
+  Smart control: Okos vezérlés
   Standby: Készenlét
   Stopping: Leállítás
   Successful: Sikeres
   Tariff: Tarifa
+  Transfer: Transzfer
   Undefined: Nem meghatározott
   Underfloor heating: Padlóf.
   Holiday: Vakáció

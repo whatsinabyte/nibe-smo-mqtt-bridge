@@ -176,8 +176,9 @@ configuration:
       semnat de o autoritate publică. Setați-l dacă brokerul folosește un
       certificat autosemnat sau semnat privat. Exemplu:
       /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Romanian installer manuals (SMO S40 IHB RO 2016-1,
-# VVM S320 IHB RO 2327-1) name; any other label stays English.
+# Labels that NIBE's Romanian installer manuals (SMO S40 IHB RO 2016-1,
+# VVM S320 IHB RO 2327-1) name, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
   Activates: Activare
   Active: Activ
@@ -187,9 +188,11 @@ value_mappings:
   Auto: Automat
   Blocked: Blocat
   Blocking: Blocare
+  Calibration: Calibrare
   Cancelling: Anulare
   Charging: Se încarcă
   Closed: Închis
+  CO2: CO2
   Compressor alarm: Alarmă compresor
   Connected: Conectat
   Cooling: Răcire
@@ -214,6 +217,7 @@ value_mappings:
   Manual: Manual
   Medium: Mediu
   'No': Nu
+  No alarm: Nicio alarmă
   No data: Nu există date
   None: Niciunul
   Normal: Normal
@@ -241,6 +245,7 @@ value_mappings:
   Successful: Reușit
   Target temp: Temp. dorită
   Tariff: Tarif
+  Transfer: Transfer
   Undefined: Nedefinit
   Underfloor heating: Încălz. pardos.
   Price per kWh: Preț pe kWh

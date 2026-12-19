@@ -167,8 +167,8 @@ configuration:
       krātuvi, kas der brokeriem ar publiskas sertifikācijas iestādes
       parakstītu sertifikātu. Iestatiet to, ja brokeris izmanto pašparakstītu
       vai privāti parakstītu sertifikātu. Piemērs: /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Latvian installer manual (SMO S40 IHB LV 2515-3) names;
-# any other label stays English.
+# Labels that NIBE's Latvian installer manual (SMO S40 IHB LV 2515-3) names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
   Activates: Aktivizē
   Active: Aktīvs
@@ -176,12 +176,15 @@ value_mappings:
   Alarms: Trauksmes
   Blocked: Bloķēts
   Blocking: Bloķēšana
+  Calibration: Kalibrēšana
   Cancelling: Atcelšana
   Charging: Uzpilda
   Closed: Aizvērts
+  CO2: CO2
   Comfort: Komforts
   Compressor alarm: Kompresora trauksme
   Connected: Savienots
+  Continuous: Nepārtraukts
   Cooling: Dzesēšana
   Deactivates: Deaktivizē
   Defrost: Atkausēt
@@ -194,6 +197,7 @@ value_mappings:
   High outdoor temperature: Augsta āra temperatūra
   Hot water: Karstais ūdens
   Inactive: Neaktīvs
+  Intermittent: Neregulārs
   Large: Liels
   Limited connection: Ierobežots savienojums
   Low flow: Vāja plūsma
@@ -202,6 +206,7 @@ value_mappings:
   Manual: Manuāls
   Medium: Vidējs
   'No': Nē
+  No alarm: Trauksmju nav
   No data: Nav datu
   None: Nav
   Normal: Standarta režīms
@@ -239,6 +244,7 @@ value_mappings:
   Delta temp: Delta temp.
   Radiator: Radiators
   Tariff: Tarifs
+  Transfer: Pārsūtīšana
   Undefined: Nav definēts
   Underfloor heating: Siltās grīdas
   Radiator & Underfloor heating: Rad+s.gr.

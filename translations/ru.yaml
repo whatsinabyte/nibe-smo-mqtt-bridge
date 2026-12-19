@@ -169,8 +169,9 @@ configuration:
       это подходит для брокеров с сертификатом, подписанным публичным центром
       сертификации. Укажите его, если брокер использует самоподписанный или
       частно подписанный сертификат. Пример: /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Russian installer manuals (VVM S320 IHB RU 2327-1,
-# SMO S40 IHB RU 2515-3) name; any other label stays English.
+# Labels that NIBE's Russian installer manuals (VVM S320 IHB RU 2327-1,
+# SMO S40 IHB RU 2515-3) name, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
   Activates: Активируется
   Active: Активно
@@ -180,9 +181,11 @@ value_mappings:
   Auto: Авто
   Blocked: Заблокировано
   Blocking: Блокировка
+  Calibration: Калибровка
   Cancelling: Отмена
   Charging: Зарядка
   Closed: Закрыт
+  CO2: CO2
   Compressor alarm: Авария компрессора
   Connected: Подключено
   Cooling: Охлаждение
@@ -231,6 +234,7 @@ value_mappings:
   Stopping: Остановка
   Successful: Успешно
   Tariff: Тариф
+  Transfer: Передача
   Undefined: Не определено
   Underfloor heating: Подогр. пола
   Holiday: Отпуск

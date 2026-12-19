@@ -166,8 +166,9 @@ configuration:
       verejnou certifikačnou autoritou. Nastavte, ak broker používa
       samopodpísaný alebo súkromne podpísaný certifikát. Príklad:
       /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Slovak installer manual (VVM S320 IHB SK 2327-1)
-# names; any other label stays English.
+# Labels that NIBE's Slovak installer manual (VVM S320 IHB SK 2327-1)
+# names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
   Activates: Aktivuje
   Active: Aktívne
@@ -177,8 +178,11 @@ value_mappings:
   Auto: Auto
   Blocked: Blokovaný
   Blocking: Blokovanie
+  Calibration: Kalibrácia
   Cancelling: Zrušenie
   Charging: Plnenie
+  Closed: Zatvorené
+  CO2: CO2
   Compressor alarm: Porucha kompresora
   Connected: Pripojené
   Cooling: Chladenie
@@ -202,6 +206,7 @@ value_mappings:
   Manual: Manuálne
   Medium: Stredná
   'No': Nie
+  No alarm: Žiadny alarm
   No data: Žiadne údaje
   None: Žiadny
   Normal: Normálny
@@ -210,6 +215,7 @@ value_mappings:
   Not active: Neaktívne
   Not carried out: Nevykonané
   Not connected: Nepripojené
+  Open: Otvoriť
   Operating mode: Prevádzkový režim
   Other: Iné
   Overcapacity: Nadbytočná kapacita
@@ -223,10 +229,12 @@ value_mappings:
   Schedule / holiday: Plán / dovolenka
   Scheduling: Plánovanie
   Small: Nízka
+  Smart control: Inteligentné ovládanie
   Standby: Standby
   Stopping: Zastavenie
   Successful: Úspešné
   Tariff: Tarif
+  Transfer: Prenos
   Undefined: Nedefinované
   Underfloor heating: Podlah. kúrenie
   Holiday: Dovolenka

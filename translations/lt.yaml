@@ -170,8 +170,9 @@ configuration:
       tai tinka tarpininkams su viešosios sertifikavimo įstaigos pasirašytu
       sertifikatu. Nustatykite, jei tarpininkas naudoja savarankiškai arba
       privačiai pasirašytą sertifikatą. Pavyzdys: /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Lithuanian installer manual (VVM S320 IHB LT 2327-1)
-# names; any other label stays English.
+# Labels that NIBE's Lithuanian installer manual (VVM S320 IHB LT 2327-1)
+# names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
   Activates: Aktyvinama
   Active: Aktyvinta
@@ -181,9 +182,11 @@ value_mappings:
   Auto: Automatinis
   Blocked: Blokuota
   Blocking: Blokavimas
+  Calibration: Kalibravimas
   Cancelling: Atšaukiama
   Charging: Įkrauna
   Closed: Uždaras
+  CO2: CO2
   Compressor alarm: Kompresoriaus aliarmas
   Connected: Sujungta
   Cooling: Vėsinimas
@@ -218,6 +221,7 @@ value_mappings:
   Operating mode: Darbo režimas
   Other: Kita
   Overcapacity: Pertekliniai pajėgumai
+  Passive: Pasyvusis
   Pool: Baseinas
   Pool 2: 2 baseinas
   Preheating: Pašildymas
@@ -225,9 +229,11 @@ value_mappings:
   Radiator: Radiatorius
   Radiator & Underfloor heating: Rad. + grind. šild.
   Running: Veikia
+  Saving: Sutaupyta
   Schedule / holiday: Tvarkaraštis / atostogos
   Scheduling: Planavimas
   Small: Mažas
+  Smart control: Išmanusis valdymas
   Standby: Budėjimo režimas
   Stopping: Stabdoma
   Successful: Pavyko

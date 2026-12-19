@@ -168,8 +168,9 @@ configuration:
       публічним центром сертифікації. Укажіть його, якщо брокер використовує
       самопідписаний або приватно підписаний сертифікат. Приклад:
       /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Ukrainian installer manual (SMO S40 IHB UK 2515-2)
-# names; any other label stays English.
+# Labels that NIBE's Ukrainian installer manual (SMO S40 IHB UK 2515-2)
+# names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
   Activates: Активує
   Active: Активний
@@ -179,11 +180,14 @@ value_mappings:
   Auto: Авто
   Blocked: Заблоковано
   Blocking: Блокування
+  Calibration: Калібрування
   Cancelling: Скасування
   Charging: Заряджання
   Closed: Закритий
+  CO2: CO2
   Compressor alarm: Аварія компресора
   Connected: Під'єднано
+  Continuous: Безперервний
   Cooling: Охолодження
   Deactivates: Деактивує
   Defrost: Розморожування
@@ -191,6 +195,7 @@ value_mappings:
   Energy storage: Накопичення енергії
   External power limiting: Зовнішнє обмеження потужності
   Filter replacement: Заміна фільтра
+  Fixed delta: Фіксована дельта
   Forced control: Примусове керування
   Heating: Опалення
   High outdoor temperature: Висока зовнішня температура
@@ -217,6 +222,7 @@ value_mappings:
   Operating mode: Режим роботи
   Other: Інше
   Overcapacity: Надлишкова потужність
+  Passive: Пасивний
   Pool: Басейн
   Pool 2: Басейн 2
   Preheating: Попередній нагрів
@@ -229,6 +235,7 @@ value_mappings:
   Stopping: Зупинення
   Successful: Успішний
   Tariff: Тариф
+  Transfer: Перехід
   Undefined: Невизначено
   Underfloor heating: Тепла підлога
   Holiday: Свято

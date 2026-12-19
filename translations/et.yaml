@@ -166,9 +166,11 @@ configuration:
       allkirjastatud sertifikaadiga maakleritele. Määrake see, kui maakler
       kasutab iseallkirjastatud või privaatselt allkirjastatud sertifikaati.
       Näide: /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Estonian installer manuals (VVM S320 IHB ET 2327-1,
-# SMO S40 IHB ET 2515-3) name; any other label stays English.
+# Labels that NIBE's Estonian installer manuals (VVM S320 IHB ET 2327-1,
+# SMO S40 IHB ET 2515-3) name, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
+  10 days cont.: Pidev 10 päeva
   Activates: Aktiveerub
   Active: Aktiivne
   Additional heat only: Ainult lisaküte
@@ -177,11 +179,14 @@ value_mappings:
   Auto: Automaatrežiim
   Blocked: Blokeeritud
   Blocking: Blokeerida
+  Calibration: Kalibreerimine
   Cancelling: Katkestamine
   Charging: Laadimine
   Closed: Suletud
+  CO2: CO2
   Compressor alarm: Kompressori alarm
   Connected: Ühendatud
+  Continuous: Pidev
   Cooling: Jahutus
   Deactivates: Deaktiveerub
   Defrost: Sulatus
@@ -203,6 +208,7 @@ value_mappings:
   Manual: Käsirežiim
   Medium: Keskmine
   'No': Ei
+  No alarm: Häireid pole
   No data: Andmed puudu
   None: Puudub
   Normal: Tavarežiim
@@ -215,19 +221,23 @@ value_mappings:
   Operating mode: Töörežiim
   Other: Muu
   Overcapacity: Liigse tootmisvõimsuse režiim
+  Passive: Passiivne
   Pool: Bassein
   Pool 2: Bassein 2
   Preheating: Eelsoojendus
   Price per kWh: Hind kWh kohta
   Radiator: Radiaator
   Running: Töötab
+  Saving PLUS: Säästmine PLUS
   Schedule / holiday: Ajakava / puhkus
   Scheduling: Ajastamine
   Small: Väike
+  Smart control: Nutikas reguleerimine
   Standby: Ooterežiim
   Stopping: Seiskub
   Successful: Edukas
   Tariff: Tariif
+  Transfer: Ülekanne
   Undefined: Määramata
   Underfloor heating: Põrandaküte
   Holiday: Puhkus

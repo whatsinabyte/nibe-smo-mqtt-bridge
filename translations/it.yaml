@@ -188,6 +188,8 @@ configuration:
 # nibe_entity_manager._load_value_mapping_translations. Bulk-generated,
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
+# Read-only status values added since 1.6.4 follow the controller's own
+# wording in this language where it is a full word.
 value_mappings:
   Activates: Attiva
   Active: Attivo
