@@ -1706,8 +1706,8 @@ menus:
       - label: Fan speed (EB101-EP14, read-only)
         range: Read-only
         point_id: 3354
-        note: A fan step, not a speed in rpm: 0 is off and higher numbers are higher steps (firmware 4.15). It is a separate
-          point from "Fan speed (EB101)" above, which is in rpm.
+        note: 'A fan step, not a speed in rpm: 0 is off and higher numbers are higher steps (firmware 4.15). It is a
+          separate point from "Fan speed (EB101)" above, which is in rpm.'
       - label: Generated power heating (EB101, read-only)
         range: kW
         point_id: 839
