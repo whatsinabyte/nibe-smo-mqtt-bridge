@@ -926,7 +926,6 @@ def mapping_status(point_id: int) -> str | None:
 ENTITY_TYPE_OVERRIDES: dict[int, str] = {
     # ── Holding register shape corrections ────────────────────────────────────
     # Auto-detect uses register type + shape heuristics and gets these wrong:
-    3478: "button",  # Reset alarm — trigger-only, not a number
     8052: "button",  # Start fan de-icing — trigger-only, not a number
     12392: "switch",  # Show outdoor temperature — 0/1 but auto-detects as number
     12393: "switch",  # Show indoor temperature — 0/1 but auto-detects as number
@@ -1645,6 +1644,11 @@ SAFETY_READ_ONLY_POINTS: frozenset[int] = frozenset(
         # More hot water, minutes remaining — the controller answers every
         # write with HTTP 400 (S1155, 28.11.2026); isWritable is false too.
         4030,
+        # Reset alarm — the controller answers a write of 1 with HTTP 400
+        # "Bad request" while an alarm is active (S1155, 18.12.2026);
+        # isWritable is false too. The Management "Reset Alarms" button (the
+        # controller's alarm service) clears alarms instead.
+        3478,
         # Inverter fault reset, Initiate inverter, Force initiated inverter —
         # trigger registers with no declared range (shown as -100..100
         # numbers). A deliberate safety choice, not a finding that they aren't
@@ -1686,9 +1690,10 @@ def is_writable_point(metadata: dict, point_id: int | None = None) -> bool:
 
     The firmware's own isWritable flag isn't relied on: it follows the
     register type everywhere except 17 holding registers flagged false —
-    among them 3478 "Reset alarm", a trigger-only register, and 4064
-    "Oper. mode", which has a value mapping — so a control the user could
-    see was refused by the bridge before the controller was even asked.
+    among them 4064 "Oper. mode", which has a value mapping — so a control
+    the user could see was refused by the bridge before the controller was
+    even asked. (3478 "Reset alarm" is flagged too, and the controller does
+    refuse it: it is in SAFETY_READ_ONLY_POINTS.)
     Input registers are read-only by definition; a holding register is
     writable, and the controller's own per-point write verdict ("modified"
     / "error: read only value", see write_point) has the final word. The

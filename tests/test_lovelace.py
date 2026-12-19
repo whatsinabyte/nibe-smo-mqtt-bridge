@@ -3930,7 +3930,7 @@ class TestBuildUnplacedView(unittest.TestCase):
 
     def test_holding_register_flagged_isWritable_false_is_writable(self):
         """Writability goes by register type (is_writable_point): a holding
-        register the firmware flags isWritable=False — 3478 "Reset alarm" is
+        register the firmware flags isWritable=False — 4064 "Oper. mode" is
         one — is listed with the writable settings."""
         import nibe_lovelace as nl
 

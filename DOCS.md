@@ -320,7 +320,7 @@ Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships 
 | Entity Mode | Sensor | Diagnostic | Currently applied entity mode — read-only |
 | Smart Mode | Select | Config | Switch between Normal and Away mode |
 | Aid Mode | Switch | Config | Auxiliary-heat-only mode — readable and writable |
-| Reset Alarms | Button | Config | Clear all active alarms on the controller |
+| Reset Alarms | Button | Config | Clear all active alarms on the controller (the controller's alarm service; the Reset alarm register 3478 refuses writes) |
 | Force Poll | Button | Config | Trigger an immediate data fetch |
 | Regenerate Dashboard | Button | Config | Rebuild the Nibe Menus dashboard (only in `menus` mode) |
 | Mark Changes Read | Button | Config | Reset the Entity Manager changelog unread badge |
@@ -708,7 +708,7 @@ Several registers that appear in the Nibe firmware are deliberately not exposed 
 
 ### The REST API / Modbus TCP split
 
-Nibe divides register access into two tiers. The local REST API (which this bridge uses) exposes settings safe for remote, asynchronous access. Modbus TCP gives direct register-level access with no safety envelope. The registers below are meant for that Modbus side, and the bridge never writes them: it shows each one as a read-only sensor, from an explicit list in the code. It doesn't go by the firmware's own `isWritable` flag, which is unreliable (it marks the alarm reset button read-only, for one) and which marks several of these registers writable anyway.
+Nibe divides register access into two tiers. The local REST API (which this bridge uses) exposes settings safe for remote, asynchronous access. Modbus TCP gives direct register-level access with no safety envelope. The registers below are meant for that Modbus side, and the bridge never writes them: it shows each one as a read-only sensor, from an explicit list in the code. It doesn't go by the firmware's own `isWritable` flag, which is unreliable (it marks the operating mode 4064 read-only, for one) and which marks several of these registers writable anyway.
 
 ### Register 55884 — Set point value power (Modbus 5997)
 
@@ -725,6 +725,10 @@ Appears in the firmware as a boolean holding register but is marked `isWritable:
 ### Register 4030 — More hot water, number of minutes
 
 Flagged `isWritable: false` by the firmware, and on an S1155 the controller answers every write with HTTP 400 "Bad request". It most likely counts down the minutes left of a running "More hot water" (menu 2.1), filled in by the controller itself, so it is shown as a read-only sensor.
+
+### Register 3478 — Reset alarm
+
+Flagged `isWritable: false` by the firmware, and on an S1155 the controller answers a write of 1 with HTTP 400 "Bad request", also while an alarm is active. Shown as a read-only sensor. To clear alarms, use the **Reset Alarms** button on the Management device: it uses the controller's alarm service (`DELETE /notifications`), and on an S1155 it cleared an active alarm within one poll.
 
 ### Registers 257, 4908, 4909 — Inverter fault reset, Initiate inverter, Force initiated inverter
 

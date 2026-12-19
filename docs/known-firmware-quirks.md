@@ -199,8 +199,10 @@ and 549 of the 566 `MODBUS_HOLDING_REGISTER` points are `isWritable: true`.
 The other 17 holding registers are flagged `false`, and they don't read as
 read-only values:
 
-- 3478 "Reset alarm": a trigger-only register, so a reset that can't be
-  written makes no sense.
+- 3478 "Reset alarm": a trigger-only register, and it does reject writes
+  (HTTP 400 on an S1155, also while an alarm is active). Alarms are cleared
+  with `DELETE /notifications` instead (the Management "Reset Alarms"
+  button).
 - 4064 "Oper. mode", with its own value mapping (Auto / Manual / Add. heat).
 - 4030 "More hot water (Number of minutes)" — this one does reject
   writes (HTTP 400 on an S1155).
@@ -221,8 +223,9 @@ or a REST-only point, is writable. An input register, or a point without
 a register type, is not. The exception is `SAFETY_READ_ONLY_POINTS`, the
 registers DOCS.md lists as intentionally unexposed. These are never written
 and are shown as read-only sensors, whatever their register type: 55749
-"Block new compressor", 55884 "Set point value power" and the 24 spot
-prices. The last two are flagged writable by the firmware all the same.
+"Block new compressor", 55884 "Set point value power", the 24 spot
+prices, and 4030 and 3478, which the controller refuses. 55884 and the
+spot prices are flagged writable by the firmware all the same.
 The external sensor readings among the 17 above are writable: writing
 them is a firmware feature (changelog 2.21.12, activated per sensor in
 menu 7.5.9.2). The controller's own per-point answer to a write
@@ -232,7 +235,8 @@ refuse is reported as rejected, not hidden.
 Before this, the bridge refused writes to the 17 flagged registers itself,
 without asking the controller. It showed 4064 as a select and 3478 as a
 button whose every use ended in "Write Failed", and the other 15 as
-read-only sensors.
+read-only sensors. Asking the controller fixed 4064; 3478 still failed,
+this time with the controller's HTTP 400, so it became a read-only sensor.
 
 Writability is judged per REST point, never per Modbus register number.
 Input and holding registers have separate Modbus address spaces, and many

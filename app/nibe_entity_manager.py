@@ -2512,7 +2512,12 @@ class EntityManager:
             or self.last_states.get(point_id) != state_value
         ):
             if not entity_info.get("state_topic"):
-                if point_id not in self._missing_state_topic_warned:
+                # A button has no state by design (its discovery config has
+                # no state_topic), so there's nothing missing to warn about.
+                if (
+                    entity_info.get("entity_type") != "button"
+                    and point_id not in self._missing_state_topic_warned
+                ):
                     # pragma: no mutate start
                     log_entities.warning(
                         "Point %d (%s): no state_topic — cannot publish state",

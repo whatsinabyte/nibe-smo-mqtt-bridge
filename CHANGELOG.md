@@ -18,6 +18,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.6.6] — 2026-12-19
+
+The Reset alarm register no longer shows a button that can't work.
+
+### Changed
+
+- **Reset alarm (3478) is a read-only sensor.** The controller answers a
+  write with HTTP 400 "Bad request", also while an alarm is active (S1155),
+  so the button failed on every press. Use the Management device's Reset
+  Alarms button: it uses the controller's alarm service and clears active
+  alarms.
+
+### Fixed
+
+- **No "no state_topic" warning for buttons.** A button has no state, so
+  the warning "Point N (button): no state_topic — cannot publish state"
+  after a press was noise.
+
+---
+
 ## [1.6.5] — 2026-12-19
 
 The add-on now speaks nine more languages, and a few more status labels are

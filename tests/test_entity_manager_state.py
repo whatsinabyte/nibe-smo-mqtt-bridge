@@ -1480,6 +1480,23 @@ class TestUpdateEntityStateMissingStateTopicWarningDedup(unittest.TestCase):
         with self.assertNoLogs("nibe.entities", level="WARNING"):
             em._update_entity_state(entity_info)  # second call: must not re-warn
 
+    def test_button_does_not_warn(self):
+        """A button has no state_topic by design (build_button_config), so
+        the warning was noise: "Point 3478 (button): no state_topic — cannot
+        publish state" after every press. Only its availability is
+        published, no state."""
+        em = _make_em()
+        point_id = 502
+        entity_info = {**self._entity_info(point_id), "entity_type": "button"}
+        em.bulk_data[point_id] = self._bulk(point_id)
+        em.active_entities_by_id[point_id] = entity_info
+        em.mqtt_enabled_points.add(point_id)
+        with self.assertNoLogs("nibe.entities", level="WARNING"):
+            em._update_entity_state(entity_info)
+        self.assertNotIn(point_id, em._missing_state_topic_warned)
+        topics = [c.args[0] for c in em.mqtt.publish.call_args_list]
+        self.assertEqual(topics, [f"nibe/avail/{point_id}"])
+
 
 class TestUpdateEntityStateAbsentNoPostWrite(unittest.TestCase):
     """When _post_write_active is False, a point missing from the bulk

@@ -4811,7 +4811,7 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
     def test_listed_points_are_read_only_sensors(self):
         from nibe_entity_detection import detect_entity_type, is_writable_point
 
-        for pid in (55749, 55884, 4030, 257, 4908, 4909, 3754, 22150, 1948, 26817, 26840):
+        for pid in (55749, 55884, 4030, 3478, 257, 4908, 4909, 3754, 22150, 1948, 26817, 26840):
             point = self._holding(pid)
             self.assertEqual(detect_entity_type(point), ("sensor", "diagnostic"), pid)
             self.assertFalse(is_writable_point(point["metadata"], pid), pid)
@@ -4819,7 +4819,7 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
     def test_the_list_is_exactly_the_documented_registers(self):
         from nibe_entity_detection import SAFETY_READ_ONLY_POINTS
 
-        expected = {55749, 55884, 4030, 257, 4908, 4909, 3754, 22150, 1948} | set(
+        expected = {55749, 55884, 4030, 3478, 257, 4908, 4909, 3754, 22150, 1948} | set(
             range(26817, 26841)
         )
         self.assertEqual(set(SAFETY_READ_ONLY_POINTS), expected)
@@ -4828,7 +4828,16 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
         from nibe_entity_detection import is_writable_point
 
         self.assertTrue(is_writable_point(self._holding(4970)["metadata"], 4970))
-        self.assertTrue(is_writable_point(self._holding(3478)["metadata"]))
+        self.assertTrue(is_writable_point(self._holding(4064)["metadata"], 4064))
+
+    def test_reset_alarm_is_not_a_button(self):
+        """3478 "Reset alarm": the controller answers a write with HTTP 400
+        (S1155, 18.12.2026), so it is a read-only sensor, not a button whose
+        every press fails. Alarms are reset through the Management button."""
+        from nibe_entity_detection import ENTITY_TYPE_OVERRIDES, detect_entity_type
+
+        self.assertNotIn(3478, ENTITY_TYPE_OVERRIDES)
+        self.assertEqual(detect_entity_type(self._holding(3478)), ("sensor", "diagnostic"))
 
     def test_external_sensor_readings_are_writable(self):
         """Writing temperature values for BT1/BT25/… is a firmware feature
