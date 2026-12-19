@@ -4248,7 +4248,8 @@ menus:
           range: Status
           point_id: 2703
           note: Status of the cooling dump shunt valve EQ1 position for cooling. Indicates whether the shunt is directing
-            flow toward the cooling circuit.
+            flow toward the cooling circuit. An S1155 without ACS or cooling reads 20 (Opening) here all the time; what
+            that value means on a system without them is not known.
         - label: Passive cooling pump GP13 (read-only)
           range: Status
           point_id: 3149

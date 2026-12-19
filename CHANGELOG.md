@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The menu note for "Cooling dump status" (2703) says what was seen on a
+  system without ACS or cooling:** the value 20 (Opening) all the time, with
+  its meaning there not known.
+
 ### Fixed
 
 - **Brine pump dT, current value (3294) and set point (3295) show °C.**
