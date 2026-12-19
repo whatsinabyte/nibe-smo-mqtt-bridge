@@ -319,8 +319,20 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # (the reference installation reads 0). There is no value 2: the
         # menu offers two states.
         3097: {0: "Off", 1: "Active"},
-        # ACS (Active Cooling System) — no firmware description
-        2701: {3: "Passive", 7: "Active"},
+        # ACS (Active Cooling System): 3 is Passive, 5 to 7 are Active and
+        # every other value up to 8 is Off (value list of firmware 4.15; an
+        # SMO S40 with ACS switched off reads 0).
+        2701: {
+            0: "Off",
+            1: "Off",
+            2: "Off",
+            3: "Passive",
+            4: "Off",
+            5: "Active",
+            6: "Active",
+            7: "Active",
+            8: "Off",
+        },
         2702: {10: "Off", 20: "Opening", 30: "Closing"},
         2703: {10: "Off", 20: "Opening", 30: "Closing"},
         # On/Off status — no firmware description
@@ -385,6 +397,7 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
             41: "Pool 2",
             50: "Transfer",
             60: "Cooling",
+            71: "Energy storage",  # firmware 4.15 value list
         },  # Priority
         10897: {-1: "Calibration", 0: "Off", 1: "On"},  # Charge pump (EB101-GP12)
         14952: {
@@ -630,7 +643,7 @@ MAPPING_STATUS: dict[int, str] = {
     244: "inferred",
     245: "inferred",
     1766: "inferred",
-    2701: "inferred",
+    2701: "confirmed",  # the firmware 4.15 value list covers 0 to 8
     2702: "inferred",
     2703: "inferred",
 }

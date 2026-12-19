@@ -4358,9 +4358,10 @@ class TestMutmutPhase2Survivors(unittest.TestCase):
         self.assertTrue(_is_auto_binary_sensor(point, metadata))
 
     def test_is_auto_binary_sensor_two_states_on_other_values_is_not_binary(self):
-        """2701 (ACS status) maps 3 = Passive / 7 = Active: two states, but
-        never 0/1. As a binary_sensor its first real value would only get it
-        reclassified to a sensor; it is a sensor from the start."""
+        """2701 (ACS status) is a multi-state status (Off, Passive 3, Active
+        5 to 7), never 0/1 alone. As a binary_sensor its first real value
+        would only get it reclassified to a sensor; it is a sensor from the
+        start."""
         from nibe_entity_detection import _is_auto_binary_sensor, detect_entity_type
 
         metadata = {
@@ -5057,6 +5058,18 @@ class TestGroundSourceS1155Points(unittest.TestCase):
         options = get_entity_options(2471, "")
         self.assertEqual(len(options), len(set(options)))
         self.assertIn("S2125-12", options)
+
+    def test_read_only_status_labels_from_the_firmware_value_list(self):
+        """2701 (ACS status) reads 0 with ACS switched off (SMO S40) and has
+        Off for 0/1/2/4/8, Passive for 3 and Active for 5 to 7; 55000
+        (Priority) also knows 71, Energy storage."""
+        from nibe_entity_detection import _lookup_manual_mapping
+
+        acs = _lookup_manual_mapping(2701)
+        self.assertEqual({v for v in acs if acs[v] == "Off"}, {0, 1, 2, 4, 8})
+        self.assertEqual(acs[3], "Passive")
+        self.assertEqual({v for v in acs if acs[v] == "Active"}, {5, 6, 7})
+        self.assertEqual(_lookup_manual_mapping(55000)[71], "Energy storage")
 
     def test_labels_the_controller_menu_confirmed(self):
         """Read on an SMO S40 on firmware 4.15: Slovene is 17 and Slovak 22 in

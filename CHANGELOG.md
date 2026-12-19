@@ -40,6 +40,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   10 reads "Inactive" and 30 "Active"; 20 is "No data", not yet observed.
   The three labels "Active", "Inactive" and "No data" are translated in the
   languages that lacked them ("No data" in all, the other two in ten).
+- **Status (ACS) (2701) shows Off, Passive or Active for every value**, so
+  a controller with ACS switched off reads "Off" and not a bare 0.
+  Priority (55000) shows 71 as "Energy storage". Both come from the
+  firmware's value list for these read-only points and are translated.
 
 ---
 
