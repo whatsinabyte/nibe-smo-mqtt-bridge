@@ -188,12 +188,12 @@ LANGUAGES: dict[int, str] = {
     14: "Russkiy",
     15: "Italiano",
     16: "Magyar",
-    17: "Slovenčina",
+    17: "Slovenščina",
     18: "Türkçe",
     19: "Hrvatski",
     20: "Română",
     21: "Íslenska",
-    22: "Slovenščina",
+    22: "Slovenčina",
     23: "Ukrayinska",
     24: "Bǔlgarski",
     25: "Srpski",
@@ -294,8 +294,10 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # GitHub issue #35 reported 10 with SPA confirmed off (point 4789 read
         # 0), and a separate installation with SPA confirmed active (point
         # 4789 read 1) observed 30. See GitHub issue #35 and #29 for the same
-        # multiple-of-ten encoding on a different register (1021/579).
-        3292: {10: "Off", 30: "On"},
+        # multiple-of-ten encoding on a different register (1021/579). The
+        # controller's menu 4.2.5 words them Inactive / Active; 20 reads
+        # "No data" there, not observed.
+        3292: {10: "Inactive", 20: "No data", 30: "Active"},
         # Frost protection heat exchanger, heat pumps 1-8 — no firmware
         # description. Mapping inferred by analogy with this same
         # manufacturer's outdoor-unit "Defrost" registers (e.g. modbus
@@ -412,7 +414,7 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         4651: {0: "Intermittent", 1: "Auto"},
         4821: {0: "Intermittent", 1: "Auto"},
         4729: {0: "Intermittent", 1: "Auto"},
-        4778: {0: "Intermittent", 1: "Auto"},
+        4778: {0: "Manual", 1: "Auto"},
         # No firmware description for these either: options as the
         # controller's own menu lists them (language English), in that order,
         # verified on a live controller. Without a mapping they showed as bare
@@ -523,8 +525,9 @@ MAPPING_STATUS: dict[int, str] = {
     23142: "confirmed",
     23143: "confirmed",
     23144: "confirmed",
-    # Both values observed on hardware: 3292 on two installations (issue #35).
-    3292: "confirmed",
+    # 10 and 30 observed on hardware: 3292 on two installations (issue #35);
+    # 20 (No data) is not observed.
+    3292: "partial",
     # SG Ready request: the 0-3 order tested on real hardware (issue #35).
     10614: "confirmed",
     # The firmware's own description gives the order (0 = price).
@@ -600,7 +603,8 @@ MAPPING_STATUS: dict[int, str] = {
     # Settings read on a live controller, HA and the controller's menu
     # agreeing. Two-option ones are confirmed by one value: 4651 = 1 = Auto
     # and 4821 = 0 = Intermittent, the same Intermittent/Auto mapping as
-    # 4729/4778. The manual lists "Auto, Intermittent",
+    # 4729 (4778 shows Manual / Auto in menu 7.1.2.3, checked on an SMO S40
+    # on firmware 4.15). The manual lists "Auto, Intermittent",
     # the reverse of the values — a manual's listing order is not the
     # value order.
     4651: "confirmed",
@@ -1440,7 +1444,9 @@ def get_entity_options(
     mapping = _lookup_manual_mapping(point_id)
 
     if mapping:
-        return [text for _, text in sorted(mapping.items())]
+        # A label may stand for several values (2471 shows the series for
+        # codes whose size is unconfirmed); an option list names each once.
+        return list(dict.fromkeys(text for _, text in sorted(mapping.items())))
 
     # Pairs separated by commas, each "value = label" or "value: label" (see
     # _split_mapping_part for why both); fewer than two is no option list.

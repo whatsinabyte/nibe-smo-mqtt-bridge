@@ -32,6 +32,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   size; the other codes show the series (S2125, F2040), since their sizes were
   never confirmed. The Menus dashboard's family is unchanged.
 
+- **Three labels follow what the controller shows (SMO S40, firmware 4.15).**
+  Language (3745): 17 is Slovene (Slovenščina) and 22 is Slovak (Slovenčina);
+  they were the other way round, and the `language` list in config.yaml has
+  the same order. Operating mode circulation pump GP10 cooling (4778): 0 is
+  "Manual", not "Intermittent". Operating mode Smart Price Adaption (3292):
+  10 reads "Inactive" and 30 "Active"; 20 is "No data", not yet observed.
+
 ---
 
 ## [1.6.3] — 2026-12-19

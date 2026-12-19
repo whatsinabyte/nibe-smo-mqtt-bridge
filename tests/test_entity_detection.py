@@ -5049,6 +5049,28 @@ class TestGroundSourceS1155Points(unittest.TestCase):
         self.assertIn(1959, UNITLESS_QUANTITY_POINTS)  # starts: no unit
         self.assertEqual(_lookup_manual_mapping(2527)[55], "S1155")
 
+    def test_heat_pump_type_options_name_each_label_once(self):
+        """2471 shows the series for several codes; an option list must not
+        repeat a label (a property test over all point ids caught this)."""
+        from nibe_entity_detection import get_entity_options
+
+        options = get_entity_options(2471, "")
+        self.assertEqual(len(options), len(set(options)))
+        self.assertIn("S2125-12", options)
+
+    def test_labels_the_controller_menu_confirmed(self):
+        """Read on an SMO S40 on firmware 4.15: Slovene is 17 and Slovak 22 in
+        menu 4.9, the GP10 cooling pump (4778) offers Manual / Auto in menu
+        7.1.2.3, and the SPA status (3292) reads Inactive / Active."""
+        from nibe_entity_detection import LANGUAGES, _lookup_manual_mapping
+
+        self.assertEqual(LANGUAGES[17], "Slovenščina")
+        self.assertEqual(LANGUAGES[22], "Slovenčina")
+        self.assertEqual(_lookup_manual_mapping(4778), {0: "Manual", 1: "Auto"})
+        self.assertEqual(
+            _lookup_manual_mapping(3292), {10: "Inactive", 20: "No data", 30: "Active"}
+        )
+
 
 class TestMeaningfulDefault(unittest.TestCase):
     def _meta(self, **kw):

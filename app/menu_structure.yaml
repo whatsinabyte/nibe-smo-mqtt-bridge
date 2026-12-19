@@ -2536,8 +2536,8 @@ menus:
       - label: Operating mode (SPA status, read-only)
         range: Read-only
         point_id: 3292
-        note: 'Read-only status showing what SPA is currently doing: Off, Comfort, Saving, or Saving PLUS. Changes automatically
-          based on hourly electricity prices received via myUplink.'
+        note: 'Read-only status of Smart Price Adaption: Inactive (10), Active (30) or No data (20, not observed). Changes
+          automatically based on hourly electricity prices received via myUplink.'
       submenus:
       - id: 4.2.5.2
         title: Transfer fee resolution
@@ -3576,7 +3576,7 @@ menus:
 
             '
         - label: Operating mode, circulation pump GP10 (cooling)
-          range: Intermittent (0) / Auto (1)
+          range: Manual (0) / Auto (1)
           point_id: 4778
           note: 'The GP10 external heating medium pump''s cooling-mode operating mode, distinct from the GP12 charge
             pump''s cooling mode above.'
