@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Holiday function status (1948) is a read-only sensor; -1 reads "No
+  active holiday".** It was a -100–100 number. An S1155 keeps it at -1 with
+  no holiday and with a future holiday entered and turned on, so it reports
+  a holiday active now; holidays themselves (mode, dates, name) are set in
+  menu 6.1 and aren't API points. Values during a holiday not yet seen.
+
+- **Activate forced control (3754) and Heat pump test silent mode (22150)
+  are read-only sensors.** Service functions from menu 7.5.1.1 Test mode
+  that run components regardless of demand; used wrongly they can damage the
+  heat pump. Both were switches; set them on the display.
+
+  **Check your automations:** the three entities keep their unique ids but
+  become sensors, so an automation or script that writes to them stops
+  working.
+
 ---
 
 ## [1.6.2] — 2026-12-18

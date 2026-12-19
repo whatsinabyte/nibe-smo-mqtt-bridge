@@ -730,6 +730,14 @@ Flagged `isWritable: false` by the firmware, and on an S1155 the controller answ
 
 Trigger registers for the compressor's inverter. The firmware declares no range for them (minimum equals maximum), so as numbers they would get the bridge's ±100 fallback slider, and what a written value starts is undocumented. Showing them as read-only sensors is a deliberate safety choice, not a finding that they aren't writable: they are holding registers, the firmware flags 257 as writable, and no write has been tried on a live unit. An inverter fault can be reset at the display.
 
+### Registers 3754, 22150 — Activate forced control, Heat pump test silent mode (EB101)
+
+Service functions from menu 7.5.1.1 Test mode: forced control runs components regardless of demand, and the test mode runs the heat pump outside its normal control. Used wrongly they can damage the heat pump, and they are only needed for troubleshooting at the unit. Shown as read-only sensors; set them on the display.
+
+### Register 1948 — Holiday function status
+
+A status, not a setting. Holidays are entered in menu 6.1 (a predefined heating and/or hot water mode, dates, a name, on/off), and none of that is an API point. 1948 reads -1 ("No active holiday") with no holiday and with a future holiday entered and turned on (S1155); its values while a holiday is active haven't been seen yet and show as numbers. Shown as a read-only sensor.
+
 ---
 
 ## Known Limitations

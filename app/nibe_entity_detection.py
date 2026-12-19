@@ -432,6 +432,11 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # 10 Intermittent / 20 Continuous / 30 Economy / 40 Auto; the S1155's
         # menu shows neither 20 nor 30. It was a 10-40 number.
         3752: {10: "Intermittent", 40: "Auto"},
+        # Holiday function status (menu 6.1): -1 with no holiday entered, and
+        # still -1 with a future holiday entered and turned on (S1155,
+        # 02.12.2026) — so it reports a holiday active now. Values while one
+        # is active not yet seen.
+        1948: {-1: "No active holiday"},
         3753: {
             10: "Intermittent",
             20: "Continuous",
@@ -531,6 +536,8 @@ MAPPING_STATUS: dict[int, str] = {
     # 40 = Auto read on an S1155's display; 10 = Intermittent kept when
     # written, its label from the older models' identical register.
     3752: "partial",
+    # -1 seen with no holiday and with a future one; the active values not yet.
+    1948: "partial",
     # Read off menu 2.1 on an S1155; 3 and 6 also written and kept.
     4564: "confirmed",
     3753: "confirmed",
@@ -787,7 +794,6 @@ ENTITY_TYPE_OVERRIDES: dict[int, str] = {
     12393: "switch",  # Show indoor temperature — 0/1 but auto-detects as number
     3706: "switch",  # Periodic increase activated — persistent on/off, not a number
     8982: "switch",  # Away mode — max=0 in metadata (firmware quirk) so auto-detects as number
-    3754: "switch",  # Activate forced control — same firmware quirk
     8060: "switch",  # Defrost requested (EB101) — 0–1 holding register, but s8, so auto-detects as number
     # Block freq 1 / 2 activated (holding registers 943 / 942): the internal
     # compressor's blocked-frequency bands on an S1155 (menu 7.1.3.1); 0–1,
@@ -1471,6 +1477,16 @@ SAFETY_READ_ONLY_POINTS: frozenset[int] = frozenset(
         257,
         4908,
         4909,
+        # Activate forced control and Heat pump test silent mode (EB101), menu
+        # 7.5.1.1 Test mode — service functions that run components regardless
+        # of demand; misuse can damage the heat pump, so they stay on the
+        # display (S1155 owner's call, 30.11.2026). 3754 was a switch.
+        3754,
+        22150,
+        # Holiday function status — a status, not a setting: holidays (mode,
+        # dates, name, on/off) are entered in menu 6.1 and none of that is an
+        # API point (S1155, 02.12.2026). It was a -100..100 number.
+        1948,
         # Set point value power — a direct compressor power request with no
         # firmware timeout, kept across power cycles.
         55884,

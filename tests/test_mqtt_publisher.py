@@ -885,7 +885,6 @@ class TestEntityDetectionConstantsProperties(unittest.TestCase):
     @example(32824)  # ENTITY_TYPE_OVERRIDES switch
     @example(22077)  # ENTITY_TYPE_OVERRIDES binary_sensor
     @example(8982)  # ENTITY_TYPE_OVERRIDES switch (Away mode max=0 quirk)
-    @example(3754)  # ENTITY_TYPE_OVERRIDES switch (Forced control max=0 quirk)
     def test_entity_type_override_never_produces_invalid_type(self, pid):
         """If a point has an override, detect_entity_type must return that type."""
         from nibe_entity_detection import ENTITY_TYPE_OVERRIDES, detect_entity_type
