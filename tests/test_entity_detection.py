@@ -5103,6 +5103,20 @@ class TestGroundSourceS1155Points(unittest.TestCase):
                 }
                 self.assertIsNone(get_value_mapping(pid, with_unit))
 
+    def test_description_wins_over_input_only_labels(self):
+        """A description that lists values is the controller's own wording in
+        the requested language; INPUT_ONLY_LABELS only fills in where it lists
+        none."""
+        from nibe_entity_detection import INPUT_ONLY_LABELS, get_value_mapping
+
+        pid = 61575
+        meta = {"modbusRegisterType": "MODBUS_INPUT_REGISTER"}
+        described = {"description": "0 = Getrennt, 1 = Verbunden", "metadata": meta}
+        self.assertEqual(get_value_mapping(pid, described), {0: "Getrennt", 1: "Verbunden"})
+        for description in ("", "Free text, no values"):
+            point = {"description": description, "metadata": meta}
+            self.assertEqual(get_value_mapping(pid, point), INPUT_ONLY_LABELS[pid])
+
     def test_input_only_labels_point_is_a_text_sensor_even_with_a_binary_shape(self):
         """A u8 input point of 0 to 1 would auto-classify as a binary_sensor;
         with a multi-state list it is a text sensor instead. Under a holding

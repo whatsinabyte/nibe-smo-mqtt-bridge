@@ -524,7 +524,8 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
 # register without a unit: a holding register would get text published into a
 # number or switch entity, and a unit or state class on a text sensor makes
 # Home Assistant reject every update. Anywhere else the point stays as it was,
-# and its REST description (if any) still labels it. See _input_only_labels.
+# and a REST description that lists values is used before any of these
+# labels. See _input_only_labels and get_value_mapping.
 _BLOCKED_BY = {
     1: "Operating mode",
     2: "Tariff",
@@ -1571,16 +1572,20 @@ def get_value_mapping(point_id: int, point_data: dict) -> dict[int, str] | None:
     Lookup order:
       1. _lookup_manual_mapping(point_id) — manual table (takes precedence).
       2. parse_description_mapping(point_data['description']) — firmware-provided enum.
+      3. INPUT_ONLY_LABELS — only for an input register without a unit.
     """
     manual = _lookup_manual_mapping(point_id)
     if manual:
         return manual
 
-    input_only = _input_only_labels(point_id, point_data)
-    if input_only:
-        return input_only
+    # The controller's own description lists the values in the language it was
+    # asked for, which a table of ours cannot; INPUT_ONLY_LABELS is the
+    # fallback for a point whose description lists none.
+    described = parse_description_mapping(point_data.get("description"))
+    if described:
+        return described
 
-    return parse_description_mapping(point_data.get("description"))
+    return _input_only_labels(point_id, point_data)
 
 
 def get_entity_options(
