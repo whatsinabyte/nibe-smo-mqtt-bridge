@@ -224,7 +224,8 @@ a register type, is not. The exception is `SAFETY_READ_ONLY_POINTS`, the
 registers DOCS.md lists as intentionally unexposed. These are never written
 and are shown as read-only sensors, whatever their register type: 55749
 "Block new compressor", 55884 "Set point value power", the 24 spot
-prices, and 4030 and 3478, which the controller refuses. The last two are flagged writable by the firmware all the same.
+prices, and 4030 and 3478, which the controller refuses. 55884 and the
+spot prices are flagged writable by the firmware all the same.
 The external sensor readings among the 17 above are writable: writing
 them is a firmware feature (changelog 2.21.12, activated per sensor in
 menu 7.5.9.2). The controller's own per-point answer to a write
