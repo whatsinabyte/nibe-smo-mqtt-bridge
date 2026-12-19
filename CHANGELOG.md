@@ -11,38 +11,61 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Four more system types are recognised**, reported by users: heat pump
-  type 21 (F2050-6) and controller types 60 (S1156), 61 (S1256) and 76
-  (S735).
 - **Many read-only status points show words instead of numbers**, for
   example the ACS status, priorities, defrosting, compressor status and the
   "blocked by" points, translated into every language.
 
 ### Changed
 
-- **Forced control (3754) and the heat pump silent-mode test (22150) are
-  read-only sensors**, and so is **holiday function status (1948)**. The first
-  two are service functions from menu 7.5.1.1 that run components regardless
-  of demand; used wrongly they can damage the heat pump. Set them on the
-  display.
-
-  **Check your automations:** these entities keep their unique ids but
-  become sensors, so an automation or script that writes to them stops
-  working.
 - **Value labels follow what the controller shows**: Slovene and Slovak in
   the language list were swapped, circulation pump GP10 cooling (4778) reads
   Manual / Auto, and Smart Price Adaption (3292) reads Inactive / Active.
   Protection mode (3097) no longer has a "Passive" label.
 - **Menus mode notes** for protection mode (3097), the fan step (3354) and
   the last-defrost result (22268) say only what is known.
-- **PyYAML 6.0.5**, which limits base-60 integer parsing and fixes merge-key
-  regressions of 6.0.4.
 
 ### Fixed
 
 - **Detected System no longer shows a heat pump model for the controller.**
   A VVM S320 was shown as a heat pump model; it now shows the controller
   name, and heat pump codes whose size was never confirmed show the series.
+
+---
+
+## [1.6.3] — 2026-12-19
+
+**Check your automations before updating.** Activate forced control (3754),
+Heat pump test silent mode (22150) and Holiday function status (1948) are now
+read-only sensors, so an automation or script that writes to them stops
+working. Four more system type codes are recognised, which clears the
+unknown-code notification for those systems.
+
+### Added
+
+- **Four more system type codes are recognised**, reported by users through
+  the unknown-code notification: heat pump type 21 (F2050-6, air/water) and
+  controller types 60 (S1156), 61 (S1256) and 76 (S735), which have the
+  controller built in and are ground-source.
+
+### Changed
+
+- **Holiday function status (1948) is a read-only sensor; -1 reads "No
+  active holiday".** It was a -100–100 number. An S1155 keeps it at -1 with
+  no holiday and with a future holiday entered and turned on, so it reports
+  a holiday active now; holidays themselves (mode, dates, name) are set in
+  menu 6.1 and aren't API points. Values during a holiday not yet seen.
+
+- **Activate forced control (3754) and Heat pump test silent mode (22150)
+  are read-only sensors.** Service functions from menu 7.5.1.1 Test mode
+  that run components regardless of demand; used wrongly they can damage the
+  heat pump. Both were switches; set them on the display.
+
+  **Check your automations:** the three entities keep their unique ids but
+  become sensors, so an automation or script that writes to them stops
+  working.
+
+- **PyYAML 6.0.5**, which limits base-60 integer parsing and fixes merge-key
+  regressions of 6.0.4.
 
 ---
 
