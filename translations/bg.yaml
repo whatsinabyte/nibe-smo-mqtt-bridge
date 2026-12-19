@@ -177,36 +177,63 @@ configuration:
 # names; any other label stays English.
 value_mappings:
   Active: Активен
+  Alarms: Аларми
   Auto: Автоматичен
   Blocking: Блокиране
+  Cancelling: Отмяна
   Closed: Затворен
   Comfort: Комфорт
+  Compressor alarm: Авария на компресора
+  Connected: Свързан
   Cooling: Охлаждане
+  Defrost: Размразяване
   Energy storage: Енергийно съхранение
+  External power limiting: Външно ограничаване на мощността
+  Filter replacement: Смяна на филтъра
   Heating: Отопление
+  High outdoor temperature: Висока външна температура
   Hot water: Топла вода
   Inactive: Неактивен
   Intermittent: Периодичен
   Large: Голям
+  Limited connection: Ограничена връзка
+  Low flow: Нисък дебит
+  Low outdoor temperature: Ниска външна температура
   Low price: Ниска цена
   Manual: Ръчно
   Medium: Среден
+  'No': Не
   No data: Няма данни
   Normal: Нормален
   'Off': Изключване
   'On': Включване
+  Not carried out: Не е извършено
+  Not connected: Не е свързан
   Open: Отворен
+  Operating mode: Режим на работа
+  Other: Друго
   Overcapacity: Свръхкапацитет
   Pool: Басейн
+  Pool 2: Басейн 2
+  Preheating: Предварително загряване
   Price per kWh: Цена за kWh
+  Running: Работи
   Saving: Икономия
   Saving PLUS: Икон. ПЛЮС
+  Schedule / holiday: График / почивка
   Small: Малък
   Holiday: Ваканция
   Away mode: Рж Изв дом
   HW circulation: Циркул ТВ
   Ext. HM pump: Външ. п HM
   Additional heat only: Само д т
+  Stopping: Спиране
+  Successful: Успешно
+  Tariff: Тарифа
   Underfloor heating: Подово отопл
   Radiator & Underfloor heating: Рад. + под. от
   Own setting: Собств
+  Unsuccessful: Неуспешно
+  Waiting: Изчакване
+  Waiting for compressor stop: Изчакване на спиране на компресора
+  Waiting for hot water: Изчакване на топла вода

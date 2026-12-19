@@ -192,30 +192,46 @@ value_mappings:
   Active: Attivo
   Active alarm: Allarme attivo
   Additional heat only: Solo risc. suppl.
+  Alarms: Allarmi
   Auto: Auto
+  Cancelling: Annullamento
   CO2: CO2
   Calibration: Calibrazione
   Closed: Chiuso
   Closed to pool: Chiuso verso la piscina
   Closing: Chiusura
   Comfort: Comfort
+  Compressor alarm: Allarme compressore
+  Connected: Connesso
   Cooling: Raffrescamento
+  Defrost: Sbrinamento
   Energy storage: Accumulo di energia
   Ext. hot water: Acqua calda est.
+  External power limiting: Limitazione esterna della potenza
+  Filter replacement: Sostituzione filtro
   Heating: Riscaldamento
+  High outdoor temperature: Temperatura esterna alta
   Hot water: Acqua calda
   Hot water boost: Boost acqua calda
   Idle: A riposo
   Inactive: Inattivo
   Intermittent: Intermittente
+  Limited connection: Connessione limitata
+  Low flow: Portata bassa
+  Low outdoor temperature: Temperatura esterna bassa
   Manual: Manuale
+  'No': No
   No alarm: Nessun allarme
   'Off': 'Off'
   'On': 'On'
   No data: Nessun dato
+  Not carried out: Non eseguito
+  Not connected: Non connesso
   Open: Aperto
   Open to pool: Aperto verso la piscina
   Opening: Apertura
+  Operating mode: Modalità di funzionamento
+  Other: Altro
   Own setting: Imp. personal.
   Passive: Passivo
   Pool: Piscina
@@ -227,7 +243,11 @@ value_mappings:
   Running: In funzione
   Saving: Risparmio
   Saving PLUS: Risparmio PLUS
+  Schedule / holiday: Programmazione / vacanza
   Starting: Avvio
+  Stopping: Arresto
+  Successful: Riuscito
+  Tariff: Tariffa
   Transfer: Scambio
   Underfloor heating: Risc. pavim.
   Normal: Normale
@@ -247,3 +267,7 @@ value_mappings:
   Cool. mode ind. w delay: Mod. raff. ind. con ritardo
   HW circulation: Circ. acq. calda
   Ext. HM pump: Pom. imp. est.
+  Unsuccessful: Non riuscito
+  Waiting: In attesa
+  Waiting for compressor stop: In attesa dell'arresto del compressore
+  Waiting for hot water: In attesa di acqua calda

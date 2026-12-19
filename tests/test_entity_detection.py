@@ -4750,13 +4750,17 @@ class TestMappingStatus(unittest.TestCase):
 
     def test_every_entry_has_a_mapping_and_a_known_status(self):
         from nibe_entity_detection import (
+            INPUT_ONLY_LABELS,
             MAPPING_STATUS,
             MAPPING_STATUSES,
             _lookup_manual_mapping,
         )
 
         for pid, status in MAPPING_STATUS.items():
-            self.assertIsNotNone(_lookup_manual_mapping(pid), f"{pid} has no VALUE_MAPPINGS entry")
+            self.assertTrue(
+                _lookup_manual_mapping(pid) or INPUT_ONLY_LABELS.get(pid),
+                f"{pid} has no mapping entry",
+            )
             self.assertIn(status, MAPPING_STATUSES, pid)
 
     def test_lookup(self):
@@ -5070,6 +5074,57 @@ class TestGroundSourceS1155Points(unittest.TestCase):
         self.assertEqual(acs[3], "Passive")
         self.assertEqual({v for v in acs if acs[v] == "Active"}, {5, 6, 7})
         self.assertEqual(_lookup_manual_mapping(55000)[71], "Energy storage")
+
+    def test_input_only_labels_apply_only_to_unitless_input_points(self):
+        """INPUT_ONLY_LABELS (firmware 4.15 value lists for points not in the
+        reference dumps) label an input register without a unit, and nothing
+        else: a holding register would get text into a number or switch, a
+        unit would make HA reject the text state."""
+        from nibe_entity_detection import (
+            INPUT_ONLY_LABELS,
+            MAPPING_STATUS,
+            VALUE_MAPPINGS,
+            get_value_mapping,
+        )
+
+        taken = {pid for table in VALUE_MAPPINGS.values() for pid in table}
+        for pid, labels in INPUT_ONLY_LABELS.items():
+            with self.subTest(point=pid):
+                self.assertNotIn(pid, taken)
+                self.assertEqual(MAPPING_STATUS.get(pid), "confirmed")
+                self.assertGreater(len(set(labels)), 2)
+                input_point = {"metadata": {"modbusRegisterType": "MODBUS_INPUT_REGISTER"}}
+                self.assertEqual(get_value_mapping(pid, input_point), labels)
+                self.assertEqual(get_value_mapping(pid, {}), labels)
+                holding = {"metadata": {"modbusRegisterType": "MODBUS_HOLDING_REGISTER"}}
+                self.assertIsNone(get_value_mapping(pid, holding))
+                with_unit = {
+                    "metadata": {"modbusRegisterType": "MODBUS_INPUT_REGISTER", "unit": "%"}
+                }
+                self.assertIsNone(get_value_mapping(pid, with_unit))
+
+    def test_input_only_labels_point_is_a_text_sensor_even_with_a_binary_shape(self):
+        """A u8 input point of 0 to 1 would auto-classify as a binary_sensor;
+        with a multi-state list it is a text sensor instead. Under a holding
+        register or with a unit the labels do not apply and nothing changes."""
+        from nibe_entity_detection import detect_entity_type
+
+        base = {
+            "modbusRegisterType": "MODBUS_INPUT_REGISTER",
+            "variableSize": "u8",
+            "minValue": 0,
+            "maxValue": 1,
+            "unit": "",
+        }
+        point = {"variableId": 61575, "title": "Status", "description": "", "metadata": base}
+        self.assertEqual(detect_entity_type(point), ("sensor", "diagnostic"))
+        point["metadata"] = {**base, "modbusRegisterType": "MODBUS_HOLDING_REGISTER"}
+        self.assertNotEqual(detect_entity_type(point)[0], "select")
+
+    def test_a_mapping_with_one_label_gives_no_select_options(self):
+        from nibe_entity_detection import get_entity_options
+
+        self.assertEqual(get_entity_options(1948, ""), [])
 
     def test_labels_the_controller_menu_confirmed(self):
         """Read on an SMO S40 on firmware 4.15: Slovene is 17 and Slovak 22 in

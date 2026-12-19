@@ -183,30 +183,46 @@ value_mappings:
   Active: Aktiv
   Active alarm: Aktiv alarm
   Additional heat only: Kun tilskud
+  Alarms: Alarmer
   Auto: Auto
+  Cancelling: Annullerer
   CO2: CO2
   Calibration: Kalibrering
   Closed: Lukket
   Closed to pool: Lukket til pool
   Closing: Lukker
   Comfort: Komfort
+  Compressor alarm: Kompressoralarm
+  Connected: Tilsluttet
   Cooling: Køling
+  Defrost: Afrimning
   Energy storage: Energilager
   Ext. hot water: Ekst. varmtvand
+  External power limiting: Ekstern effektbegrænsning
+  Filter replacement: Filterskift
   Heating: Varme
+  High outdoor temperature: Høj udetemperatur
   Hot water: Varmtvand
   Hot water boost: Varmtvandsboost
   Idle: Hvilende
   Inactive: Inaktiv
   Intermittent: Intermitterende
+  Limited connection: Begrænset forbindelse
+  Low flow: Lav gennemstrømning
+  Low outdoor temperature: Lav udetemperatur
   Manual: Manuelt
+  'No': Nej
   No alarm: Ingen alarm
   'Off': Fra
   'On': Til
   No data: Ingen data
+  Not carried out: Ikke udført
+  Not connected: Ikke tilsluttet
   Open: Åben
   Open to pool: Åben til pool
   Opening: Åbner
+  Operating mode: Driftsform
+  Other: Andet
   Own setting: Egen indstilling
   Passive: Passiv
   Pool: Pool
@@ -218,7 +234,11 @@ value_mappings:
   Running: Kører
   Saving: Besparelse
   Saving PLUS: Besparelse PLUS
+  Schedule / holiday: Skema / ferie
   Starting: Starter
+  Stopping: Stopper
+  Successful: Vellykket
+  Tariff: Tarif
   Transfer: Transfer
   Underfloor heating: Gulvvarme
   Normal: Normal
@@ -238,3 +258,7 @@ value_mappings:
   Cool. mode ind. w delay: Køledriftindik. m. forsink.
   Target temp: Måletemp
   Delta temp: Deltatemp
+  Unsuccessful: Mislykket
+  Waiting: Venter
+  Waiting for compressor stop: Venter på kompressorstop
+  Waiting for hot water: Venter på varmt vand

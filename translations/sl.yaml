@@ -169,25 +169,45 @@ configuration:
 # names; any other label stays English.
 value_mappings:
   Active: Aktivno
+  Alarms: Alarmi
   Auto: Samod.
   Blocking: Blokada
+  Cancelling: Preklic
+  Compressor alarm: Alarm kompresorja
+  Connected: Povezano
   Cooling: Hlajenje
+  Defrost: Odmrzovanje
   Energy storage: Shranjevanje energije
+  External power limiting: Zunanja omejitev moči
+  Filter replacement: Zamenjava filtra
   Heating: Ogrevanje
+  High outdoor temperature: Visoka zunanja temperatura
   Hot water: Topla voda
   Inactive: Neaktivno
   Intermittent: Občasno
   Large: Velika
+  Limited connection: Omejena povezava
+  Low flow: Nizek pretok
+  Low outdoor temperature: Nizka zunanja temperatura
   Low price: Nizkocenovni
   Manual: Ročno
   Medium: Srednja
+  'No': Ne
   No data: Ni podatkov
   Normal: Normalni
   'Off': Izklop
   'On': Vklop
+  Not carried out: Ni izvedeno
+  Not connected: Ni povezano
+  Operating mode: Način delovanja
+  Other: Drugo
   Overcapacity: Presežna zmogljivost
   Pool: Bazen
+  Pool 2: Bazen 2
+  Preheating: Predgrevanje
   Price per kWh: Cena na kWh
+  Running: Deluje
+  Schedule / holiday: Urnik / dopust
   Small: Majhna
   Holiday: Praznik
   Away mode: Režim Zdoma
@@ -200,5 +220,12 @@ value_mappings:
   Additional heat only: Le dodat. grelnik
   Smart control: Pametno krmiljenje
   Radiator: Radiator
+  Stopping: Ustavljanje
+  Successful: Uspešno
+  Tariff: Tarifa
   Underfloor heating: Talno ogrevanje
   Radiator & Underfloor heating: Rad. in talno ogr.
+  Unsuccessful: Neuspešno
+  Waiting: Čakanje
+  Waiting for compressor stop: Čakanje na ustavitev kompresorja
+  Waiting for hot water: Čakanje na toplo vodo

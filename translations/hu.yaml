@@ -180,31 +180,58 @@ configuration:
 value_mappings:
   Active: Aktív
   Additional heat only: Csak kieg. fűtés
+  Alarms: Riasztások
   Auto: Auto
   Blocking: Letiltás
+  Cancelling: Megszakítás
   Closed: Zárt
+  Compressor alarm: Kompresszorriasztás
+  Connected: Csatlakoztatva
   Cooling: Hűtés
+  Defrost: Leolvasztás
   Energy storage: Energiatárolás
+  External power limiting: Külső teljesítménykorlátozás
+  Filter replacement: Szűrőcsere
   Heating: Fűtés
+  High outdoor temperature: Magas kültéri hőmérséklet
   Hot water: Melegvíz
   Inactive: Inaktív
   Intermittent: Szakaszos
   Large: Magas
+  Limited connection: Korlátozott kapcsolat
+  Low flow: Alacsony térfogatáram
+  Low outdoor temperature: Alacsony kültéri hőmérséklet
   Low price: Olcsó
   Manual: Manuális
   Medium: Közepes
+  'No': Nem
   No data: Nincs adat
   Normal: Normál
   'Off': Ki
   'On': Be
+  Not carried out: Nem történt meg
+  Not connected: Nincs csatlakoztatva
   Open: Nyitott
+  Operating mode: Üzemmód
+  Other: Egyéb
   Overcapacity: Többletkapacitás
   Own setting: Saját beállítás
   Pool: Medence
+  Pool 2: Medence 2
+  Preheating: Előmelegítés
   Price per kWh: Ár/kWh
   Radiator: Radiátor
   Radiator & Underfloor heating: Rad + padlóf.
+  Running: Üzemel
+  Schedule / holiday: Ütemezés / szabadság
   Small: Alacsony
+  Stopping: Leállítás
+  Successful: Sikeres
+  Tariff: Tarifa
   Underfloor heating: Padlóf.
   Holiday: Vakáció
   Away mode: Távol mód
+  Unsuccessful: Sikertelen
+  Waiting: Várakozás
+  Waiting for compressor stop: Várakozás a kompresszor leállására
+  Waiting for hot water: Várakozás melegvízre

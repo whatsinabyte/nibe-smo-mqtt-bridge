@@ -171,28 +171,51 @@ configuration:
 value_mappings:
   Active: Aktívne
   Additional heat only: Len príd zdr tep
+  Alarms: Alarmy
   Auto: Auto
   Blocking: Blokovanie
+  Cancelling: Rušenie
+  Compressor alarm: Porucha kompresora
+  Connected: Pripojené
   Cooling: Chladenie
+  Defrost: Odmrazovanie
   Energy storage: Akumulácia energie
+  External power limiting: Externé obmedzenie výkonu
+  Filter replacement: Výmena filtra
   Heating: Vykurovanie
+  High outdoor temperature: Vysoká vonkajšia teplota
   Hot water: Teplá voda
   Inactive: Neaktívne
   Intermittent: Nepravidelný
   Large: Veľká
+  Limited connection: Obmedzené pripojenie
+  Low flow: Nízky prietok
+  Low outdoor temperature: Nízka vonkajšia teplota
   Low price: Nízka cena
   Manual: Manuálne
   Medium: Stredná
+  'No': Nie
   No data: Žiadne údaje
   Normal: Normálny
   'Off': Vypnuté
   'On': Zapnuté
+  Not carried out: Nevykonané
+  Not connected: Nepripojené
+  Operating mode: Prevádzkový režim
+  Other: Iné
   Overcapacity: Nadbytočná kapacita
   Pool: Bazén
+  Pool 2: Bazén 2
+  Preheating: Predhrev
   Price per kWh: Cena za kWh
   Radiator: Radiátor
   Radiator & Underfloor heating: Rad. a pod. vyk.
+  Running: Beží
+  Schedule / holiday: Plán / dovolenka
   Small: Nízka
+  Stopping: Zastavovanie
+  Successful: Úspešné
+  Tariff: Tarifa
   Underfloor heating: Podlah. kúrenie
   Holiday: Dovolenka
   Away mode: Rež. v Neprít.
@@ -208,3 +231,7 @@ value_mappings:
   Saving: Ukladanie
   Saving PLUS: Ukladanie PLUS
   Own setting: Vlast. nastav.
+  Unsuccessful: Neúspešné
+  Waiting: Čakanie
+  Waiting for compressor stop: Čakanie na zastavenie kompresora
+  Waiting for hot water: Čakanie na teplú vodu

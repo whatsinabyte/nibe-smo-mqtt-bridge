@@ -197,30 +197,46 @@ value_mappings:
   Active: Aktiv
   Active alarm: Aktiver Alarm
   Additional heat only: Nur Zusatzheizung
+  Alarms: Alarme
   Auto: Auto
+  Cancelling: Abbruch
   CO2: CO2
   Calibration: Kalibrierung
   Closed: Geschlossen
   Closed to pool: Geschlossen zum Pool
   Closing: Schließt
   Comfort: Komfort
+  Compressor alarm: Verdichteralarm
+  Connected: Verbunden
   Cooling: Kühlung
+  Defrost: Abtauung
   Energy storage: Energiespeicher
   Ext. hot water: Ext. Brauchw.
+  External power limiting: Externe Leistungsbegrenzung
+  Filter replacement: Filterwechsel
   Heating: Heizung
+  High outdoor temperature: Hohe Außentemperatur
   Hot water: Brauchwasser
   Hot water boost: Warmwasser-Boost
   Idle: Ruhend
   Inactive: Inaktiv
   Intermittent: Periodisch
+  Limited connection: Eingeschränkte Verbindung
+  Low flow: Niedriger Durchfluss
+  Low outdoor temperature: Niedrige Außentemperatur
   Manual: Manuell
+  'No': Nein
   No alarm: Kein Alarm
   'Off': Aus
   'On': Ein
   No data: Keine Daten
+  Not carried out: Nicht durchgeführt
+  Not connected: Nicht verbunden
   Open: Offen
   Open to pool: Offen zum Pool
   Opening: Öffnet
+  Operating mode: Betriebsmodus
+  Other: Sonstiges
   Own setting: Eigene Einstellung
   Passive: Passiv
   Pool: Pool
@@ -232,7 +248,11 @@ value_mappings:
   Running: Läuft
   Saving: Einsparung
   Saving PLUS: Einsparung PLUS
+  Schedule / holiday: Zeitprogramm / Urlaub
   Starting: Startet
+  Stopping: Stoppt
+  Successful: Erfolgreich
+  Tariff: Tarif
   Transfer: Transfer
   Underfloor heating: Fußbodenheizung
   Blocking: Blockierung
@@ -253,3 +273,7 @@ value_mappings:
   HW circulation: BW-Zirkulation
   Ext. HM pump: Ext. HU-Pumpe
   Smart control: Smart Control
+  Unsuccessful: Fehlgeschlagen
+  Waiting: Wartet
+  Waiting for compressor stop: Wartet auf Verdichterstopp
+  Waiting for hot water: Wartet auf Warmwasser

@@ -516,6 +516,73 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
     },
 }
 
+# Labels for points whose register type and unit are not known here (they
+# are not in the reference dumps), taken from the firmware 4.15 value list.
+# Unlike VALUE_MAPPINGS they apply only where the controller reports an input
+# register without a unit: a holding register would get text published into a
+# number or switch entity, and a unit or state class on a text sensor makes
+# Home Assistant reject every update. Anywhere else the point stays as it was,
+# and its REST description (if any) still labels it. See _input_only_labels.
+_BLOCKED_BY = {
+    1: "Operating mode",
+    2: "Tariff",
+    4: "Schedule / holiday",
+    255: "Other",
+}
+INPUT_ONLY_LABELS: dict[int, dict[int, str]] = {
+    # Status compressor / operating priority (EP15), as 14952 and 55000
+    14953: {
+        0: "Off",
+        1: "Heating",
+        2: "Cooling",
+        3: "Hot water",
+        4: "Pool",
+        5: "Pool 2",
+        6: "Preheating",
+        7: "Energy storage",
+    },
+    14954: {
+        0: "Off",
+        1: "Heating",
+        2: "Cooling",
+        3: "Hot water",
+        4: "Pool",
+        5: "Pool 2",
+        6: "Preheating",
+        7: "Energy storage",
+        8: "Hot water",
+    },
+    21058: {0: "Off", 1: "Stopping", 2: "Active", 3: "Low flow", 4: "Cancelling"},
+    23835: {
+        1: "Preheating",
+        2: "Waiting",
+        3: "Running",
+        4: "Off",
+        5: "Defrost",
+        6: "Compressor alarm",
+    },
+    21004: _BLOCKED_BY,
+    21005: {**_BLOCKED_BY, 5: "Filter replacement", 6: "External power limiting"},
+    22416: {
+        **_BLOCKED_BY,
+        0: "No",
+        3: "Alarms",
+        5: "Filter replacement",
+        6: "External power limiting",
+    },
+    22446: {0: "No", 1: "Low outdoor temperature", 2: "High outdoor temperature"},
+    4551: {
+        0: "Not carried out",
+        1: "Successful",
+        2: "Waiting for hot water",
+        3: "Active",
+        4: "Waiting for compressor stop",
+        5: "Unsuccessful",
+    },
+    33482: {0: "Not carried out", 1: "Successful", 2: "Unsuccessful", 3: "Active"},
+    61575: {0: "Not connected", 1: "Connected", 2: "Limited connection"},
+}
+
 # How far a VALUE_MAPPINGS entry has been checked, published as the static
 # `mapping` entity attribute and shown in the Entity Manager card, which
 # asks owners to report what their controller shows for the last two:
@@ -538,6 +605,18 @@ MAPPING_STATUS: dict[int, str] = {
     23142: "confirmed",
     23143: "confirmed",
     23144: "confirmed",
+    # INPUT_ONLY_LABELS: the firmware 4.15 value lists, none seen live yet.
+    4551: "confirmed",
+    14953: "confirmed",
+    14954: "confirmed",
+    21004: "confirmed",
+    21005: "confirmed",
+    21058: "confirmed",
+    22416: "confirmed",
+    22446: "confirmed",
+    23835: "confirmed",
+    33482: "confirmed",
+    61575: "confirmed",
     # 10 and 30 observed on hardware: 3292 on two installations (issue #35);
     # 20 (No data) is not observed.
     3292: "partial",
@@ -1432,6 +1511,23 @@ def _lookup_manual_mapping(point_id: int) -> dict | None:
     return None
 
 
+def _input_only_labels(point_id: int, point_data: dict) -> dict[int, str] | None:
+    """INPUT_ONLY_LABELS[point_id] where it is safe to use, else None.
+
+    Safe means the metadata does not say holding register and gives no unit.
+    Metadata that is missing altogether (a first poll, a caller without the
+    point) counts as safe: it is the same as for the other tables, and a
+    later full poll never needs to undo a label.
+    """
+    labels = INPUT_ONLY_LABELS.get(point_id)
+    if not labels:
+        return None
+    metadata = point_data.get("metadata") or {}
+    if metadata.get("modbusRegisterType") == "MODBUS_HOLDING_REGISTER" or metadata.get("unit"):
+        return None
+    return labels
+
+
 def get_value_mapping(point_id: int, point_data: dict) -> dict[int, str] | None:
     """Return a {raw_int: label_str} mapping for a point, or None.
 
@@ -1442,6 +1538,10 @@ def get_value_mapping(point_id: int, point_data: dict) -> dict[int, str] | None:
     manual = _lookup_manual_mapping(point_id)
     if manual:
         return manual
+
+    input_only = _input_only_labels(point_id, point_data)
+    if input_only:
+        return input_only
 
     return parse_description_mapping(point_data.get("description"))
 
@@ -1459,7 +1559,9 @@ def get_entity_options(
     if mapping:
         # A label may stand for several values (2471 shows the series for
         # codes whose size is unconfirmed); an option list names each once.
-        return list(dict.fromkeys(text for _, text in sorted(mapping.items())))
+        labels = list(dict.fromkeys(text for _, text in sorted(mapping.items())))
+        # One label (1948 knows only "No active holiday") is no dropdown.
+        return labels if len(labels) >= 2 else []
 
     # Pairs separated by commas, each "value = label" or "value: label" (see
     # _split_mapping_part for why both); fewer than two is no option list.
@@ -1724,7 +1826,9 @@ def _is_auto_binary_sensor(point: dict, metadata: dict) -> bool:
     # 2701 ACS status, 3 = Passive / 7 = Active) — published as a
     # binary_sensor, its first real value would only get it reclassified.
     if point_id is not None:
-        mapping = VALUE_MAPPINGS["input"].get(point_id)
+        mapping = VALUE_MAPPINGS["input"].get(point_id) or _input_only_labels(
+            point_id, {"metadata": metadata}
+        )
         if mapping is not None and set(mapping) != {0, 1}:
             return False
 

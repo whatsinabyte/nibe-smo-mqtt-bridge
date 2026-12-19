@@ -174,29 +174,52 @@ configuration:
 value_mappings:
   Active: Активно
   Additional heat only: Тол. доп. от.
+  Alarms: Аварии
   Auto: Авто
   Blocking: Блокировка
+  Cancelling: Отмена
   Closed: Закрыт
+  Compressor alarm: Авария компрессора
+  Connected: Подключено
   Cooling: Охлаждение
+  Defrost: Оттайка
   Energy storage: Накопление энергии
+  External power limiting: Внешнее ограничение мощности
+  Filter replacement: Замена фильтра
   Heating: Отопление
+  High outdoor temperature: Высокая наружная температура
   Hot water: Горячая вода
   Inactive: Неактивно
   Intermittent: Непостоянный
   Large: Большой
+  Limited connection: Ограниченное соединение
+  Low flow: Малый расход
+  Low outdoor temperature: Низкая наружная температура
   Low price: Низкие цены
   Manual: Вручную
   Medium: Средняя
+  'No': Нет
   No data: Нет данных
   Normal: Нормальный
   'Off': Выкл.
   'On': Вкл.
+  Not carried out: Не выполнено
+  Not connected: Не подключено
   Open: Открыт
+  Operating mode: Режим работы
+  Other: Другое
   Overcapacity: Избыточная мощность
   Pool: Бассейн
+  Pool 2: Бассейн 2
+  Preheating: Предварительный нагрев
   Price per kWh: Цена за кВт·ч
   Radiator: Радиатор
+  Running: Работает
+  Schedule / holiday: Расписание / отпуск
   Small: Малая
+  Stopping: Остановка
+  Successful: Успешно
+  Tariff: Тариф
   Underfloor heating: Подогр. пола
   Holiday: Отпуск
   Away mode: Реж. отсут.
@@ -208,3 +231,7 @@ value_mappings:
   Ext. HM pump: Вн.нас.тепл.
   Own setting: Соб.
   Radiator & Underfloor heating: Р.+под.пол.
+  Unsuccessful: Неудачно
+  Waiting: Ожидание
+  Waiting for compressor stop: Ожидание остановки компрессора
+  Waiting for hot water: Ожидание горячей воды

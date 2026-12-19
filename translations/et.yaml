@@ -171,29 +171,52 @@ configuration:
 value_mappings:
   Active: Aktiivne
   Additional heat only: Ainult lisaküte
+  Alarms: Alarmid
   Auto: Automaatrežiim
   Blocking: Blokeerida
+  Cancelling: Tühistamine
   Closed: Suletud
+  Compressor alarm: Kompressori alarm
+  Connected: Ühendatud
   Cooling: Jahutus
+  Defrost: Sulatus
   Energy storage: Energiasalvestus
+  External power limiting: Väline võimsuse piiramine
+  Filter replacement: Filtri vahetus
   Heating: Küte
+  High outdoor temperature: Kõrge välistemperatuur
   Hot water: Soe tarbevesi
   Inactive: Mitteaktiivne
   Intermittent: Vahelduv
   Large: Suur
+  Limited connection: Piiratud ühendus
+  Low flow: Väike vooluhulk
+  Low outdoor temperature: Madal välistemperatuur
   Low price: Madala hinna režiim
   Manual: Käsirežiim
   Medium: Keskmine
+  'No': Ei
   No data: Andmed puuduvad
   Normal: Tavarežiim
   'Off': Väljas
   'On': Sees
+  Not carried out: Pole tehtud
+  Not connected: Pole ühendatud
   Open: Avatud
+  Operating mode: Töörežiim
+  Other: Muu
   Overcapacity: Liigse tootmisvõimsuse režiim
   Pool: Bassein
+  Pool 2: Bassein 2
+  Preheating: Eelsoojendus
   Price per kWh: Hind kWh kohta
   Radiator: Radiaator
+  Running: Töötab
+  Schedule / holiday: Ajakava / puhkus
   Small: Väike
+  Stopping: Peatumine
+  Successful: Õnnestus
+  Tariff: Tariif
   Underfloor heating: Põrandaküte
   Holiday: Puhkus
   Away mode: Eemaloleku rež.
@@ -204,3 +227,7 @@ value_mappings:
   Saving: Säästmine
   Target temp: Lõpptemp.
   Delta temp: Delta temp.
+  Unsuccessful: Ebaõnnestus
+  Waiting: Ootel
+  Waiting for compressor stop: Ootab kompressori peatumist
+  Waiting for hot water: Ootab sooja vett

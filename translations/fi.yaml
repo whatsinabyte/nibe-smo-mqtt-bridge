@@ -188,30 +188,46 @@ value_mappings:
   Active: Aktiivinen
   Active alarm: Aktiivinen hälytys
   Additional heat only: Vain lisälämpö
+  Alarms: Hälytykset
   Auto: Auto
+  Cancelling: Perutaan
   CO2: CO2
   Calibration: Kalibrointi
   Closed: Suljettu
   Closed to pool: Suljettu altaaseen
   Closing: Sulkeutuu
   Comfort: Mukavuus
+  Compressor alarm: Kompressorin hälytys
+  Connected: Yhdistetty
   Cooling: Jäähdytys
+  Defrost: Sulatus
   Energy storage: Energiavarasto
   Ext. hot water: Ulk. lämminvesi
+  External power limiting: Ulkoinen tehonrajoitus
+  Filter replacement: Suodattimen vaihto
   Heating: Lämmitys
+  High outdoor temperature: Korkea ulkolämpötila
   Hot water: Käyttövesi
   Hot water boost: Lämpimän veden tehostus
   Idle: Lepotilassa
   Inactive: Ei aktiivinen
   Intermittent: Ajoittainen
+  Limited connection: Rajoitettu yhteys
+  Low flow: Pieni virtaus
+  Low outdoor temperature: Matala ulkolämpötila
   Manual: Manuaalinen
+  'No': Ei
   No alarm: Ei hälytystä
   'Off': Pois
   'On': Päällä
   No data: Ei tietoja
+  Not carried out: Ei suoritettu
+  Not connected: Ei yhdistetty
   Open: Auki
   Open to pool: Auki altaaseen
   Opening: Avautuu
+  Operating mode: Käyttötila
+  Other: Muu
   Own setting: Oma asetus
   Passive: Passiivinen
   Pool: Allas
@@ -223,7 +239,11 @@ value_mappings:
   Running: Käynnissä
   Saving: Säästö
   Saving PLUS: Säästö PLUS
+  Schedule / holiday: Aikataulu / loma
   Starting: Käynnistyy
+  Stopping: Pysäytetään
+  Successful: Onnistui
+  Tariff: Tariffi
   Transfer: Siirto
   Underfloor heating: Lattialämmitys
   Normal: Normaali
@@ -243,3 +263,7 @@ value_mappings:
   HW circulation: Käyttövesikierto
   Ext. HM pump: Ulk. kv-pumppu
   Cool. mode ind. w delay: Jäähd.tilan ilm. viiveellä
+  Unsuccessful: Epäonnistui
+  Waiting: Odottaa
+  Waiting for compressor stop: Odottaa kompressorin pysähtymistä
+  Waiting for hot water: Odottaa lämmintä käyttövettä

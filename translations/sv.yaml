@@ -181,30 +181,46 @@ value_mappings:
   Active: Aktiv
   Active alarm: Aktivt larm
   Additional heat only: Endast tillsats
+  Alarms: Larm
   Auto: Auto
+  Cancelling: Avbryter
   CO2: CO2
   Calibration: Kalibrering
   Closed: Stängd
   Closed to pool: Stängd mot pool
   Closing: Stänger
   Comfort: Komfort
+  Compressor alarm: Kompressorlarm
+  Connected: Ansluten
   Cooling: Kyla
+  Defrost: Avfrostning
   Energy storage: Energilagring
   Ext. hot water: Ext. varmvatten
+  External power limiting: Extern effektbegränsning
+  Filter replacement: Filterbyte
   Heating: Värme
+  High outdoor temperature: Hög utetemperatur
   Hot water: Varmvatten
   Hot water boost: Varmvatten-boost
   Idle: Vilande
   Inactive: Inaktiv
   Intermittent: Intermittent
+  Limited connection: Begränsad anslutning
+  Low flow: Lågt flöde
+  Low outdoor temperature: Låg utetemperatur
   Manual: Manuellt
+  'No': Nej
   No alarm: Inget larm
   'Off': Från
   'On': Till
   No data: Inga data
+  Not carried out: Ej genomförd
+  Not connected: Ej ansluten
   Open: Öppen
   Open to pool: Öppen mot pool
   Opening: Öppnar
+  Operating mode: Driftläge
+  Other: Övrigt
   Own setting: Egen inställning
   Passive: Passiv
   Pool: Pool
@@ -216,7 +232,11 @@ value_mappings:
   Running: Kör
   Saving: Besparing
   Saving PLUS: Besparing PLUS
+  Schedule / holiday: Schema / semester
   Starting: Startar
+  Stopping: Stoppar
+  Successful: Lyckades
+  Tariff: Tariff
   Transfer: Transfer
   Underfloor heating: Golvvärme
   Normal: Normal
@@ -233,3 +253,7 @@ value_mappings:
   Fixed delta: Fast delta
   Holiday: Semester
   Away mode: Bortaläge
+  Unsuccessful: Misslyckades
+  Waiting: Väntar
+  Waiting for compressor stop: Väntar på kompressorstopp
+  Waiting for hot water: Väntar på varmvatten

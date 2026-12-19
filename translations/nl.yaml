@@ -188,34 +188,50 @@ value_mappings:
   Active: Actief
   Active alarm: Actief alarm
   Additional heat only: Alleen bijverw
+  Alarms: Alarmen
   Auto: Auto
   Blocking: Blokkering
+  Cancelling: Annuleren
   CO2: CO2
   Calibration: Kalibratie
   Closed: Gesloten
   Closed to pool: Gesloten naar zwembad
   Closing: Sluiten
   Comfort: Comfort
+  Compressor alarm: Compressoralarm
+  Connected: Verbonden
   Cooling: Koeling
+  Defrost: Ontdooien
   Energy storage: Energieopslag
   Ext. hot water: Ext. warmtapwater
+  External power limiting: Externe vermogensbegrenzing
+  Filter replacement: Filtervervanging
   Heating: Verwarming
+  High outdoor temperature: Hoge buitentemperatuur
   Hot water: Warmtapwater
   Hot water boost: Warm water boost
   Idle: In rust
   Inactive: Inactief
   Intermittent: Intermitterend
+  Limited connection: Beperkte verbinding
+  Low flow: Laag debiet
+  Low outdoor temperature: Lage buitentemperatuur
   Low price: Lage prijs
   Manual: Handmatig
+  'No': Nee
   No alarm: Geen alarm
   No data: Geen gegevens
   Normal: Normaal
+  Not carried out: Niet uitgevoerd
+  Not connected: Niet verbonden
   Not used: Niet gebruikt
   'Off': Uit
   'On': Aan
   Open: Open
   Open to pool: Open naar zwembad
   Opening: Openen
+  Operating mode: Bedrijfsmodus
+  Other: Overig
   Overcapacity: Overcapaciteit
   Own setting: Eigen instelling
   Passive: Passief
@@ -228,7 +244,11 @@ value_mappings:
   Running: Draait
   Saving: Opslaan
   Saving PLUS: Opslaan PLUS
+  Schedule / holiday: Schema / vakantie
   Starting: Starten
+  Stopping: Stoppen
+  Successful: Geslaagd
+  Tariff: Tarief
   Transfer: Overdracht
   Underfloor heating: Vloerverwarm.
   Small: Klein
@@ -245,3 +265,7 @@ value_mappings:
   HW circulation: WW-circulatie
   Ext. HM pump: Ext. cv-pomp
   Smart control: Smart Control
+  Unsuccessful: Mislukt
+  Waiting: Wachten
+  Waiting for compressor stop: Wachten op compressorstop
+  Waiting for hot water: Wachten op warm water

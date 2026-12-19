@@ -181,32 +181,55 @@ configuration:
 value_mappings:
   Active: Activ
   Additional heat only: Doar înc. aux.
+  Alarms: Alarme
   Auto: Automat
   Blocking: Blocare
+  Cancelling: Anulare
   Closed: Închis
+  Compressor alarm: Alarmă compresor
+  Connected: Conectat
   Cooling: Răcire
+  Defrost: Dezghețare
   Delta temp: Delta Temp.
   Energy storage: Stocare energie
+  External power limiting: Limitare externă a puterii
+  Filter replacement: Înlocuire filtru
   Heating: Încălzire
+  High outdoor temperature: Temperatură exterioară ridicată
   Hot water: Apă caldă
   Inactive: Inactiv
   Intermittent: Intermitent
   Large: Ridicat
+  Limited connection: Conexiune limitată
+  Low flow: Debit scăzut
+  Low outdoor temperature: Temperatură exterioară scăzută
   Low price: Preț scăzut
   Manual: Manual
   Medium: Mediu
+  'No': Nu
   No data: Fără date
   Normal: Normal
   'Off': Oprit
   'On': Pornit
+  Not carried out: Neefectuat
+  Not connected: Neconectat
   Open: Deschis
+  Operating mode: Mod de funcționare
+  Other: Altele
   Overcapacity: Supracapacitate
   Own setting: Setări proprii
   Pool: Piscină
+  Pool 2: Piscină 2
+  Preheating: Preîncălzire
   Radiator: Radiator
   Radiator & Underfloor heating: Rad + înc.pard.
+  Running: În funcțiune
+  Schedule / holiday: Program / concediu
   Small: Scăzut
+  Stopping: Oprire
+  Successful: Reușit
   Target temp: Temp. dorită
+  Tariff: Tarif
   Underfloor heating: Încălz. pardos.
   Price per kWh: Preț pe kWh
   Holiday: Vacanță
@@ -221,3 +244,7 @@ value_mappings:
   Saving: Economisire
   Saving PLUS: Econ. PLUS
   Smart control: Control inteligent
+  Unsuccessful: Eșuat
+  Waiting: Așteptare
+  Waiting for compressor stop: Se așteaptă oprirea compresorului
+  Waiting for hot water: Se așteaptă apă caldă

@@ -192,30 +192,46 @@ value_mappings:
   Active: Activo
   Active alarm: Alarma activa
   Additional heat only: Solo apoyo ext.
+  Alarms: Alarmas
   Auto: Auto
+  Cancelling: Cancelando
   CO2: CO2
   Calibration: Calibración
   Closed: Cerrado
   Closed to pool: Cerrado a la piscina
   Closing: Cerrando
   Comfort: Confort
+  Compressor alarm: Alarma del compresor
+  Connected: Conectado
   Cooling: Refrigeración
+  Defrost: Desescarche
   Energy storage: Almacén de energía
   Ext. hot water: ACS ext
+  External power limiting: Limitación externa de potencia
+  Filter replacement: Cambio de filtro
   Heating: Calefacción
+  High outdoor temperature: Temperatura exterior alta
   Hot water: ACS
   Hot water boost: Impulso de agua caliente
   Idle: En reposo
   Inactive: Inactivo
   Intermittent: Intermitente
+  Limited connection: Conexión limitada
+  Low flow: Caudal bajo
+  Low outdoor temperature: Temperatura exterior baja
   Manual: Manual
+  'No': No
   No alarm: Sin alarma
   'Off': Apagado
   'On': Encendido
   No data: Sin datos
+  Not carried out: No realizado
+  Not connected: No conectado
   Open: Abierto
   Open to pool: Abierto a la piscina
   Opening: Abriendo
+  Operating mode: Modo de funcionamiento
+  Other: Otro
   Own setting: Conf. propia
   Passive: Pasivo
   Pool: Piscina
@@ -227,7 +243,11 @@ value_mappings:
   Running: En funcionamiento
   Saving: Ahorro
   Saving PLUS: Ahorro PLUS
+  Schedule / holiday: Programación / vacaciones
   Starting: Iniciando
+  Stopping: Parando
+  Successful: Correcto
+  Tariff: Tarifa
   Transfer: Transfer.
   Underfloor heating: Cal. suelo rad.
   Small: Baja
@@ -246,3 +266,7 @@ value_mappings:
   Away mode: Modo Fuera
   Cool. mode ind. w delay: Ind. modo refr. con retraso
   Smart control: Control inteligente
+  Unsuccessful: Fallido
+  Waiting: En espera
+  Waiting for compressor stop: Esperando parada del compresor
+  Waiting for hot water: Esperando agua caliente

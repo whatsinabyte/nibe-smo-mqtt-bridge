@@ -48,6 +48,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a controller with ACS switched off reads "Off" and not a bare 0.
   Priority (55000) shows 71 as "Energy storage". Both come from the
   firmware's value list for these read-only points and are translated.
+- **Eleven more status points show words instead of numbers**: EP15 status
+  and operating priority (14953, 14954), defrosting (21058), compressor
+  status (23835), the "blocked by" points (21004, 21005, 22416, 22446),
+  calibration and test status (4551, 33482) and the connection status 61575.
+  The labels are the firmware's value lists, translated, and are used only
+  where the controller reports an input register without a unit. On any other
+  controller the point stays as it was.
 
 ---
 
