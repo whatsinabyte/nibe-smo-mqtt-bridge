@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.6.3] — 2026-12-19
+
+**Check your automations before updating.** Activate forced control (3754),
+Heat pump test silent mode (22150) and Holiday function status (1948) are now
+read-only sensors, so an automation or script that writes to them stops
+working. Four more system type codes are recognised, which clears the
+unknown-code notification for those systems.
+
 ### Added
 
 - **Four more system type codes are recognised**, reported by users through
@@ -32,6 +42,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   **Check your automations:** the three entities keep their unique ids but
   become sensors, so an automation or script that writes to them stops
   working.
+
+- **PyYAML 6.0.5**, which limits base-60 integer parsing and fixes merge-key
+  regressions of 6.0.4.
 
 ---
 
