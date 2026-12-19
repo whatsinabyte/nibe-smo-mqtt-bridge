@@ -9,6 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The compressor status (23675) shows Preheating, Waiting, Running, Off or
+  Defrost** instead of a number.
+
 ---
 
 ## [1.6.4] — 2026-12-19

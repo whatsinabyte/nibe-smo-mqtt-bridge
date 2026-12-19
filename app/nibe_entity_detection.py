@@ -333,6 +333,8 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
             7: "Active",
             8: "Off",
         },
+        # Status (compressor) — an S1155 reads 3, Running
+        23675: {1: "Preheating", 2: "Waiting", 3: "Running", 4: "Off", 5: "Defrost", 6: "Off"},
         2702: {10: "Off", 20: "Opening", 30: "Closing"},
         2703: {10: "Off", 20: "Opening", 30: "Closing"},
         # On/Off status — no firmware description
@@ -627,6 +629,7 @@ MAPPING_STATUS: dict[int, str] = {
     23142: "confirmed",
     23143: "confirmed",
     23144: "confirmed",
+    23675: "confirmed",  # firmware 4.15 value list; 3 (Running) seen on an S1155
     # INPUT_ONLY_LABELS: the firmware 4.15 value lists, none seen live yet.
     4551: "confirmed",
     1045: "confirmed",

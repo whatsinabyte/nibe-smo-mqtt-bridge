@@ -5126,6 +5126,18 @@ class TestGroundSourceS1155Points(unittest.TestCase):
 
         self.assertEqual(get_entity_options(1948, ""), [])
 
+    def test_compressor_status_23675_has_labels(self):
+        """23675 reads 3 on an S1155 (Running); the other states are the
+        firmware 4.15 value list."""
+        from nibe_entity_detection import _lookup_manual_mapping, mapping_status
+
+        labels = _lookup_manual_mapping(23675)
+        self.assertEqual(labels[3], "Running")
+        self.assertEqual(
+            set(labels.values()), {"Preheating", "Waiting", "Running", "Off", "Defrost"}
+        )
+        self.assertEqual(mapping_status(23675), "confirmed")
+
     def test_labels_the_controller_menu_confirmed(self):
         """Read on an SMO S40 on firmware 4.15: Slovene is 17 and Slovak 22 in
         menu 4.9, the GP10 cooling pump (4778) offers Manual / Auto in menu
