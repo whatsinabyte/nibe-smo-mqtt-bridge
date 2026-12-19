@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.6.5] — 2026-12-19
+
+The add-on now speaks nine more languages, and a few more status labels are
+translated.
+
 ### Added
 
 - **Nine more languages** (Bosnian, Croatian, Faroese, Greek, Icelandic,
