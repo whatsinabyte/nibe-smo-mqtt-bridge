@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Four more system type codes are recognised**, reported by users through
+  the unknown-code notification: heat pump type 21 (F2050-6, air/water) and
+  controller types 60 (S1156), 61 (S1256) and 76 (S735), which have the
+  controller built in and are ground-source.
+
 ### Changed
 
 - **Holiday function status (1948) is a read-only sensor; -1 reads "No

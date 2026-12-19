@@ -477,6 +477,7 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
             31: "F2040-8",
             32: "F2040-12",
             33: "F2040-16",
+            21: "F2050-6",
             40: "SMO S40",
         },
         2527: {
@@ -487,8 +488,12 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
             31: "F2040-8",
             32: "F2040-12",
             33: "F2040-16",
+            21: "F2050-6",
             40: "SMO S40",
             55: "S1155",
+            60: "S1156",
+            61: "S1256",
+            76: "S735",
         },
         4790: {0: "Off", 1: "Comfort", 2: "Saving", 3: "Saving PLUS"},
         # Smart Energy Source control method

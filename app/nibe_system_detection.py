@@ -25,6 +25,7 @@ HEAT_PUMP_TYPE_FAMILY: dict[int, str] = {
     16: "air_water",  # S2125-8
     17: "air_water",  # S2125-12
     18: "air_water",  # S2125-16
+    21: "air_water",  # F2050-6
     30: "air_water",  # F2040-6
     31: "air_water",  # F2040-8
     32: "air_water",  # F2040-12
@@ -36,6 +37,9 @@ HEAT_PUMP_TYPE_FAMILY: dict[int, str] = {
 # units, so the controller alone says nothing about the family.
 CONTROLLER_TYPE_FAMILY: dict[int, str] = {
     55: "water_water",  # S1155
+    60: "water_water",  # S1156
+    61: "water_water",  # S1256
+    76: "water_water",  # S735
 }
 
 

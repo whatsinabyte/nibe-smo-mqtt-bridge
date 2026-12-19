@@ -41,6 +41,19 @@ class TestDetectSystem(unittest.TestCase):
         self.assertIsNone(det.heat_pump_code)
         self.assertTrue(det.recognised)
 
+    def test_codes_reported_by_users_are_recognised(self):
+        """Reported through the unknown-code notification (issues #186,
+        #189, #190, #191, #195)."""
+        det = sd.detect_system(40, 21)
+        self.assertEqual(det.heat_pump_label, "F2050-6")
+        self.assertEqual(det.family, "air_water")
+        self.assertTrue(det.recognised)
+        for code, label in ((60, "S1156"), (61, "S1256"), (76, "S735")):
+            det = sd.detect_system(code, 0)
+            self.assertEqual(det.controller_label, label)
+            self.assertEqual(det.family, "water_water")
+            self.assertTrue(det.recognised)
+
     def test_name_family_stands_when_the_codes_say_nothing(self):
         self.assertEqual(sd.detect_system(40, None, "air_water").family, "air_water")
         self.assertIsNone(sd.detect_system(40, None, None).family)
