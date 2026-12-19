@@ -180,12 +180,16 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
+  Activates: Aktiveres
   Active: Aktiv
   Active alarm: Aktiv alarm
   Additional heat only: Kun tilskud
+  Alarm: Alarm
   Alarms: Alarmer
   Auto: Auto
+  Blocked: Blokeret
   Cancelling: Annullerer
+  Charging: Lader
   CO2: CO2
   Calibration: Kalibrering
   Closed: Lukket
@@ -195,11 +199,14 @@ value_mappings:
   Compressor alarm: Kompressoralarm
   Connected: Tilsluttet
   Cooling: Køling
+  Deactivates: Deaktiveres
   Defrost: Afrimning
+  Discharging: Aflader
   Energy storage: Energilager
   Ext. hot water: Ekst. varmtvand
   External power limiting: Ekstern effektbegrænsning
   Filter replacement: Filterskift
+  Forced control: Tvangsstyring
   Heating: Varme
   High outdoor temperature: Høj udetemperatur
   Hot water: Varmtvand
@@ -216,6 +223,8 @@ value_mappings:
   'Off': Fra
   'On': Til
   No data: Ingen data
+  None: Ingen
+  Not active: Ikke aktiv
   Not carried out: Ikke udført
   Not connected: Ikke tilsluttet
   Open: Åben
@@ -235,11 +244,14 @@ value_mappings:
   Saving: Besparelse
   Saving PLUS: Besparelse PLUS
   Schedule / holiday: Skema / ferie
+  Scheduling: Planlægning
+  Standby: Standby
   Starting: Starter
   Stopping: Stopper
   Successful: Vellykket
   Tariff: Tarif
   Transfer: Transfer
+  Undefined: Udefineret
   Underfloor heating: Gulvvarme
   Normal: Normal
   Blocking: Blokering

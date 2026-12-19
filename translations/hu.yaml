@@ -178,20 +178,27 @@ configuration:
 # Only labels NIBE's Hungarian installer manual (VVM S320 IHB HU 2327-1)
 # names; any other label stays English.
 value_mappings:
+  Activates: Aktiválódik
   Active: Aktív
   Additional heat only: Csak kieg. fűtés
+  Alarm: Riasztás
   Alarms: Riasztások
   Auto: Auto
+  Blocked: Blokkolva
   Blocking: Letiltás
   Cancelling: Megszakítás
+  Charging: Töltés
   Closed: Zárt
   Compressor alarm: Kompresszorriasztás
   Connected: Csatlakoztatva
   Cooling: Hűtés
+  Deactivates: Deaktiválódik
   Defrost: Leolvasztás
+  Discharging: Kisütés
   Energy storage: Energiatárolás
   External power limiting: Külső teljesítménykorlátozás
   Filter replacement: Szűrőcsere
+  Forced control: Kényszervezérlés
   Heating: Fűtés
   High outdoor temperature: Magas kültéri hőmérséklet
   Hot water: Melegvíz
@@ -206,9 +213,11 @@ value_mappings:
   Medium: Közepes
   'No': Nem
   No data: Nincs adat
+  None: Nincs
   Normal: Normál
   'Off': Ki
   'On': Be
+  Not active: Nem aktív
   Not carried out: Nem történt meg
   Not connected: Nincs csatlakoztatva
   Open: Nyitott
@@ -224,10 +233,13 @@ value_mappings:
   Radiator & Underfloor heating: Rad + padlóf.
   Running: Üzemel
   Schedule / holiday: Ütemezés / szabadság
+  Scheduling: Ütemezés
   Small: Alacsony
+  Standby: Készenlét
   Stopping: Leállítás
   Successful: Sikeres
   Tariff: Tarifa
+  Undefined: Nem meghatározott
   Underfloor heating: Padlóf.
   Holiday: Vakáció
   Away mode: Távol mód

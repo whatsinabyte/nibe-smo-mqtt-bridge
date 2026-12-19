@@ -189,12 +189,16 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
+  Activates: Activándose
   Active: Activo
   Active alarm: Alarma activa
   Additional heat only: Solo apoyo ext.
+  Alarm: Alarma
   Alarms: Alarmas
   Auto: Auto
+  Blocked: Bloqueado
   Cancelling: Cancelando
+  Charging: Cargando
   CO2: CO2
   Calibration: Calibración
   Closed: Cerrado
@@ -204,11 +208,14 @@ value_mappings:
   Compressor alarm: Alarma del compresor
   Connected: Conectado
   Cooling: Refrigeración
+  Deactivates: Desactivándose
   Defrost: Desescarche
+  Discharging: Descargando
   Energy storage: Almacén de energía
   Ext. hot water: ACS ext
   External power limiting: Limitación externa de potencia
   Filter replacement: Cambio de filtro
+  Forced control: Control forzado
   Heating: Calefacción
   High outdoor temperature: Temperatura exterior alta
   Hot water: ACS
@@ -225,6 +232,8 @@ value_mappings:
   'Off': Apagado
   'On': Encendido
   No data: Sin datos
+  None: Ninguno
+  Not active: No activo
   Not carried out: No realizado
   Not connected: No conectado
   Open: Abierto
@@ -244,11 +253,14 @@ value_mappings:
   Saving: Ahorro
   Saving PLUS: Ahorro PLUS
   Schedule / holiday: Programación / vacaciones
+  Scheduling: Programación
+  Standby: Reposo
   Starting: Iniciando
   Stopping: Parando
   Successful: Correcto
   Tariff: Tarifa
   Transfer: Transfer.
+  Undefined: Sin definir
   Underfloor heating: Cal. suelo rad.
   Small: Baja
   Medium: Media

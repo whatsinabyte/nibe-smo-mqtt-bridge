@@ -178,12 +178,16 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
+  Activates: Aktiveras
   Active: Aktiv
   Active alarm: Aktivt larm
   Additional heat only: Endast tillsats
-  Alarms: Larm
+  Alarm: Larm
+  Alarms: Larmlista
   Auto: Auto
+  Blocked: Blockerad
   Cancelling: Avbryter
+  Charging: Laddar
   CO2: CO2
   Calibration: Kalibrering
   Closed: Stängd
@@ -193,11 +197,14 @@ value_mappings:
   Compressor alarm: Kompressorlarm
   Connected: Ansluten
   Cooling: Kyla
+  Deactivates: Avaktiveras
   Defrost: Avfrostning
+  Discharging: Laddar ur
   Energy storage: Energilagring
   Ext. hot water: Ext. varmvatten
   External power limiting: Extern effektbegränsning
   Filter replacement: Filterbyte
+  Forced control: Tvångsstyrning
   Heating: Värme
   High outdoor temperature: Hög utetemperatur
   Hot water: Varmvatten
@@ -214,6 +221,8 @@ value_mappings:
   'Off': Från
   'On': Till
   No data: Inga data
+  None: Ingen
+  Not active: Ej aktiv
   Not carried out: Ej genomförd
   Not connected: Ej ansluten
   Open: Öppen
@@ -233,11 +242,14 @@ value_mappings:
   Saving: Besparing
   Saving PLUS: Besparing PLUS
   Schedule / holiday: Schema / semester
+  Scheduling: Schemaläggning
+  Standby: Standby
   Starting: Startar
   Stopping: Stoppar
   Successful: Lyckades
   Tariff: Tariff
   Transfer: Transfer
+  Undefined: Odefinierad
   Underfloor heating: Golvvärme
   Normal: Normal
   Blocking: Blockering

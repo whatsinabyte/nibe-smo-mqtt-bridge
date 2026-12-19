@@ -175,12 +175,16 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
+  Activates: Aktivuje se
   Active: Aktivní
   Active alarm: Aktivní alarm
   Additional heat only: Pouze příd. zdr.
+  Alarm: Alarm
   Alarms: Alarmy
   Auto: Automat.
+  Blocked: Blokováno
   Cancelling: Rušení
+  Charging: Nabíjení
   CO2: CO2
   Calibration: Kalibrace
   Closed: Zavřeno
@@ -190,11 +194,14 @@ value_mappings:
   Compressor alarm: Porucha kompresoru
   Connected: Připojeno
   Cooling: Chlazení
+  Deactivates: Deaktivuje se
   Defrost: Odmrazování
+  Discharging: Vybíjení
   Energy storage: Akumulace energie
   Ext. hot water: Ext. teplá voda
   External power limiting: Externí omezení výkonu
   Filter replacement: Výměna filtru
+  Forced control: Nucené řízení
   Heating: Vytápění
   High outdoor temperature: Vysoká venkovní teplota
   Hot water: Teplá voda
@@ -211,6 +218,8 @@ value_mappings:
   'Off': Vypnuto
   'On': Zapnuto
   No data: Žádná data
+  None: Žádný
+  Not active: Neaktivní stav
   Not carried out: Neprovedeno
   Not connected: Nepřipojeno
   Open: Otevřeno
@@ -230,11 +239,14 @@ value_mappings:
   Saving: Úspora
   Saving PLUS: Úspora PLUS
   Schedule / holiday: Plán / dovolená
+  Scheduling: Plánování
+  Standby: Pohotovost
   Starting: Spouštění
   Stopping: Zastavování
   Successful: Úspěšné
   Tariff: Tarif
   Transfer: Přenos
+  Undefined: Nedefinováno
   Underfloor heating: Podlahové topení
   Normal: Normální
   Blocking: Blokování

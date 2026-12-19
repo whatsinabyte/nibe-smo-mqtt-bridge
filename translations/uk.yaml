@@ -171,20 +171,27 @@ configuration:
 # Only labels NIBE's Ukrainian installer manual (SMO S40 IHB UK 2515-2)
 # names; any other label stays English.
 value_mappings:
+  Activates: Активується
   Active: Активно
   Additional heat only: Дод. тіль. теп.
+  Alarm: Тривога
   Alarms: Аварії
   Auto: Авто
+  Blocked: Заблоковано
   Blocking: Блокування
   Cancelling: Скасування
+  Charging: Заряджання
   Closed: Закритий
   Compressor alarm: Аварія компресора
   Connected: Підключено
   Cooling: Охолодження
+  Deactivates: Деактивується
   Defrost: Розморожування
+  Discharging: Розряджання
   Energy storage: Накопичення енергії
   External power limiting: Зовнішнє обмеження потужності
   Filter replacement: Заміна фільтра
+  Forced control: Примусове керування
   Heating: Опалення
   High outdoor temperature: Висока зовнішня температура
   Hot water: Гаряча вода
@@ -199,9 +206,11 @@ value_mappings:
   Medium: Середній
   'No': Ні
   No data: Немає даних
+  None: Немає
   Normal: Нормальний
   'Off': Вимкнено
   'On': Увімкнено
+  Not active: Не активно зараз
   Not carried out: Не виконано
   Not connected: Не підключено
   Open: Відкритий
@@ -214,10 +223,13 @@ value_mappings:
   Radiator: Радіатор
   Running: Працює
   Schedule / holiday: Розклад / відпустка
+  Scheduling: Планування
   Small: Маленький
+  Standby: Очікування режиму
   Stopping: Зупинка
   Successful: Успішно
   Tariff: Тариф
+  Undefined: Не визначено
   Underfloor heating: Тепла підлога
   Holiday: Свято
   Away mode: Ре. «Не вдо.»

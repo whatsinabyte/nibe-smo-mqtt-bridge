@@ -168,18 +168,25 @@ configuration:
 # Only labels NIBE's Slovenian installer manual (SMO S40 IHB SL 2515-3)
 # names; any other label stays English.
 value_mappings:
+  Activates: Se aktivira
   Active: Aktivno
+  Alarm: Alarm
   Alarms: Alarmi
   Auto: Samod.
+  Blocked: Blokirano
   Blocking: Blokada
   Cancelling: Preklic
+  Charging: Polnjenje
   Compressor alarm: Alarm kompresorja
   Connected: Povezano
   Cooling: Hlajenje
+  Deactivates: Se deaktivira
   Defrost: Odmrzovanje
+  Discharging: Praznjenje
   Energy storage: Shranjevanje energije
   External power limiting: Zunanja omejitev moči
   Filter replacement: Zamenjava filtra
+  Forced control: Prisilno krmiljenje
   Heating: Ogrevanje
   High outdoor temperature: Visoka zunanja temperatura
   Hot water: Topla voda
@@ -194,9 +201,11 @@ value_mappings:
   Medium: Srednja
   'No': Ne
   No data: Ni podatkov
+  None: Brez
   Normal: Normalni
   'Off': Izklop
   'On': Vklop
+  Not active: Ni aktivno zdaj
   Not carried out: Ni izvedeno
   Not connected: Ni povezano
   Operating mode: Način delovanja
@@ -208,6 +217,7 @@ value_mappings:
   Price per kWh: Cena na kWh
   Running: Deluje
   Schedule / holiday: Urnik / dopust
+  Scheduling: Načrtovanje
   Small: Majhna
   Holiday: Praznik
   Away mode: Režim Zdoma
@@ -220,9 +230,11 @@ value_mappings:
   Additional heat only: Le dodat. grelnik
   Smart control: Pametno krmiljenje
   Radiator: Radiator
+  Standby: Pripravljenost
   Stopping: Ustavljanje
   Successful: Uspešno
   Tariff: Tarifa
+  Undefined: Nedoločeno
   Underfloor heating: Talno ogrevanje
   Radiator & Underfloor heating: Rad. in talno ogr.
   Unsuccessful: Neuspešno

@@ -173,20 +173,27 @@ configuration:
 # Only labels NIBE's Lithuanian installer manual (VVM S320 IHB LT 2327-1)
 # names; any other label stays English.
 value_mappings:
+  Activates: Aktyvuojama
   Active: Aktyvus
   Additional heat only: Tik pap. šil. sist.
+  Alarm: Aliarmas
   Alarms: Aliarmai
   Auto: Automatinis
+  Blocked: Užblokuota
   Blocking: Blokavimas
   Cancelling: Atšaukiama
+  Charging: Įkrovimas
   Closed: Uždaras
   Compressor alarm: Kompresoriaus aliarmas
   Connected: Prijungta
   Cooling: Vėsinimas
+  Deactivates: Deaktyvuojama
   Defrost: Atitirpdymas
+  Discharging: Iškrovimas
   Energy storage: Energijos kaupimas
   External power limiting: Išorinis galios ribojimas
   Filter replacement: Filtro keitimas
+  Forced control: Priverstinis valdymas
   Heating: Šildymas
   High outdoor temperature: Aukšta lauko temperatūra
   Hot water: Karštas vanduo
@@ -200,9 +207,11 @@ value_mappings:
   Medium: Vidutinis
   'No': Ne
   No data: Nėra duomenų
+  None: Nėra
   Normal: Normalus
   'Off': Išjungta
   'On': Įjungta
+  Not active: Neaktyvu
   Not carried out: Neatlikta
   Not connected: Neprijungta
   Open: Atviras
@@ -217,10 +226,13 @@ value_mappings:
   Radiator & Underfloor heating: Rad. + grind. šild.
   Running: Veikia
   Schedule / holiday: Tvarkaraštis / atostogos
+  Scheduling: Planavimas
   Small: Mažas
+  Standby: Budėjimo režimas
   Stopping: Stabdoma
   Successful: Sėkminga
   Tariff: Tarifas
+  Undefined: Neapibrėžta
   Underfloor heating: Grind. šildymas
   Holiday: Atostogos
   Away mode: Išvykimo rež.

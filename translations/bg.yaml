@@ -176,20 +176,27 @@ configuration:
 # Only labels NIBE's Bulgarian installer manual (SMO S40 IHB BG 2633-1)
 # names; any other label stays English.
 value_mappings:
+  Activates: Активира се
   Active: Активен
+  Alarm: Аларма
   Alarms: Аларми
   Auto: Автоматичен
+  Blocked: Блокирано
   Blocking: Блокиране
   Cancelling: Отмяна
+  Charging: Зареждане
   Closed: Затворен
   Comfort: Комфорт
   Compressor alarm: Авария на компресора
   Connected: Свързан
   Cooling: Охлаждане
+  Deactivates: Деактивира се
   Defrost: Размразяване
+  Discharging: Разреждане
   Energy storage: Енергийно съхранение
   External power limiting: Външно ограничаване на мощността
   Filter replacement: Смяна на филтъра
+  Forced control: Принудително управление
   Heating: Отопление
   High outdoor temperature: Висока външна температура
   Hot water: Топла вода
@@ -204,9 +211,11 @@ value_mappings:
   Medium: Среден
   'No': Не
   No data: Няма данни
+  None: Няма
   Normal: Нормален
   'Off': Изключване
   'On': Включване
+  Not active: Не е активно
   Not carried out: Не е извършено
   Not connected: Не е свързан
   Open: Отворен
@@ -221,15 +230,18 @@ value_mappings:
   Saving: Икономия
   Saving PLUS: Икон. ПЛЮС
   Schedule / holiday: График / почивка
+  Scheduling: Графикиране
   Small: Малък
   Holiday: Ваканция
   Away mode: Рж Изв дом
   HW circulation: Циркул ТВ
   Ext. HM pump: Външ. п HM
   Additional heat only: Само д т
+  Standby: Готовност
   Stopping: Спиране
   Successful: Успешно
   Tariff: Тарифа
+  Undefined: Недефинирано
   Underfloor heating: Подово отопл
   Radiator & Underfloor heating: Рад. + под. от
   Own setting: Собств

@@ -185,12 +185,16 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
+  Activates: Aktivoituu
   Active: Aktiivinen
   Active alarm: Aktiivinen hälytys
   Additional heat only: Vain lisälämpö
+  Alarm: Hälytys
   Alarms: Hälytykset
   Auto: Auto
+  Blocked: Estetty
   Cancelling: Perutaan
+  Charging: Lataus
   CO2: CO2
   Calibration: Kalibrointi
   Closed: Suljettu
@@ -200,11 +204,14 @@ value_mappings:
   Compressor alarm: Kompressorin hälytys
   Connected: Yhdistetty
   Cooling: Jäähdytys
+  Deactivates: Deaktivoituu
   Defrost: Sulatus
+  Discharging: Purku
   Energy storage: Energiavarasto
   Ext. hot water: Ulk. lämminvesi
   External power limiting: Ulkoinen tehonrajoitus
   Filter replacement: Suodattimen vaihto
+  Forced control: Pakko-ohjaus
   Heating: Lämmitys
   High outdoor temperature: Korkea ulkolämpötila
   Hot water: Käyttövesi
@@ -221,6 +228,8 @@ value_mappings:
   'Off': Pois
   'On': Päällä
   No data: Ei tietoja
+  None: Ei mitään
+  Not active: Ei käytössä
   Not carried out: Ei suoritettu
   Not connected: Ei yhdistetty
   Open: Auki
@@ -240,11 +249,14 @@ value_mappings:
   Saving: Säästö
   Saving PLUS: Säästö PLUS
   Schedule / holiday: Aikataulu / loma
+  Scheduling: Ajastus
+  Standby: Valmiustila
   Starting: Käynnistyy
   Stopping: Pysäytetään
   Successful: Onnistui
   Tariff: Tariffi
   Transfer: Siirto
+  Undefined: Määrittelemätön
   Underfloor heating: Lattialämmitys
   Normal: Normaali
   Blocking: Esto

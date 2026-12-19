@@ -172,20 +172,27 @@ configuration:
 # Only labels NIBE's Russian installer manuals (VVM S320 IHB RU 2327-1,
 # SMO S40 IHB RU 2515-3) name; any other label stays English.
 value_mappings:
+  Activates: Активируется
   Active: Активно
   Additional heat only: Тол. доп. от.
+  Alarm: Тревога
   Alarms: Аварии
   Auto: Авто
+  Blocked: Заблокировано
   Blocking: Блокировка
   Cancelling: Отмена
+  Charging: Зарядка
   Closed: Закрыт
   Compressor alarm: Авария компрессора
   Connected: Подключено
   Cooling: Охлаждение
+  Deactivates: Деактивируется
   Defrost: Оттайка
+  Discharging: Разрядка
   Energy storage: Накопление энергии
   External power limiting: Внешнее ограничение мощности
   Filter replacement: Замена фильтра
+  Forced control: Принудительное управление
   Heating: Отопление
   High outdoor temperature: Высокая наружная температура
   Hot water: Горячая вода
@@ -200,9 +207,11 @@ value_mappings:
   Medium: Средняя
   'No': Нет
   No data: Нет данных
+  None: Отсутствует
   Normal: Нормальный
   'Off': Выкл.
   'On': Вкл.
+  Not active: Не активно сейчас
   Not carried out: Не выполнено
   Not connected: Не подключено
   Open: Открыт
@@ -216,10 +225,13 @@ value_mappings:
   Radiator: Радиатор
   Running: Работает
   Schedule / holiday: Расписание / отпуск
+  Scheduling: Планирование
   Small: Малая
+  Standby: Ожидание режима
   Stopping: Остановка
   Successful: Успешно
   Tariff: Тариф
+  Undefined: Не определено
   Underfloor heating: Подогр. пола
   Holiday: Отпуск
   Away mode: Реж. отсут.

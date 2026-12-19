@@ -179,21 +179,28 @@ configuration:
 # Only labels NIBE's Romanian installer manuals (SMO S40 IHB RO 2016-1,
 # VVM S320 IHB RO 2327-1) name; any other label stays English.
 value_mappings:
+  Activates: Se activează
   Active: Activ
   Additional heat only: Doar înc. aux.
+  Alarm: Alarmă
   Alarms: Alarme
   Auto: Automat
+  Blocked: Blocat
   Blocking: Blocare
   Cancelling: Anulare
+  Charging: Încărcare
   Closed: Închis
   Compressor alarm: Alarmă compresor
   Connected: Conectat
   Cooling: Răcire
+  Deactivates: Se dezactivează
   Defrost: Dezghețare
   Delta temp: Delta Temp.
+  Discharging: Descărcare
   Energy storage: Stocare energie
   External power limiting: Limitare externă a puterii
   Filter replacement: Înlocuire filtru
+  Forced control: Comandă forțată
   Heating: Încălzire
   High outdoor temperature: Temperatură exterioară ridicată
   Hot water: Apă caldă
@@ -208,9 +215,11 @@ value_mappings:
   Medium: Mediu
   'No': Nu
   No data: Fără date
+  None: Niciunul
   Normal: Normal
   'Off': Oprit
   'On': Pornit
+  Not active: Neactiv acum
   Not carried out: Neefectuat
   Not connected: Neconectat
   Open: Deschis
@@ -225,11 +234,14 @@ value_mappings:
   Radiator & Underfloor heating: Rad + înc.pard.
   Running: În funcțiune
   Schedule / holiday: Program / concediu
+  Scheduling: Programare
   Small: Scăzut
+  Standby: Standby
   Stopping: Oprire
   Successful: Reușit
   Target temp: Temp. dorită
   Tariff: Tarif
+  Undefined: Nedefinit
   Underfloor heating: Încălz. pardos.
   Price per kWh: Preț pe kWh
   Holiday: Vacanță

@@ -48,26 +48,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a controller with ACS switched off reads "Off" and not a bare 0.
   Priority (55000) shows 71 as "Energy storage". Both come from the
   firmware's value list for these read-only points and are translated.
-- **Eleven more status points show words instead of numbers**: EP15 status
-  and operating priority (14953, 14954), defrosting (21058), compressor
-  status (23835), the "blocked by" points (21004, 21005, 22416, 22446),
-  calibration and test status (4551, 33482) and the connection status 61575.
+- **23 more status points show words instead of numbers**, among them EP15
+  status and operating priority (14953, 14954), defrosting (21058),
+  compressor status (23835) and (23677), the "blocked by" points (21004,
+  21005, 22416, 22446), calibration and test status (4551, 33482), the
+  connection status 61575, outdoor air mixing (1045), several "Status"
+  points (25047, 25364, 55027, 28599, 1772, 1944), "Limited by" (29670),
+  compressor phase (4954) and operating prioritisation (10732, 56688).
   The labels are the firmware's value lists, translated, and are used only
   where the controller reports an input register without a unit. On any other
   controller the point stays as it was.
-
----
-
-## [1.6.3] — 2026-12-19
-
-**Check your automations before updating.** Activate forced control (3754),
-Heat pump test silent mode (22150) and Holiday function status (1948) are now
-read-only sensors, so an automation or script that writes to them stops
-working. Four more system type codes are recognised, which clears the
-unknown-code notification for those systems.
-
-### Added
-
 - **Four more system type codes are recognised**, reported by users through
   the unknown-code notification: heat pump type 21 (F2050-6, air/water) and
   controller types 60 (S1156), 61 (S1256) and 76 (S735), which have the

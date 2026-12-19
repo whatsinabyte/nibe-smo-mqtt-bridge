@@ -169,20 +169,27 @@ configuration:
 # Only labels NIBE's Estonian installer manuals (VVM S320 IHB ET 2327-1,
 # SMO S40 IHB ET 2515-3) name; any other label stays English.
 value_mappings:
+  Activates: Aktiveerub
   Active: Aktiivne
   Additional heat only: Ainult lisaküte
+  Alarm: Alarm
   Alarms: Alarmid
   Auto: Automaatrežiim
+  Blocked: Blokeeritud
   Blocking: Blokeerida
   Cancelling: Tühistamine
+  Charging: Laadimine
   Closed: Suletud
   Compressor alarm: Kompressori alarm
   Connected: Ühendatud
   Cooling: Jahutus
+  Deactivates: Deaktiveerub
   Defrost: Sulatus
+  Discharging: Tühjenemine
   Energy storage: Energiasalvestus
   External power limiting: Väline võimsuse piiramine
   Filter replacement: Filtri vahetus
+  Forced control: Sundjuhtimine
   Heating: Küte
   High outdoor temperature: Kõrge välistemperatuur
   Hot water: Soe tarbevesi
@@ -197,9 +204,11 @@ value_mappings:
   Medium: Keskmine
   'No': Ei
   No data: Andmed puuduvad
+  None: Puudub
   Normal: Tavarežiim
   'Off': Väljas
   'On': Sees
+  Not active: Pole aktiivne
   Not carried out: Pole tehtud
   Not connected: Pole ühendatud
   Open: Avatud
@@ -213,10 +222,13 @@ value_mappings:
   Radiator: Radiaator
   Running: Töötab
   Schedule / holiday: Ajakava / puhkus
+  Scheduling: Ajastamine
   Small: Väike
+  Standby: Ooterežiim
   Stopping: Peatumine
   Successful: Õnnestus
   Tariff: Tariif
+  Undefined: Määratlemata
   Underfloor heating: Põrandaküte
   Holiday: Puhkus
   Away mode: Eemaloleku rež.

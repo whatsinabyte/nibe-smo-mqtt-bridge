@@ -169,19 +169,26 @@ configuration:
 # Only labels NIBE's Slovak installer manual (VVM S320 IHB SK 2327-1)
 # names; any other label stays English.
 value_mappings:
+  Activates: Aktivuje sa
   Active: Aktívne
   Additional heat only: Len príd zdr tep
+  Alarm: Alarm
   Alarms: Alarmy
   Auto: Auto
+  Blocked: Blokované
   Blocking: Blokovanie
   Cancelling: Rušenie
+  Charging: Nabíjanie
   Compressor alarm: Porucha kompresora
   Connected: Pripojené
   Cooling: Chladenie
+  Deactivates: Deaktivuje sa
   Defrost: Odmrazovanie
+  Discharging: Vybíjanie
   Energy storage: Akumulácia energie
   External power limiting: Externé obmedzenie výkonu
   Filter replacement: Výmena filtra
+  Forced control: Núdzové riadenie
   Heating: Vykurovanie
   High outdoor temperature: Vysoká vonkajšia teplota
   Hot water: Teplá voda
@@ -196,9 +203,11 @@ value_mappings:
   Medium: Stredná
   'No': Nie
   No data: Žiadne údaje
+  None: Žiadny
   Normal: Normálny
   'Off': Vypnuté
   'On': Zapnuté
+  Not active: Neaktívny stav
   Not carried out: Nevykonané
   Not connected: Nepripojené
   Operating mode: Prevádzkový režim
@@ -212,10 +221,13 @@ value_mappings:
   Radiator & Underfloor heating: Rad. a pod. vyk.
   Running: Beží
   Schedule / holiday: Plán / dovolenka
+  Scheduling: Plánovanie
   Small: Nízka
+  Standby: Pohotovosť
   Stopping: Zastavovanie
   Successful: Úspešné
   Tariff: Tarifa
+  Undefined: Nedefinované
   Underfloor heating: Podlah. kúrenie
   Holiday: Dovolenka
   Away mode: Rež. v Neprít.
