@@ -1,170 +1,170 @@
 configuration:
   nibe_host:
-    name: Controller IP address
+    name: IP-tala stýringar
     description: >-
-      IP address or hostname of your Nibe S-series controller on your local
-      network. Assigning a static IP via your router is strongly recommended.
+      IP-tala eða hýsilnafn Nibe S-línu stýringarinnar á staðarnetinu þínu. Mælt
+      er eindregið með að úthluta fastri IP-tölu í gegnum beininn.
   nibe_port:
-    name: Controller API port
+    name: API-gátt stýringar
     description: >-
-      HTTPS port of the controller's local REST API. The default of 8443 is
-      correct for all S-series products and should not normally need changing.
+      HTTPS-gátt staðbundins REST API stýringarinnar. Sjálfgefið gildi 8443 á
+      við um allar vörur S-línunnar og þarf yfirleitt ekki að breyta.
   nibe_username:
-    name: Controller API username
+    name: API-notandanafn stýringar
     description: >-
-      Username set in the controller's Service menu (menu 7.5.15). Must match
-      the value configured on the controller exactly.
+      Notandanafn sem er stillt í þjónustuvalmynd stýringarinnar (valmynd
+      7.5.15). Verður að passa nákvæmlega við gildið sem er stillt á
+      stýringunni.
   nibe_password:
-    name: Controller API password
+    name: API-lykilorð stýringar
     description: >-
-      Password set in the controller's Service menu (menu 7.5.15).
-      Case-sensitive.
+      Lykilorð sem er stillt í þjónustuvalmynd stýringarinnar (valmynd 7.5.15).
+      Hástafanæmt.
   mqtt_host:
-    name: MQTT broker hostname
+    name: Hýsilnafn MQTT-miðlara
     description: >-
-      Hostname or IP address of your MQTT broker. The default "core-mosquitto"
-      works with the official Mosquitto add-on. Use an IP address or hostname
-      for any other broker.
+      Hýsilnafn eða IP-tala MQTT-miðlarans þíns. Sjálfgefna gildið
+      "core-mosquitto" virkar með opinberu Mosquitto-viðbótinni. Notaðu IP-tölu
+      eða hýsilnafn fyrir hvaða annan miðlara sem er.
   mqtt_port:
-    name: MQTT broker port
+    name: Gátt MQTT-miðlara
     description: >-
-      TCP port of your MQTT broker. The default of 1883 is the standard
-      unencrypted MQTT port. If you enable "MQTT TLS" below, change this to
-      8883 (the standard encrypted MQTT port used by Mosquitto).
+      TCP-gátt MQTT-miðlarans þíns. Sjálfgefið 1883 er hefðbundna ódulkóðaða
+      MQTT-gáttin. Ef þú virkjar "MQTT TLS" hér að neðan skaltu breyta henni í
+      8883 (hefðbundna dulkóðaða MQTT-gáttin sem Mosquitto notar).
   mqtt_username:
-    name: MQTT username
+    name: MQTT-notandanafn
     description: >-
-      Username for MQTT broker authentication. Leave blank if your broker does
-      not require authentication. With the default "core-mosquitto", the
-      Supervisor provides the Mosquitto add-on's account, which takes
-      precedence over this field.
+      Notandanafn fyrir auðkenningu hjá MQTT-miðlara. Skildu eftir autt ef
+      miðlarinn krefst ekki auðkenningar. Með sjálfgefna "core-mosquitto"
+      útvegar Supervisor aðgang Mosquitto-viðbótarinnar, sem gengur fyrir þessum
+      reit.
   mqtt_password:
-    name: MQTT password
+    name: MQTT-lykilorð
     description: >-
-      Password for MQTT broker authentication. Leave blank if your broker does
-      not require authentication. With the default "core-mosquitto", the
-      Supervisor provides the Mosquitto add-on's account, which takes
-      precedence over this field.
+      Lykilorð fyrir auðkenningu hjá MQTT-miðlara. Skildu eftir autt ef
+      miðlarinn krefst ekki auðkenningar. Með sjálfgefna "core-mosquitto"
+      útvegar Supervisor aðgang Mosquitto-viðbótarinnar, sem gengur fyrir þessum
+      reit.
   device_name:
-    name: Device name
+    name: Heiti tækis
     description: >-
-      How the controller device appears in Home Assistant. Defaults to "Nibe
-      SMO S40" but you can set this to match your actual hardware (e.g. "Nibe
-      S1155" or "Nibe VVM S320").
+      Hvernig stýringin birtist í Home Assistant. Sjálfgefið er "Nibe SMO S40",
+      en þú getur stillt það til að passa við raunverulegan búnað þinn (t.d.
+      "Nibe S1155" eða "Nibe VVM S320").
   language:
-    name: Language
+    name: Tungumál
     description: >-
-      Language for entity names/descriptions returned by the controller's REST
-      API. "auto" (default) follows Home Assistant's own configured language;
-      pick a specific language to override it. This list mirrors the
-      controller's own "Language" menu — only a few entries have been directly
-      confirmed to work through the REST API itself, but picking an
-      unsupported one is harmless: it silently falls back to English, never an
-      error. Does not translate the Nibe Menus dashboard, which is fixed
-      English content. A restart is required after changing this.
+      Tungumál fyrir heiti og lýsingar eininga sem REST API stýringarinnar
+      skilar. "auto" (sjálfgefið) fylgir tungumálinu sem er stillt í Home
+      Assistant; veldu tiltekið tungumál til að sniðganga það. Listinn
+      endurspeglar "Tungumál"-valmynd stýringarinnar sjálfrar; aðeins fáar
+      færslur hafa verið staðfestar beint í gegnum REST API, en það er skaðlaust
+      að velja tungumál sem ekki er stutt: það fellur þegjandi til baka á ensku,
+      aldrei í villu. Þýðir ekki Nibe Menus mælaborðið, sem er fast enskt efni.
+      Endurræsing er nauðsynleg eftir breytingu.
   poll_interval:
-    name: Poll interval
+    name: Sóknartíðni
     description: >-
-      How often to fetch all data points from the controller, in seconds. 30
-      seconds is recommended. The controller is an embedded device — its REST
-      API is secondary to its primary job of managing your heat pump. A
-      restart is required after changing this setting.
+      Hversu oft allir gagnapunktar eru sóttir úr stýringunni, í sekúndum. Mælt
+      er með 30 sekúndum. Stýringin er innbyggt tæki; REST API hennar er
+      aukaatriði miðað við aðalhlutverkið að stýra varmadælunni. Endurræsing er
+      nauðsynleg eftir að þessi stilling er breytt.
   mode:
-    name: Entity mode
+    name: Hamur eininga
     description: >-
-      Which set of entities the bridge exposes: "essential" covers core
-      temperatures, hot water state, energy totals, and basic setpoints — a
-      good starting point for any installation. "monitoring" adds
-      supply/return lines, compressor state, and efficiency indicators.
-      "advanced" adds the full refrigerant circuit and tuning registers.
-      "menus" exposes every point needed for the Nibe Menus dashboard and
-      builds that dashboard. "all" exposes every discovered point; "none"
-      exposes nothing until you enable entities manually. This is applied at
-      startup — changing it requires an add-on restart, and switching to a
-      different mode disables any entities not in the newly selected set by
-      default — any entities you enabled manually via the Entity Manager card
-      are also pruned when the mode changes, but preserved across restarts
-      with the same mode. See "Mode switch behavior" below to change this.
-      "essential" is the recommended starting point.
+      Hvaða einingar brúin birtir: "essential" nær yfir helstu hitastig, stöðu
+      heits vatns, orkusamtölur og grunnstillingar; góð byrjun fyrir hvaða
+      uppsetningu sem er. "monitoring" bætir við framrásar-/bakrásarlögnum,
+      stöðu þjöppu og nýtnivísum. "advanced" bætir við öllum kælimiðilshringnum
+      og stillingaskrám. "menus" birtir alla punkta sem þarf fyrir Nibe Menus
+      mælaborðið og býr það til. "all" birtir alla fundna punkta; "none" birtir
+      ekkert fyrr en þú virkjar einingar handvirkt. Þetta er notað við ræsingu:
+      breyting krefst endurræsingar viðbótarinnar og skipti yfir í annan ham
+      gerir sjálfgefið óvirkar einingar sem eru ekki í nýja hópnum; einingar sem
+      þú virkjaðir handvirkt með Entity Manager-kortinu eru einnig fjarlægðar
+      þegar hamnum er breytt, en varðveittar við endurræsingu með sama ham. Sjá
+      "Hegðun við hamskipti" hér að neðan til að breyta þessu. "essential" er
+      mælt sem upphafspunktur.
   mode_switch_behavior:
-    name: Mode switch behavior
+    name: Hegðun við hamskipti
     description: >-
-      What happens to already-enabled entities when you switch to a different
-      mode. "replace" (default) reconciles the enabled set to exactly the new
-      mode's points — anything currently enabled that isn't part of the new
-      mode, including entities enabled manually via the Entity Manager card,
-      gets disabled. "merge" only ever adds the new mode's points on top of
-      what's already enabled — nothing is ever disabled by a mode change.
-      Applies to every mode switch. Has no effect on a fresh install or on
-      restarting with the same mode — only an actual mode change triggers
-      this.
+      Hvað verður um einingar sem þegar eru virkar þegar þú skiptir yfir í annan
+      ham. "replace" (sjálfgefið) stillir virka hópinn nákvæmlega á punkta nýja
+      hamsins; allt sem er virkt og er ekki hluti af nýja hamnum, þar með talið
+      einingar sem voru virkjaðar handvirkt með Entity Manager-kortinu, er gert
+      óvirkt. "merge" bætir aðeins punktum nýja hamsins ofan á það sem er þegar
+      virkt; ekkert er gert óvirkt við hamskipti. Á við um öll hamskipti. Hefur
+      engin áhrif við nýja uppsetningu eða endurræsingu með sama ham; aðeins
+      raunveruleg breyting á hami kemur þessu af stað.
   log_level:
-    name: Log level
+    name: Annálsstig
     description: >-
-      Verbosity of the add-on log only — does not affect which entities are
-      shown. "info" is recommended for normal use. Use "debug" to diagnose
-      connection or entity issues — it produces a large volume of output and
-      should be switched back to "info" afterwards. To show the debug-only
-      test suite button and result sensor, use "Debug mode" below instead.
+      Ítarleiki viðbótarannálsins eingöngu; hefur ekki áhrif á hvaða einingar
+      eru sýndar. "info" er mælt fyrir venjulega notkun. Notaðu "debug" til að
+      greina tengingar- eða einingavandamál; það skilar miklu magni úttaks og
+      ætti að skipta aftur í "info" á eftir. Til að sýna prófunarhnappinn og
+      niðurstöðuskynjarann, sem eru eingöngu til villuleitar, skaltu nota
+      "Villuleitarham" hér að neðan í staðinn.
   debug_mode:
-    name: Debug mode
+    name: Villuleitarhamur
     description: >-
-      Enables the test suite button, flush dynamic map button, and result
-      sensor on the Management device. Independent of "Log level" above — this
-      is the only setting that controls whether these entities are shown.
-      Takes effect on the next add-on restart: turning it off also removes the
-      entities, not just stops adding new ones.
+      Virkjar prófunarhnappinn, hnappinn til að tæma kviku kortið og
+      niðurstöðuskynjarann á Management-tækinu. Óháð "Annálsstigi" hér að ofan;
+      þetta er eina stillingin sem ræður því hvort þessar einingar eru sýndar.
+      Tekur gildi við næstu endurræsingu viðbótarinnar: að slökkva á því
+      fjarlægir einnig einingarnar, ekki aðeins hættir að bæta við nýjum.
   api_failure_threshold:
-    name: API failure threshold
+    name: Þröskuldur API-bilana
     description: >-
-      Number of consecutive failed polls before a persistent notification
-      appears in the HA notification bell. The default of 3 means three
-      failures in a row (90 seconds at the default interval) before alerting.
-      Raise this on an unstable network to avoid false positives.
+      Fjöldi samfelldra misheppnaðra sókna áður en varanleg tilkynning birtist í
+      tilkynningabjöllu HA. Sjálfgefið 3 þýðir þrjár bilanir í röð (90 sekúndur
+      við sjálfgefna tíðni) áður en viðvörun er send. Hækkaðu þetta á óstöðugu
+      neti til að forðast falskar viðvaranir.
   changelog_retention_days:
-    name: Changelog retention (days)
+    name: Varðveisla breytingaskrár (dagar)
     description: >-
-      How many days to keep entries in the Entity Manager changelog before
-      they are pruned. Entries older than this are removed on each bridge
-      restart. The default of 90 days suits most installations.
+      Hversu marga daga færslur í breytingaskrá Entity Manager eru geymdar áður
+      en þær eru fjarlægðar. Eldri færslur eru fjarlægðar við hverja
+      endurræsingu brúarinnar. Sjálfgefnir 90 dagar henta flestum uppsetningum.
   remove_frontend:
-    name: Remove frontend on shutdown
+    name: Fjarlægja viðmót við lokun
     description: >-
-      Set to true before stopping the add-on to automatically remove the Nibe
-      Bridge dashboard, Lovelace resource registration, card file, and all
-      retained MQTT messages on the next clean shutdown. Only use this when
-      uninstalling. Normal restarts are not affected. See the documentation
-      for the full uninstall procedure.
+      Stilltu á true áður en viðbótinni er stöðvað til að fjarlægja sjálfkrafa
+      Nibe Bridge mælaborðið, skráningu Lovelace-auðlindarinnar, kortaskrána og
+      öll geymd MQTT-skilaboð við næstu hreinu lokun. Notaðu aðeins við
+      fjarlægingu. Venjulegar endurræsingar verða ekki fyrir áhrifum. Sjá
+      skjölin fyrir fullt fjarlægingarferli.
   nibe_ca_cert:
-    name: Nibe controller CA certificate path
+    name: Slóð CA-skírteinis Nibe stýringar
     description: >-
-      Optional. Absolute path to a PEM-format CA certificate file used to
-      verify the Nibe controller's HTTPS certificate. When set, full TLS chain
-      verification and hostname checking are enabled for all API calls to the
-      controller. The controller's own self-signed certificate (saved with
-      openssl s_client -showcerts) also works: it names only the controller's
-      serial number, so the bridge pins that exact certificate and skips the
-      hostname check. Leave blank to accept the controller's built-in
-      self-signed certificate without verification — this is the default and
-      is acceptable on a trusted home network, but means a man-in-the-middle
-      attack on your LAN could intercept controller traffic. Example:
-      /homeassistant/nibe-ca.pem
+      Valfrjálst. Algild slóð að CA-skírteinisskrá á PEM-sniði sem er notuð til
+      að sannreyna HTTPS-skírteini Nibe stýringarinnar. Þegar þetta er stillt er
+      full sannprófun TLS-keðjunnar og athugun á hýsilnafni virk fyrir öll
+      API-köll til stýringarinnar. Eigið sjálfundirritað skírteini
+      stýringarinnar (vistað með openssl s_client -showcerts) virkar líka: það
+      nefnir aðeins raðnúmer stýringarinnar, svo brúin festir nákvæmlega það
+      skírteini og sleppir athugun á hýsilnafni. Skildu eftir autt til að
+      samþykkja innbyggt sjálfundirritað skírteini stýringarinnar án
+      sannprófunar; það er sjálfgefið og ásættanlegt á traustu heimaneti, en
+      þýðir að maður-í-miðjunni árás á staðarnetinu gæti hlerað umferð
+      stýringarinnar. Dæmi: /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-
-      Enable TLS encryption for all traffic between the bridge and the MQTT
-      broker. Protects your MQTT credentials and all entity command payloads
-      from being read by other devices on the local network. Requires your
-      broker to be configured for TLS — change "MQTT broker port" to 8883 if
-      you are using the Mosquitto add-on. Disabled by default.
+      Virkjar TLS-dulkóðun á allri umferð milli brúarinnar og MQTT-miðlarans.
+      Verndar MQTT-auðkenni þín og allar skipanir eininga gegn því að önnur tæki
+      á staðarnetinu lesi þær. Krefst þess að miðlarinn sé stilltur fyrir TLS;
+      breyttu "Gátt MQTT-miðlara" í 8883 ef þú notar Mosquitto-viðbótina. Óvirkt
+      sjálfgefið.
   mqtt_ca_cert:
-    name: MQTT broker CA certificate path
+    name: Slóð CA-skírteinis MQTT-miðlara
     description: >-
-      Optional. Only used when "MQTT TLS" is enabled. Absolute path to a
-      PEM-format CA certificate file used to verify the broker's TLS
-      certificate. Leave blank to use the system CA store, which is correct
-      for brokers with a certificate signed by a public CA. Set this if your
-      broker uses a self-signed or privately-signed certificate. Example:
+      Valfrjálst. Aðeins notað þegar "MQTT TLS" er virkt. Algild slóð að
+      CA-skírteinisskrá á PEM-sniði sem er notuð til að sannreyna TLS-skírteini
+      miðlarans. Skildu eftir autt til að nota CA-geymslu kerfisins, sem er rétt
+      fyrir miðlara með skírteini undirritað af opinberum CA. Stilltu þetta ef
+      miðlarinn notar sjálfundirritað eða einkaundirritað skírteini. Dæmi:
       /homeassistant/mqtt-ca.pem
 
 # Value mapping translations for nibe_entity_detection.py's hardcoded
@@ -172,24 +172,37 @@ configuration:
 # nibe_entity_manager._load_value_mapping_translations.
 # The wording is the controller's own in this language (NIBE firmware 4.15
 # language catalogue), used where it is a full word; any other label stays
-# English. The configuration text above is English for now: a language file
-# without it would show raw option keys in the add-on settings, so it is
-# kept in English until someone translates it.
+# English. The configuration text above and the labels the catalogue does not
+# word as a full word are translated by hand, not by a native speaker: please
+# open a PR to fix any wrong wording, especially technical HVAC terms.
 value_mappings:
+  10 days cont.: 10 dagar samfellt
   Activates: Virkja
   Active: Virkt
+  Active alarm: Virk viðvörun
+  Additional heat only: Aðeins viðbótarhiti
+  Alarm: Aðvörun
   Alarms: Viðvörun
+  Auto: Sjálfvirkt
+  Away mode: Fjarveruhamur
+  Blocked: Læst
+  Blocking: Lokun
   Calibration: Kvörðun
   Cancelling: Afturkallar
   Charging: Hleðsla
   Closed: Lokað
+  Closed to pool: Lokað að laug
+  Closing: Lokast
   CO2: CO2
   Comfort: Þægindi
+  Compressor alarm: Þjöppuviðvörun
   Connected: Tengt
   Continuous: Samfellt
+  Cool. mode ind. w delay: Vísir kælihams með töf
   Cooling: Kæling
   Deactivates: Gera óvirkt
   Defrost: Affrysting
+  Delta temp: Hitamunur
   Discharging: Afhleðsla
   Energy storage: Orkugeymsla
   Ext. HM pump: Ytri VB-dæla
@@ -200,14 +213,17 @@ value_mappings:
   Forced control: Þvinguð stýring
   Heating: Kynding
   High outdoor temperature: Hátt útihitastig
+  Holiday: Frí
   Hot water: Heitt vatn
   Hot water boost: Hita-vatns-aukning
   HW circulation: VV-hringrás
+  Idle: Aðgerðalaust
   Inactive: Óvirk
   Intermittent: Ósamfellt
   Large: Mikið
   Limited connection: Takmörkuð tenging
   Low flow: Lítið flæði
+  Low outdoor temperature: Lágur útihiti
   Low price: Lágt verð
   Manual: Handvirkt
   Medium: Meðal
@@ -220,23 +236,35 @@ value_mappings:
   Not carried out: Ekki gert
   Not connected: Ekki tengt
   Not used: Ekki notað
+  'Off': Slökkt
+  'On': Kveikt
+  Open: Opið
+  Open to pool: Opið að laug
+  Opening: Opnast
   Operating mode: Rekstrarstaða
   Other: Annað
+  Overcapacity: Umframafköst
   Own setting: Eigin stilling
+  Passive: Óvirkt (óbeint)
   Pool: Laug
   Pool 2: Laug 2
   Preheating: Forhitun
   Price per kWh: Verð á kWh
   Radiator: Ofn
+  Radiator & Underfloor heating: Ofnar og gólfhiti
   Running: Í gangi
   Saving: Sparnaður
   Saving PLUS: Sparnaður PLÚS
+  Schedule / holiday: Tímaáætlun / frí
+  Scheduling: Tímasetning
   Small: Lítið
   Smart control: Snjallstýring
   Standby: Biðstaða
   Starting: Ræsir
   Stopping: Stöðvar
   Successful: Tókst
+  Target temp: Markhiti
+  Tariff: Gjaldskrá
   Transfer: Flytja
   Undefined: Óskilgreint
   Underfloor heating: Gólfhitun

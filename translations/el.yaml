@@ -1,185 +1,207 @@
 configuration:
   nibe_host:
-    name: Controller IP address
+    name: Διεύθυνση IP του ελεγκτή
     description: >-
-      IP address or hostname of your Nibe S-series controller on your local
-      network. Assigning a static IP via your router is strongly recommended.
+      Διεύθυνση IP ή όνομα κεντρικού υπολογιστή του ελεγκτή Nibe σειράς S στο
+      τοπικό σας δίκτυο. Συνιστάται ιδιαίτερα η ανάθεση στατικής IP μέσω του
+      δρομολογητή σας.
   nibe_port:
-    name: Controller API port
+    name: Θύρα API του ελεγκτή
     description: >-
-      HTTPS port of the controller's local REST API. The default of 8443 is
-      correct for all S-series products and should not normally need changing.
+      Θύρα HTTPS του τοπικού REST API του ελεγκτή. Η προεπιλεγμένη τιμή 8443
+      ισχύει για όλα τα προϊόντα σειράς S και συνήθως δεν χρειάζεται αλλαγή.
   nibe_username:
-    name: Controller API username
+    name: Όνομα χρήστη API του ελεγκτή
     description: >-
-      Username set in the controller's Service menu (menu 7.5.15). Must match
-      the value configured on the controller exactly.
+      Όνομα χρήστη που έχει οριστεί στο μενού Service του ελεγκτή (μενού
+      7.5.15). Πρέπει να ταιριάζει ακριβώς με την τιμή που έχει οριστεί στον
+      ελεγκτή.
   nibe_password:
-    name: Controller API password
+    name: Κωδικός API του ελεγκτή
     description: >-
-      Password set in the controller's Service menu (menu 7.5.15).
-      Case-sensitive.
+      Κωδικός που έχει οριστεί στο μενού Service του ελεγκτή (μενού 7.5.15).
+      Κάνει διάκριση πεζών-κεφαλαίων.
   mqtt_host:
-    name: MQTT broker hostname
+    name: Όνομα κεντρικού υπολογιστή MQTT broker
     description: >-
-      Hostname or IP address of your MQTT broker. The default "core-mosquitto"
-      works with the official Mosquitto add-on. Use an IP address or hostname
-      for any other broker.
+      Όνομα κεντρικού υπολογιστή ή διεύθυνση IP του MQTT broker σας. Η
+      προεπιλογή "core-mosquitto" λειτουργεί με το επίσημο πρόσθετο Mosquitto.
+      Για οποιονδήποτε άλλο broker χρησιμοποιήστε διεύθυνση IP ή όνομα κεντρικού
+      υπολογιστή.
   mqtt_port:
-    name: MQTT broker port
+    name: Θύρα MQTT broker
     description: >-
-      TCP port of your MQTT broker. The default of 1883 is the standard
-      unencrypted MQTT port. If you enable "MQTT TLS" below, change this to
-      8883 (the standard encrypted MQTT port used by Mosquitto).
+      Θύρα TCP του MQTT broker σας. Η προεπιλογή 1883 είναι η τυπική μη
+      κρυπτογραφημένη θύρα MQTT. Αν ενεργοποιήσετε το "MQTT TLS" παρακάτω,
+      αλλάξτε την σε 8883 (η τυπική κρυπτογραφημένη θύρα MQTT που χρησιμοποιεί
+      το Mosquitto).
   mqtt_username:
-    name: MQTT username
+    name: Όνομα χρήστη MQTT
     description: >-
-      Username for MQTT broker authentication. Leave blank if your broker does
-      not require authentication. With the default "core-mosquitto", the
-      Supervisor provides the Mosquitto add-on's account, which takes
-      precedence over this field.
+      Όνομα χρήστη για έλεγχο ταυτότητας στο MQTT broker. Αφήστε το κενό αν ο
+      broker δεν απαιτεί έλεγχο ταυτότητας. Με την προεπιλογή "core-mosquitto",
+      το Supervisor παρέχει τον λογαριασμό του πρόσθετου Mosquitto, ο οποίος
+      υπερισχύει αυτού του πεδίου.
   mqtt_password:
-    name: MQTT password
+    name: Κωδικός MQTT
     description: >-
-      Password for MQTT broker authentication. Leave blank if your broker does
-      not require authentication. With the default "core-mosquitto", the
-      Supervisor provides the Mosquitto add-on's account, which takes
-      precedence over this field.
+      Κωδικός για έλεγχο ταυτότητας στο MQTT broker. Αφήστε το κενό αν ο broker
+      δεν απαιτεί έλεγχο ταυτότητας. Με την προεπιλογή "core-mosquitto", το
+      Supervisor παρέχει τον λογαριασμό του πρόσθετου Mosquitto, ο οποίος
+      υπερισχύει αυτού του πεδίου.
   device_name:
-    name: Device name
+    name: Όνομα συσκευής
     description: >-
-      How the controller device appears in Home Assistant. Defaults to "Nibe
-      SMO S40" but you can set this to match your actual hardware (e.g. "Nibe
-      S1155" or "Nibe VVM S320").
+      Πώς εμφανίζεται η συσκευή του ελεγκτή στο Home Assistant. Η προεπιλογή
+      είναι "Nibe SMO S40", αλλά μπορείτε να την ορίσετε ώστε να ταιριάζει με
+      τον πραγματικό εξοπλισμό σας (π.χ. "Nibe S1155" ή "Nibe VVM S320").
   language:
-    name: Language
+    name: Γλώσσα
     description: >-
-      Language for entity names/descriptions returned by the controller's REST
-      API. "auto" (default) follows Home Assistant's own configured language;
-      pick a specific language to override it. This list mirrors the
-      controller's own "Language" menu — only a few entries have been directly
-      confirmed to work through the REST API itself, but picking an
-      unsupported one is harmless: it silently falls back to English, never an
-      error. Does not translate the Nibe Menus dashboard, which is fixed
-      English content. A restart is required after changing this.
+      Γλώσσα για τα ονόματα/περιγραφές οντοτήτων που επιστρέφει το REST API του
+      ελεγκτή. Το "auto" (προεπιλογή) ακολουθεί τη γλώσσα που έχει ρυθμιστεί στο
+      ίδιο το Home Assistant· επιλέξτε συγκεκριμένη γλώσσα για να την
+      παρακάμψετε. Αυτή η λίστα αντικατοπτρίζει το μενού "Γλώσσα" του ίδιου του
+      ελεγκτή· μόνο λίγες καταχωρίσεις έχουν επιβεβαιωθεί άμεσα ότι λειτουργούν
+      μέσω του REST API, αλλά η επιλογή μη υποστηριζόμενης γλώσσας είναι
+      αβλαβής: επιστρέφει σιωπηλά στα αγγλικά, ποτέ σε σφάλμα. Δεν μεταφράζει
+      τον πίνακα Nibe Menus, που είναι σταθερό αγγλικό περιεχόμενο. Απαιτείται
+      επανεκκίνηση μετά την αλλαγή.
   poll_interval:
-    name: Poll interval
+    name: Διάστημα ανάγνωσης
     description: >-
-      How often to fetch all data points from the controller, in seconds. 30
-      seconds is recommended. The controller is an embedded device — its REST
-      API is secondary to its primary job of managing your heat pump. A
-      restart is required after changing this setting.
+      Πόσο συχνά ανακτώνται όλα τα σημεία δεδομένων από τον ελεγκτή, σε
+      δευτερόλεπτα. Συνιστώνται 30 δευτερόλεπτα. Ο ελεγκτής είναι ενσωματωμένη
+      συσκευή· το REST API του είναι δευτερεύον σε σχέση με την κύρια δουλειά
+      της διαχείρισης της αντλίας θερμότητάς σας. Απαιτείται επανεκκίνηση μετά
+      την αλλαγή αυτής της ρύθμισης.
   mode:
-    name: Entity mode
+    name: Λειτουργία οντοτήτων
     description: >-
-      Which set of entities the bridge exposes: "essential" covers core
-      temperatures, hot water state, energy totals, and basic setpoints — a
-      good starting point for any installation. "monitoring" adds
-      supply/return lines, compressor state, and efficiency indicators.
-      "advanced" adds the full refrigerant circuit and tuning registers.
-      "menus" exposes every point needed for the Nibe Menus dashboard and
-      builds that dashboard. "all" exposes every discovered point; "none"
-      exposes nothing until you enable entities manually. This is applied at
-      startup — changing it requires an add-on restart, and switching to a
-      different mode disables any entities not in the newly selected set by
-      default — any entities you enabled manually via the Entity Manager card
-      are also pruned when the mode changes, but preserved across restarts
-      with the same mode. See "Mode switch behavior" below to change this.
-      "essential" is the recommended starting point.
+      Ποιο σύνολο οντοτήτων εκθέτει η γέφυρα: το "essential" καλύπτει τις
+      βασικές θερμοκρασίες, την κατάσταση του ζεστού νερού, τα σύνολα ενέργειας
+      και τα βασικά σημεία ρύθμισης· καλό σημείο εκκίνησης για κάθε εγκατάσταση.
+      Το "monitoring" προσθέτει τις γραμμές προσαγωγής/επιστροφής, την κατάσταση
+      του συμπιεστή και δείκτες απόδοσης. Το "advanced" προσθέτει ολόκληρο το
+      κύκλωμα ψυκτικού και τους καταχωρητές ρύθμισης. Το "menus" εκθέτει κάθε
+      σημείο που χρειάζεται ο πίνακας Nibe Menus και δημιουργεί αυτόν τον
+      πίνακα. Το "all" εκθέτει κάθε σημείο που ανακαλύφθηκε· το "none" δεν
+      εκθέτει τίποτα μέχρι να ενεργοποιήσετε οντότητες χειροκίνητα. Εφαρμόζεται
+      κατά την εκκίνηση: η αλλαγή απαιτεί επανεκκίνηση του πρόσθετου και η
+      μετάβαση σε άλλη λειτουργία απενεργοποιεί από προεπιλογή τις οντότητες που
+      δεν ανήκουν στο νέο σύνολο· οι οντότητες που ενεργοποιήσατε χειροκίνητα
+      μέσω της κάρτας Entity Manager αφαιρούνται επίσης όταν αλλάζει η
+      λειτουργία, αλλά διατηρούνται σε επανεκκινήσεις με την ίδια λειτουργία.
+      Δείτε το "Συμπεριφορά αλλαγής λειτουργίας" παρακάτω για να το αλλάξετε. Το
+      "essential" είναι το προτεινόμενο σημείο εκκίνησης.
   mode_switch_behavior:
-    name: Mode switch behavior
+    name: Συμπεριφορά αλλαγής λειτουργίας
     description: >-
-      What happens to already-enabled entities when you switch to a different
-      mode. "replace" (default) reconciles the enabled set to exactly the new
-      mode's points — anything currently enabled that isn't part of the new
-      mode, including entities enabled manually via the Entity Manager card,
-      gets disabled. "merge" only ever adds the new mode's points on top of
-      what's already enabled — nothing is ever disabled by a mode change.
-      Applies to every mode switch. Has no effect on a fresh install or on
-      restarting with the same mode — only an actual mode change triggers
-      this.
+      Τι συμβαίνει με τις ήδη ενεργοποιημένες οντότητες όταν αλλάζετε
+      λειτουργία. Το "replace" (προεπιλογή) ευθυγραμμίζει το ενεργό σύνολο
+      ακριβώς με τα σημεία της νέας λειτουργίας· ό,τι είναι ενεργό αλλά δεν
+      ανήκει στη νέα λειτουργία, μαζί με τις οντότητες που ενεργοποιήθηκαν
+      χειροκίνητα μέσω της κάρτας Entity Manager, απενεργοποιείται. Το "merge"
+      προσθέτει μόνο τα σημεία της νέας λειτουργίας πάνω σε ό,τι είναι ήδη
+      ενεργό· τίποτα δεν απενεργοποιείται από αλλαγή λειτουργίας. Ισχύει για
+      κάθε αλλαγή λειτουργίας. Δεν έχει επίδραση σε νέα εγκατάσταση ή σε
+      επανεκκίνηση με την ίδια λειτουργία· μόνο πραγματική αλλαγή λειτουργίας το
+      ενεργοποιεί.
   log_level:
-    name: Log level
+    name: Επίπεδο καταγραφής
     description: >-
-      Verbosity of the add-on log only — does not affect which entities are
-      shown. "info" is recommended for normal use. Use "debug" to diagnose
-      connection or entity issues — it produces a large volume of output and
-      should be switched back to "info" afterwards. To show the debug-only
-      test suite button and result sensor, use "Debug mode" below instead.
+      Λεπτομέρεια μόνο του αρχείου καταγραφής του πρόσθετου· δεν επηρεάζει ποιες
+      οντότητες εμφανίζονται. Το "info" συνιστάται για κανονική χρήση.
+      Χρησιμοποιήστε το "debug" για διάγνωση προβλημάτων σύνδεσης ή οντοτήτων·
+      παράγει μεγάλο όγκο εξόδου και πρέπει να επιστραφεί σε "info" μετά. Για να
+      εμφανιστούν το κουμπί της σουίτας δοκιμών και ο αισθητήρας αποτελεσμάτων,
+      που υπάρχουν μόνο για αποσφαλμάτωση, χρησιμοποιήστε αντί γι' αυτό τη
+      "Λειτουργία αποσφαλμάτωσης" παρακάτω.
   debug_mode:
-    name: Debug mode
+    name: Λειτουργία αποσφαλμάτωσης
     description: >-
-      Enables the test suite button, flush dynamic map button, and result
-      sensor on the Management device. Independent of "Log level" above — this
-      is the only setting that controls whether these entities are shown.
-      Takes effect on the next add-on restart: turning it off also removes the
-      entities, not just stops adding new ones.
+      Ενεργοποιεί το κουμπί της σουίτας δοκιμών, το κουμπί εκκαθάρισης του
+      δυναμικού χάρτη και τον αισθητήρα αποτελεσμάτων στη συσκευή Management.
+      Ανεξάρτητο από το "Επίπεδο καταγραφής" παραπάνω· είναι η μόνη ρύθμιση που
+      ελέγχει αν εμφανίζονται αυτές οι οντότητες. Ισχύει στην επόμενη
+      επανεκκίνηση του πρόσθετου: η απενεργοποίηση αφαιρεί και τις οντότητες,
+      δεν σταματά απλώς την προσθήκη νέων.
   api_failure_threshold:
-    name: API failure threshold
+    name: Όριο αποτυχιών API
     description: >-
-      Number of consecutive failed polls before a persistent notification
-      appears in the HA notification bell. The default of 3 means three
-      failures in a row (90 seconds at the default interval) before alerting.
-      Raise this on an unstable network to avoid false positives.
+      Αριθμός διαδοχικών αποτυχημένων αναγνώσεων πριν εμφανιστεί μόνιμη
+      ειδοποίηση στο κουδούνι ειδοποιήσεων του HA. Η προεπιλογή 3 σημαίνει τρεις
+      αποτυχίες στη σειρά (90 δευτερόλεπτα στο προεπιλεγμένο διάστημα) πριν από
+      την ειδοποίηση. Αυξήστε το σε ασταθές δίκτυο για να αποφύγετε ψευδείς
+      ειδοποιήσεις.
   changelog_retention_days:
-    name: Changelog retention (days)
+    name: Διατήρηση αρχείου αλλαγών (ημέρες)
     description: >-
-      How many days to keep entries in the Entity Manager changelog before
-      they are pruned. Entries older than this are removed on each bridge
-      restart. The default of 90 days suits most installations.
+      Πόσες ημέρες διατηρούνται οι καταχωρίσεις στο αρχείο αλλαγών του Entity
+      Manager πριν αφαιρεθούν. Παλαιότερες καταχωρίσεις αφαιρούνται σε κάθε
+      επανεκκίνηση της γέφυρας. Οι προεπιλεγμένες 90 ημέρες ταιριάζουν στις
+      περισσότερες εγκαταστάσεις.
   remove_frontend:
-    name: Remove frontend on shutdown
+    name: Αφαίρεση περιβάλλοντος χρήστη στον τερματισμό
     description: >-
-      Set to true before stopping the add-on to automatically remove the Nibe
-      Bridge dashboard, Lovelace resource registration, card file, and all
-      retained MQTT messages on the next clean shutdown. Only use this when
-      uninstalling. Normal restarts are not affected. See the documentation
-      for the full uninstall procedure.
+      Ορίστε το σε true πριν σταματήσετε το πρόσθετο για να αφαιρεθούν αυτόματα
+      ο πίνακας Nibe Bridge, η εγγραφή του πόρου Lovelace, το αρχείο της κάρτας
+      και όλα τα διατηρημένα μηνύματα MQTT στον επόμενο καθαρό τερματισμό.
+      Χρησιμοποιήστε το μόνο κατά την απεγκατάσταση. Οι κανονικές επανεκκινήσεις
+      δεν επηρεάζονται. Δείτε την τεκμηρίωση για την πλήρη διαδικασία
+      απεγκατάστασης.
   nibe_ca_cert:
-    name: Nibe controller CA certificate path
+    name: Διαδρομή πιστοποιητικού CA του ελεγκτή Nibe
     description: >-
-      Optional. Absolute path to a PEM-format CA certificate file used to
-      verify the Nibe controller's HTTPS certificate. When set, full TLS chain
-      verification and hostname checking are enabled for all API calls to the
-      controller. The controller's own self-signed certificate (saved with
-      openssl s_client -showcerts) also works: it names only the controller's
-      serial number, so the bridge pins that exact certificate and skips the
-      hostname check. Leave blank to accept the controller's built-in
-      self-signed certificate without verification — this is the default and
-      is acceptable on a trusted home network, but means a man-in-the-middle
-      attack on your LAN could intercept controller traffic. Example:
-      /homeassistant/nibe-ca.pem
+      Προαιρετικό. Απόλυτη διαδρομή προς αρχείο πιστοποιητικού CA σε μορφή PEM
+      που χρησιμοποιείται για την επαλήθευση του πιστοποιητικού HTTPS του
+      ελεγκτή Nibe. Όταν οριστεί, ενεργοποιούνται πλήρης επαλήθευση της αλυσίδας
+      TLS και έλεγχος ονόματος κεντρικού υπολογιστή για όλες τις κλήσεις API
+      προς τον ελεγκτή. Λειτουργεί και το δικό του αυτοϋπογεγραμμένο
+      πιστοποιητικό του ελεγκτή (αποθηκευμένο με openssl s_client -showcerts):
+      αναφέρει μόνο τον σειριακό αριθμό του ελεγκτή, οπότε η γέφυρα καρφιτσώνει
+      ακριβώς αυτό το πιστοποιητικό και παραλείπει τον έλεγχο ονόματος κεντρικού
+      υπολογιστή. Αφήστε το κενό για να γίνεται αποδεκτό το ενσωματωμένο
+      αυτοϋπογεγραμμένο πιστοποιητικό του ελεγκτή χωρίς επαλήθευση· είναι η
+      προεπιλογή και αποδεκτό σε αξιόπιστο οικιακό δίκτυο, αλλά σημαίνει ότι μια
+      επίθεση man-in-the-middle στο LAN σας θα μπορούσε να υποκλέψει την κίνηση
+      του ελεγκτή. Παράδειγμα: /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-
-      Enable TLS encryption for all traffic between the bridge and the MQTT
-      broker. Protects your MQTT credentials and all entity command payloads
-      from being read by other devices on the local network. Requires your
-      broker to be configured for TLS — change "MQTT broker port" to 8883 if
-      you are using the Mosquitto add-on. Disabled by default.
+      Ενεργοποιεί κρυπτογράφηση TLS για όλη την κίνηση μεταξύ της γέφυρας και
+      του MQTT broker. Προστατεύει τα διαπιστευτήριά σας MQTT και όλα τα φορτία
+      εντολών οντοτήτων από ανάγνωση από άλλες συσκευές στο τοπικό δίκτυο.
+      Απαιτεί ο broker σας να είναι ρυθμισμένος για TLS· αλλάξτε τη "Θύρα MQTT
+      broker" σε 8883 αν χρησιμοποιείτε το πρόσθετο Mosquitto. Απενεργοποιημένο
+      από προεπιλογή.
   mqtt_ca_cert:
-    name: MQTT broker CA certificate path
+    name: Διαδρομή πιστοποιητικού CA του MQTT broker
     description: >-
-      Optional. Only used when "MQTT TLS" is enabled. Absolute path to a
-      PEM-format CA certificate file used to verify the broker's TLS
-      certificate. Leave blank to use the system CA store, which is correct
-      for brokers with a certificate signed by a public CA. Set this if your
-      broker uses a self-signed or privately-signed certificate. Example:
-      /homeassistant/mqtt-ca.pem
+      Προαιρετικό. Χρησιμοποιείται μόνο όταν το "MQTT TLS" είναι ενεργό. Απόλυτη
+      διαδρομή προς αρχείο πιστοποιητικού CA σε μορφή PEM που χρησιμοποιείται
+      για την επαλήθευση του πιστοποιητικού TLS του broker. Αφήστε το κενό για
+      να χρησιμοποιηθεί το αποθετήριο CA του συστήματος, που είναι σωστό για
+      brokers με πιστοποιητικό υπογεγραμμένο από δημόσια CA. Ορίστε το αν ο
+      broker σας χρησιμοποιεί αυτοϋπογεγραμμένο ή ιδιωτικά υπογεγραμμένο
+      πιστοποιητικό. Παράδειγμα: /homeassistant/mqtt-ca.pem
 
 # Value mapping translations for nibe_entity_detection.py's hardcoded
 # VALUE_MAPPINGS labels (English is the canonical source) — see
 # nibe_entity_manager._load_value_mapping_translations.
 # The wording is the controller's own in this language (NIBE firmware 4.15
 # language catalogue), used where it is a full word; any other label stays
-# English. The configuration text above is English for now: a language file
-# without it would show raw option keys in the add-on settings, so it is
-# kept in English until someone translates it.
+# English. The configuration text above and the labels the catalogue does not
+# word as a full word are translated by hand, not by a native speaker: please
+# open a PR to fix any wrong wording, especially technical HVAC terms.
 value_mappings:
+  10 days cont.: 10 ημέρες συνεχώς
   Activates: Ενεργοποίηση
   Active: Ενεργό
   Active alarm: Ενεργός συναγερμός
+  Additional heat only: Μόνο πρόσθετη θέρμανση
   Alarm: Συναγερμός
+  Alarms: Συναγερμοί
   Auto: Αυτόματο
   Away mode: λειτουργία απουσίας
   Blocked: Αποκλεισμένο
@@ -188,27 +210,41 @@ value_mappings:
   Cancelling: Ακύρωση
   Charging: Φόρτισης
   Closed: Κλειστό
+  Closed to pool: Κλειστό προς πισίνα
+  Closing: Κλείνει
   CO2: CO2
   Comfort: άνεση
+  Compressor alarm: Συναγερμός συμπιεστή
   Connected: Συνδεδεμένο
   Continuous: Συνεχής
+  Cool. mode ind. w delay: Ένδειξη λειτουργίας ψύξης με καθυστέρηση
   Cooling: Ψύξη
+  Deactivates: Απενεργοποιείται
   Defrost: Απόψυξη
+  Delta temp: Διαφορά θερμοκρασίας
   Discharging: Εκφόρτιση
   Energy storage: αποθήκευση ενέργειας
+  Ext. HM pump: Εξωτερική αντλία μέσου θέρμανσης
+  Ext. hot water: Εξωτερικό ζεστό νερό
   External power limiting: Εξωτερικός περιορισμός ισχύος
   Filter replacement: Αντικατάσταση φίλτρου
   Fixed delta: Σταθερό διαφορά
   Forced control: ΈΛεγχος Εξαναγκασμένο
   Heating: Θέρμανση
+  High outdoor temperature: Υψηλή εξωτερική θερμοκρασία
   Holiday: Διακοπές
   Hot water: Ζεστό νερό
   Hot water boost: Ζεστό νερό ενίσχυση
+  HW circulation: Κυκλοφορία ζεστού νερού
+  Idle: Αδράνεια
   Inactive: Ανενεργό
   Intermittent: Διακοπτόμενη
   Large: Μεγάλο
+  Limited connection: Περιορισμένη σύνδεση
   Low flow: 'Χαμηλή τιμή: ροή'
+  Low outdoor temperature: Χαμηλή εξωτερική θερμοκρασία
   Low price: Χαμηλή τιμή
+  Manual: Χειροκίνητο
   Medium: Μεσαίο
   'No': Όχι
   No alarm: Συναγερμός Όχι
@@ -217,17 +253,28 @@ value_mappings:
   Normal: Κανονικό
   Not active: δεν ενεργό
   Not carried out: Δεν εκτελέστηκε έξοδος
+  Not connected: Μη συνδεδεμένο
   Not used: Αχρησιμοποίητο
+  'Off': Απενεργοποιημένο
+  'On': Ενεργοποιημένο
   Open: Άνοιγμα
+  Open to pool: Ανοιχτό προς πισίνα
+  Opening: Ανοίγει
   Operating mode: Τρόπος λειτουργίας
   Other: άλλο
+  Overcapacity: Υπερβάλλουσα ισχύς
+  Own setting: Δική σας ρύθμιση
   Passive: Παθητικά
   Pool: Πισίνα
+  Pool 2: Πισίνα 2
   Preheating: Προθέρμανση
   Price per kWh: Τιμή ανά kWh
   Radiator: Σώματα
+  Radiator & Underfloor heating: Σώματα και ενδοδαπέδια θέρμανση
   Running: Σε λειτουργία
   Saving: Εξοικονόμηση
+  Saving PLUS: Εξοικονόμηση PLUS
+  Schedule / holiday: Πρόγραμμα / διακοπές
   Scheduling: Προγραμματισμός
   Small: Μικρό
   Smart control: Έξυπνος έλεγχος
@@ -235,9 +282,12 @@ value_mappings:
   Starting: Εκκίνηση
   Stopping: Διακοπή
   Successful: Επιτυχής
+  Target temp: Θερμοκρασία στόχος
   Tariff: Χρέωση
   Transfer: Μεταφορά
   Undefined: Μη καθορισμένο
   Underfloor heating: Ενδοδαπέδια θέρμανση
   Unsuccessful: Απέτυχε
+  Waiting: Σε αναμονή
+  Waiting for compressor stop: Αναμονή για διακοπή του συμπιεστή
   Waiting for hot water: Αναμονή για ζεστό νερό

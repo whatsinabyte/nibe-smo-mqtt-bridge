@@ -1,185 +1,187 @@
 configuration:
   nibe_host:
-    name: Controller IP address
+    name: IP adresa kontrolera
     description: >-
-      IP address or hostname of your Nibe S-series controller on your local
-      network. Assigning a static IP via your router is strongly recommended.
+      IP adresa ili naziv računala Nibe kontrolera S-serije u vašoj lokalnoj
+      mreži. Dodjeljivanje statičke IP adrese putem rutera toplo se preporučuje.
   nibe_port:
-    name: Controller API port
+    name: API port kontrolera
     description: >-
-      HTTPS port of the controller's local REST API. The default of 8443 is
-      correct for all S-series products and should not normally need changing.
+      HTTPS port lokalnog REST API-ja kontrolera. Zadana vrijednost 8443
+      ispravna je za sve proizvode S-serije i obično je nije potrebno mijenjati.
   nibe_username:
-    name: Controller API username
+    name: API korisničko ime kontrolera
     description: >-
-      Username set in the controller's Service menu (menu 7.5.15). Must match
-      the value configured on the controller exactly.
+      Korisničko ime postavljeno u servisnom meniu kontrolera (meni 7.5.15).
+      Mora se tačno podudarati s vrijednošću postavljenom na kontroleru.
   nibe_password:
-    name: Controller API password
+    name: API lozinka kontrolera
     description: >-
-      Password set in the controller's Service menu (menu 7.5.15).
-      Case-sensitive.
+      Lozinka postavljena u servisnom meniu kontrolera (meni 7.5.15). Razlikuje
+      velika i mala slova.
   mqtt_host:
-    name: MQTT broker hostname
+    name: Naziv računala MQTT brokera
     description: >-
-      Hostname or IP address of your MQTT broker. The default "core-mosquitto"
-      works with the official Mosquitto add-on. Use an IP address or hostname
-      for any other broker.
+      Naziv računala ili IP adresa vašeg MQTT brokera. Zadani "core-mosquitto"
+      radi sa službenim dodatkom Mosquitto. Za bilo koji drugi broker
+      upotrijebite IP adresu ili naziv računala.
   mqtt_port:
-    name: MQTT broker port
+    name: Port MQTT brokera
     description: >-
-      TCP port of your MQTT broker. The default of 1883 is the standard
-      unencrypted MQTT port. If you enable "MQTT TLS" below, change this to
-      8883 (the standard encrypted MQTT port used by Mosquitto).
+      TCP port vašeg MQTT brokera. Zadanih 1883 standardni je nešifrirani MQTT
+      port. Ako uključite "MQTT TLS" u nastavku, promijenite ga u 8883
+      (standardni šifrirani MQTT port koji koristi Mosquitto).
   mqtt_username:
-    name: MQTT username
+    name: MQTT korisničko ime
     description: >-
-      Username for MQTT broker authentication. Leave blank if your broker does
-      not require authentication. With the default "core-mosquitto", the
-      Supervisor provides the Mosquitto add-on's account, which takes
-      precedence over this field.
+      Korisničko ime za autentifikaciju na MQTT brokeru. Ostavite prazno ako vaš
+      broker ne zahtijeva autentifikaciju. Sa zadanim "core-mosquitto"
+      Supervisor daje račun dodatka Mosquitto, koji ima prednost pred ovim
+      poljem.
   mqtt_password:
-    name: MQTT password
+    name: MQTT lozinka
     description: >-
-      Password for MQTT broker authentication. Leave blank if your broker does
-      not require authentication. With the default "core-mosquitto", the
-      Supervisor provides the Mosquitto add-on's account, which takes
-      precedence over this field.
+      Lozinka za autentifikaciju na MQTT brokeru. Ostavite prazno ako vaš broker
+      ne zahtijeva autentifikaciju. Sa zadanim "core-mosquitto" Supervisor daje
+      račun dodatka Mosquitto, koji ima prednost pred ovim poljem.
   device_name:
-    name: Device name
+    name: Naziv uređaja
     description: >-
-      How the controller device appears in Home Assistant. Defaults to "Nibe
-      SMO S40" but you can set this to match your actual hardware (e.g. "Nibe
-      S1155" or "Nibe VVM S320").
+      Kako se uređaj kontrolera prikazuje u Home Assistantu. Zadano je "Nibe SMO
+      S40", ali ga možete postaviti prema stvarnoj opremi (npr. "Nibe S1155" ili
+      "Nibe VVM S320").
   language:
-    name: Language
+    name: Jezik
     description: >-
-      Language for entity names/descriptions returned by the controller's REST
-      API. "auto" (default) follows Home Assistant's own configured language;
-      pick a specific language to override it. This list mirrors the
-      controller's own "Language" menu — only a few entries have been directly
-      confirmed to work through the REST API itself, but picking an
-      unsupported one is harmless: it silently falls back to English, never an
-      error. Does not translate the Nibe Menus dashboard, which is fixed
-      English content. A restart is required after changing this.
+      Jezik naziva i opisa entiteta koje vraća REST API kontrolera. "auto"
+      (zadano) prati jezik postavljen u samom Home Assistantu; odaberite
+      određeni jezik za zamjenu. Ovaj popis preslikava meni "Jezik" samog
+      kontrolera; samo je za nekoliko unosa izravno potvrđeno da rade putem REST
+      API-ja, ali odabir nepodržanog jezika je bezopasan: tiho se vraća na
+      engleski, nikada ne daje pogrešku. Ne prevodi nadzornu ploču Nibe Menus,
+      koja je fiksni engleski sadržaj. Nakon promjene potrebno je ponovno
+      pokretanje.
   poll_interval:
-    name: Poll interval
+    name: Interval dohvaćanja
     description: >-
-      How often to fetch all data points from the controller, in seconds. 30
-      seconds is recommended. The controller is an embedded device — its REST
-      API is secondary to its primary job of managing your heat pump. A
-      restart is required after changing this setting.
+      Koliko često dohvaćati sve tačke podataka s kontrolera, u sekundama.
+      Preporučuje se 30 sekundi. Kontroler je ugrađeni uređaj; njegov REST API
+      drugorazredan je u odnosu na glavnu zadaću upravljanja vašom toplotnom
+      pumpom. Nakon promjene ove postavke potrebno je ponovno pokretanje.
   mode:
-    name: Entity mode
+    name: Način entiteta
     description: >-
-      Which set of entities the bridge exposes: "essential" covers core
-      temperatures, hot water state, energy totals, and basic setpoints — a
-      good starting point for any installation. "monitoring" adds
-      supply/return lines, compressor state, and efficiency indicators.
-      "advanced" adds the full refrigerant circuit and tuning registers.
-      "menus" exposes every point needed for the Nibe Menus dashboard and
-      builds that dashboard. "all" exposes every discovered point; "none"
-      exposes nothing until you enable entities manually. This is applied at
-      startup — changing it requires an add-on restart, and switching to a
-      different mode disables any entities not in the newly selected set by
-      default — any entities you enabled manually via the Entity Manager card
-      are also pruned when the mode changes, but preserved across restarts
-      with the same mode. See "Mode switch behavior" below to change this.
-      "essential" is the recommended starting point.
+      Koji skup entiteta most izlaže: "essential" obuhvaća osnovne temperature,
+      stanje tople vode, ukupne energije i osnovne zadane vrijednosti; dobra je
+      polazna tačka za svaku instalaciju. "monitoring" dodaje polazne/povratne
+      vodove, stanje kompresora i pokazatelje učinkovitosti. "advanced" dodaje
+      cijeli krug rashladnog sredstva i registre za podešavanje. "menus" izlaže
+      svaku tačku potrebnu za nadzornu ploču Nibe Menus i izrađuje tu ploču.
+      "all" izlaže svaku otkrivenu tačku; "none" ne izlaže ništa dok ručno ne
+      uključite entitete. Primjenjuje se pri pokretanju: za promjenu je potrebno
+      ponovno pokretanje dodatka, a prelazak na drugi način prema zadanome
+      isključuje entitete koji nisu u novoodabranom skupu; entiteti koje ste
+      ručno uključili karticom Entity Manager također se uklanjaju pri promjeni
+      načina, ali se čuvaju pri ponovnim pokretanjima s istim načinom. Za
+      promjenu toga pogledajte "Ponašanje pri promjeni načina" u nastavku.
+      "essential" je preporučena polazna tačka.
   mode_switch_behavior:
-    name: Mode switch behavior
+    name: Ponašanje pri promjeni načina
     description: >-
-      What happens to already-enabled entities when you switch to a different
-      mode. "replace" (default) reconciles the enabled set to exactly the new
-      mode's points — anything currently enabled that isn't part of the new
-      mode, including entities enabled manually via the Entity Manager card,
-      gets disabled. "merge" only ever adds the new mode's points on top of
-      what's already enabled — nothing is ever disabled by a mode change.
-      Applies to every mode switch. Has no effect on a fresh install or on
-      restarting with the same mode — only an actual mode change triggers
-      this.
+      Šta se događa s već uključenim entitetima kad prijeđete na drugi način.
+      "replace" (zadano) usklađuje uključeni skup tačno s tačkama novog načina;
+      sve šta je trenutno uključeno, a nije dio novog načina, uključujući
+      entitete ručno uključene karticom Entity Manager, bit će isključeno.
+      "merge" samo dodaje tačke novog načina onima koje su već uključene;
+      promjenom načina ništa se ne isključuje. Vrijedi za svaku promjenu načina.
+      Nema učinka pri novoj instalaciji ili ponovnom pokretanju s istim načinom;
+      to pokreće samo stvarna promjena načina.
   log_level:
-    name: Log level
+    name: Nivo zapisa
     description: >-
-      Verbosity of the add-on log only — does not affect which entities are
-      shown. "info" is recommended for normal use. Use "debug" to diagnose
-      connection or entity issues — it produces a large volume of output and
-      should be switched back to "info" afterwards. To show the debug-only
-      test suite button and result sensor, use "Debug mode" below instead.
+      Opširnost samo zapisa dodatka; ne utiče na to koji se entiteti prikazuju.
+      Za uobičajenu uporabu preporučuje se "info". Za dijagnostiku problema s
+      vezom ili entitetima upotrijebite "debug"; daje veliku količinu izlaza i
+      poslije ga treba vratiti na "info". Za prikaz gumba testnog paketa i
+      senzora rezultata, koji postoje samo za otklanjanje pogrešaka, umjesto
+      toga upotrijebite "Način otklanjanja pogrešaka" u nastavku.
   debug_mode:
-    name: Debug mode
+    name: Način otklanjanja pogrešaka
     description: >-
-      Enables the test suite button, flush dynamic map button, and result
-      sensor on the Management device. Independent of "Log level" above — this
-      is the only setting that controls whether these entities are shown.
-      Takes effect on the next add-on restart: turning it off also removes the
-      entities, not just stops adding new ones.
+      Uključuje gumb testnog paketa, gumb za pražnjenje dinamičke mape i senzor
+      rezultata na uređaju Management. Neovisan o "Nivou zapisa" iznad; ovo je
+      jedina postavka koja određuje prikazuju li se ti entiteti. Primjenjuje se
+      pri sljedećem ponovnom pokretanju dodatka: isključivanje također uklanja
+      entitete, a ne samo prestaje dodavati nove.
   api_failure_threshold:
-    name: API failure threshold
+    name: Prag neuspjeha API-ja
     description: >-
-      Number of consecutive failed polls before a persistent notification
-      appears in the HA notification bell. The default of 3 means three
-      failures in a row (90 seconds at the default interval) before alerting.
-      Raise this on an unstable network to avoid false positives.
+      Broj uzastopnih neuspjelih dohvaćanja prije nego se u zvonu obavijesti HA
+      pojavi trajna obavijest. Zadana vrijednost 3 znači tri neuspjeha zaredom
+      (90 sekundi pri zadanom intervalu) prije upozorenja. Povećajte na
+      nestabilnoj mreži radi izbjegavanja lažnih uzbuna.
   changelog_retention_days:
-    name: Changelog retention (days)
+    name: Čuvanje zapisa promjena (dani)
     description: >-
-      How many days to keep entries in the Entity Manager changelog before
-      they are pruned. Entries older than this are removed on each bridge
-      restart. The default of 90 days suits most installations.
+      Koliko dana čuvati unose u zapisu promjena Entity Managera prije
+      uklanjanja. Stariji unosi uklanjaju se pri svakom ponovnom pokretanju
+      mosta. Zadanih 90 dana odgovara većini instalacija.
   remove_frontend:
-    name: Remove frontend on shutdown
+    name: Ukloni interfejs pri gašenju
     description: >-
-      Set to true before stopping the add-on to automatically remove the Nibe
-      Bridge dashboard, Lovelace resource registration, card file, and all
-      retained MQTT messages on the next clean shutdown. Only use this when
-      uninstalling. Normal restarts are not affected. See the documentation
-      for the full uninstall procedure.
+      Postavite na true prije zaustavljanja dodatka da biste pri sljedećem
+      čistom gašenju automatski uklonili nadzornu ploču Nibe Bridge,
+      registraciju Lovelace resursa, datoteku kartice i sve zadržane MQTT
+      poruke. Koristite samo pri deinstalaciji. Uobičajena ponovna pokretanja
+      nisu zahvaćena. Cijeli postupak deinstalacije potražite u dokumentaciji.
   nibe_ca_cert:
-    name: Nibe controller CA certificate path
+    name: Putanja CA certifikata Nibe kontrolera
     description: >-
-      Optional. Absolute path to a PEM-format CA certificate file used to
-      verify the Nibe controller's HTTPS certificate. When set, full TLS chain
-      verification and hostname checking are enabled for all API calls to the
-      controller. The controller's own self-signed certificate (saved with
-      openssl s_client -showcerts) also works: it names only the controller's
-      serial number, so the bridge pins that exact certificate and skips the
-      hostname check. Leave blank to accept the controller's built-in
-      self-signed certificate without verification — this is the default and
-      is acceptable on a trusted home network, but means a man-in-the-middle
-      attack on your LAN could intercept controller traffic. Example:
+      Neobavezno. Apsolutna putanja do datoteke CA certifikata u PEM formatu za
+      provjeru HTTPS certifikata Nibe kontrolera. Kada je postavljena, za sve
+      API pozive prema kontroleru uključuju se potpuna provjera TLS lanca i
+      provjera naziva računala. Radi i vlastiti samopotpisani certifikat
+      kontrolera (spremljen s openssl s_client -showcerts): navodi samo serijski
+      broj kontrolera, pa most prikvači upravo taj certifikat i preskače
+      provjeru naziva računala. Ostavite prazno da biste prihvatili ugrađeni
+      samopotpisani certifikat kontrolera bez provjere; to je zadano i
+      prihvatljivo na pouzdanoj kućnoj mreži, ali znači da bi napad čovjek u
+      sredini na vašem LAN-u mogao presresti promet kontrolera. Primjer:
       /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-
-      Enable TLS encryption for all traffic between the bridge and the MQTT
-      broker. Protects your MQTT credentials and all entity command payloads
-      from being read by other devices on the local network. Requires your
-      broker to be configured for TLS — change "MQTT broker port" to 8883 if
-      you are using the Mosquitto add-on. Disabled by default.
+      Uključuje TLS šifriranje za sav promet između mosta i MQTT brokera. Štiti
+      vaše MQTT vjerodajnice i sve naredbe entiteta od čitanja drugih uređaja u
+      lokalnoj mreži. Zahtijeva da je vaš broker podešen za TLS; promijenite
+      "Port MQTT brokera" u 8883 ako koristite dodatak Mosquitto. Prema zadanome
+      je isključeno.
   mqtt_ca_cert:
-    name: MQTT broker CA certificate path
+    name: Putanja CA certifikata MQTT brokera
     description: >-
-      Optional. Only used when "MQTT TLS" is enabled. Absolute path to a
-      PEM-format CA certificate file used to verify the broker's TLS
-      certificate. Leave blank to use the system CA store, which is correct
-      for brokers with a certificate signed by a public CA. Set this if your
-      broker uses a self-signed or privately-signed certificate. Example:
-      /homeassistant/mqtt-ca.pem
+      Neobavezno. Koristi se samo kad je "MQTT TLS" uključen. Apsolutna putanja
+      do datoteke CA certifikata u PEM formatu za provjeru TLS certifikata
+      brokera. Ostavite prazno za sistemsko CA spremište, šta je ispravno za
+      brokere s certifikatom koji je potpisalo javno CA tijelo. Postavite ako
+      vaš broker koristi samopotpisani ili privatno potpisani certifikat.
+      Primjer: /homeassistant/mqtt-ca.pem
 
 # Value mapping translations for nibe_entity_detection.py's hardcoded
 # VALUE_MAPPINGS labels (English is the canonical source) — see
 # nibe_entity_manager._load_value_mapping_translations.
 # The wording is the controller's own in this language (NIBE firmware 4.15
 # language catalogue), used where it is a full word; any other label stays
-# English. The configuration text above is English for now: a language file
-# without it would show raw option keys in the add-on settings, so it is
-# kept in English until someone translates it.
+# English. The configuration text above and the labels the catalogue does not
+# word as a full word are translated by hand, not by a native speaker: please
+# open a PR to fix any wrong wording, especially technical HVAC terms.
 value_mappings:
   10 days cont.: 10 dana stalno
   Activates: Aktivira
   Active: Aktivno
+  Active alarm: Aktivan alarm
+  Additional heat only: Samo dodatno grijanje
   Alarm: Alarm
+  Alarms: Alarmi
   Auto: Auto
   Away mode: Režim odsustva
   Blocked: Blokirano
@@ -188,16 +190,22 @@ value_mappings:
   Cancelling: Prekidanje
   Charging: Punjenje
   Closed: Zatvoreno
+  Closed to pool: Zatvoreno prema bazenu
+  Closing: Zatvaranje
   CO2: CO2
   Comfort: Komfor
+  Compressor alarm: Alarm kompresora
   Connected: Povezano
   Continuous: Neprekidno
   Cool. mode ind. w delay: Odloženi režim hlađenja
   Cooling: Hlađenje
   Deactivates: Deaktivira
   Defrost: Odmrzavanje
+  Delta temp: Delta temperatura
   Discharging: Pražnjenje
   Energy storage: Skladištenje energije
+  Ext. HM pump: Vanjska pumpa ogrjevnog medija
+  Ext. hot water: Vanjska topla voda
   External power limiting: Vanjsko ograničenje snage
   Filter replacement: Zamjena filtera
   Fixed delta: Fiksna delta
@@ -208,11 +216,13 @@ value_mappings:
   Hot water: Topla voda
   Hot water boost: Pojačanje tople vode
   HW circulation: Cirkulacija TV
+  Idle: Mirovanje
   Inactive: Neaktivno
   Intermittent: Povremeno
   Large: Veliko
   Limited connection: Ograničena veza
   Low flow: Nizak protok
+  Low outdoor temperature: Niska vanjska temperatura
   Low price: Niska cijena
   Manual: Ručno
   Medium: Srednje
@@ -227,17 +237,24 @@ value_mappings:
   Not used: Ne koristi se
   'Off': Isključeno
   'On': Uključeno
+  Open: Otvoreno
+  Open to pool: Otvoreno prema bazenu
+  Opening: Otvaranje
   Operating mode: Režim rada
   Other: Drugo
+  Overcapacity: Preveliki kapacitet
+  Own setting: Vlastita postavka
   Passive: Pasivno
   Pool: Bazen
   Pool 2: Bazen 2
   Preheating: Predgrijavanje
   Price per kWh: Cijena po kWh
   Radiator: Radijator
+  Radiator & Underfloor heating: Radijatori i podno grijanje
   Running: Radi
   Saving: Ušteda
   Saving PLUS: Ušteda PLUS
+  Schedule / holiday: Raspored / praznici
   Scheduling: Raspored
   Small: Malo
   Smart control: Pametno upravljanje
@@ -245,9 +262,12 @@ value_mappings:
   Starting: Pokretanje
   Stopping: Zaustavljanje
   Successful: Uspješno
+  Target temp: Ciljna temperatura
   Tariff: Tarifa
   Transfer: Prijenos
   Undefined: Nedefinirano
   Underfloor heating: Podno grijanje
+  Unsuccessful: Neuspješno
   Waiting: Čekanje
+  Waiting for compressor stop: Čekanje na zaustavljanje kompresora
   Waiting for hot water: Čeka se topla voda

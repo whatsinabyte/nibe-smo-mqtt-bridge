@@ -11,9 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **State labels in nine more languages** (Bosnian, Croatian, Faroese, Greek,
-  Icelandic, Portuguese, Serbian, Albanian, Turkish), in the controller's own
-  wording. The add-on's settings page stays English in these languages.
+- **Nine more languages** (Bosnian, Croatian, Faroese, Greek, Icelandic,
+  Portuguese, Serbian, Albanian, Turkish): state labels and the add-on's
+  settings page. The labels use the controller's own wording where it has one;
+  the rest is translated by hand, so wording fixes are welcome.
 - **The compressor status (23675) shows Preheating, Waiting, Running, Off or
   Defrost** instead of a number.
 

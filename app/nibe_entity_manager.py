@@ -444,9 +444,7 @@ def _load_value_mapping_translations(language: str | None) -> dict[str, str]:
     label before publishing it as an entity's state.
 
     Scoped to the 31 languages this repo ships a translations/*.yaml for
-    (every language config.yaml's schema accepts except "auto"). The nine
-    that came from the firmware's language catalogue only (bs/el/fo/hr/is/pt/
-    sq/sr/tr) have English configuration text.
+    (every language config.yaml's schema accepts except "auto").
 
     Returns {} (meaning: no translation, callers fall back to the English
     label unchanged) for language None/""/"en", for any language outside

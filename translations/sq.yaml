@@ -1,170 +1,176 @@
 configuration:
   nibe_host:
-    name: Controller IP address
+    name: Adresa IP e kontrollorit
     description: >-
-      IP address or hostname of your Nibe S-series controller on your local
-      network. Assigning a static IP via your router is strongly recommended.
+      Adresa IP ose emri i hostit të kontrollorit Nibe të serisë S në rrjetin
+      tuaj lokal. Rekomandohet fort caktimi i një IP statike nëpërmjet ruterit.
   nibe_port:
-    name: Controller API port
+    name: Porta API e kontrollorit
     description: >-
-      HTTPS port of the controller's local REST API. The default of 8443 is
-      correct for all S-series products and should not normally need changing.
+      Porta HTTPS e REST API lokale të kontrollorit. Vlera e paracaktuar 8443
+      është e saktë për të gjitha produktet e serisë S dhe zakonisht nuk ka
+      nevojë të ndryshohet.
   nibe_username:
-    name: Controller API username
+    name: Emri i përdoruesit API i kontrollorit
     description: >-
-      Username set in the controller's Service menu (menu 7.5.15). Must match
-      the value configured on the controller exactly.
+      Emri i përdoruesit i caktuar në menunë Service të kontrollorit (menuja
+      7.5.15). Duhet të përputhet saktësisht me vlerën e konfiguruar në
+      kontrollor.
   nibe_password:
-    name: Controller API password
+    name: Fjalëkalimi API i kontrollorit
     description: >-
-      Password set in the controller's Service menu (menu 7.5.15).
-      Case-sensitive.
+      Fjalëkalimi i caktuar në menunë Service të kontrollorit (menuja 7.5.15).
+      Dallon shkronjat e mëdha nga të vogla.
   mqtt_host:
-    name: MQTT broker hostname
+    name: Emri i hostit të brokerit MQTT
     description: >-
-      Hostname or IP address of your MQTT broker. The default "core-mosquitto"
-      works with the official Mosquitto add-on. Use an IP address or hostname
-      for any other broker.
+      Emri i hostit ose adresa IP e brokerit tuaj MQTT. Vlera e paracaktuar
+      "core-mosquitto" funksionon me shtesën zyrtare Mosquitto. Për çdo broker
+      tjetër përdorni një adresë IP ose emër hosti.
   mqtt_port:
-    name: MQTT broker port
+    name: Porta e brokerit MQTT
     description: >-
-      TCP port of your MQTT broker. The default of 1883 is the standard
-      unencrypted MQTT port. If you enable "MQTT TLS" below, change this to
-      8883 (the standard encrypted MQTT port used by Mosquitto).
+      Porta TCP e brokerit tuaj MQTT. Vlera e paracaktuar 1883 është porta
+      standarde MQTT e pakriptuar. Nëse aktivizoni "MQTT TLS" më poshtë,
+      ndryshojeni në 8883 (porta standarde MQTT e kriptuar që përdor Mosquitto).
   mqtt_username:
-    name: MQTT username
+    name: Emri i përdoruesit MQTT
     description: >-
-      Username for MQTT broker authentication. Leave blank if your broker does
-      not require authentication. With the default "core-mosquitto", the
-      Supervisor provides the Mosquitto add-on's account, which takes
-      precedence over this field.
+      Emri i përdoruesit për vërtetimin te brokeri MQTT. Lëreni bosh nëse
+      brokeri juaj nuk kërkon vërtetim. Me "core-mosquitto" të paracaktuar,
+      Supervisor ofron llogarinë e shtesës Mosquitto, e cila ka përparësi mbi
+      këtë fushë.
   mqtt_password:
-    name: MQTT password
+    name: Fjalëkalimi MQTT
     description: >-
-      Password for MQTT broker authentication. Leave blank if your broker does
-      not require authentication. With the default "core-mosquitto", the
-      Supervisor provides the Mosquitto add-on's account, which takes
-      precedence over this field.
+      Fjalëkalimi për vërtetimin te brokeri MQTT. Lëreni bosh nëse brokeri juaj
+      nuk kërkon vërtetim. Me "core-mosquitto" të paracaktuar, Supervisor ofron
+      llogarinë e shtesës Mosquitto, e cila ka përparësi mbi këtë fushë.
   device_name:
-    name: Device name
+    name: Emri i pajisjes
     description: >-
-      How the controller device appears in Home Assistant. Defaults to "Nibe
-      SMO S40" but you can set this to match your actual hardware (e.g. "Nibe
-      S1155" or "Nibe VVM S320").
+      Si shfaqet pajisja e kontrollorit në Home Assistant. E paracaktuara është
+      "Nibe SMO S40", por mund ta caktoni që të përputhet me pajisjet tuaja
+      reale (p.sh. "Nibe S1155" ose "Nibe VVM S320").
   language:
-    name: Language
+    name: Gjuha
     description: >-
-      Language for entity names/descriptions returned by the controller's REST
-      API. "auto" (default) follows Home Assistant's own configured language;
-      pick a specific language to override it. This list mirrors the
-      controller's own "Language" menu — only a few entries have been directly
-      confirmed to work through the REST API itself, but picking an
-      unsupported one is harmless: it silently falls back to English, never an
-      error. Does not translate the Nibe Menus dashboard, which is fixed
-      English content. A restart is required after changing this.
+      Gjuha për emrat/përshkrimet e entiteteve që kthen REST API e kontrollorit.
+      "auto" (e paracaktuar) ndjek gjuhën e konfiguruar në vetë Home Assistant;
+      zgjidhni një gjuhë të caktuar për ta zëvendësuar. Kjo listë pasqyron
+      menunë "Gjuha" të vetë kontrollorit; vetëm disa zëra janë konfirmuar
+      drejtpërdrejt që funksionojnë përmes REST API, por zgjedhja e një gjuhe të
+      pambështetur është e padëmshme: kthehet në heshtje në anglisht, asnjëherë
+      në gabim. Nuk përkthen panelin Nibe Menus, që është përmbajtje e fiksuar
+      në anglisht. Pas ndryshimit kërkohet rinisje.
   poll_interval:
-    name: Poll interval
+    name: Intervali i pyetjes
     description: >-
-      How often to fetch all data points from the controller, in seconds. 30
-      seconds is recommended. The controller is an embedded device — its REST
-      API is secondary to its primary job of managing your heat pump. A
-      restart is required after changing this setting.
+      Sa shpesh merren të gjitha pikat e të dhënave nga kontrollori, në sekonda.
+      Rekomandohen 30 sekonda. Kontrollori është pajisje e integruar; REST API i
+      tij është dytësor ndaj detyrës kryesore të menaxhimit të pompës suaj të
+      nxehtësisë. Pas ndryshimit të kësaj cilësimi kërkohet rinisje.
   mode:
-    name: Entity mode
+    name: Modaliteti i entiteteve
     description: >-
-      Which set of entities the bridge exposes: "essential" covers core
-      temperatures, hot water state, energy totals, and basic setpoints — a
-      good starting point for any installation. "monitoring" adds
-      supply/return lines, compressor state, and efficiency indicators.
-      "advanced" adds the full refrigerant circuit and tuning registers.
-      "menus" exposes every point needed for the Nibe Menus dashboard and
-      builds that dashboard. "all" exposes every discovered point; "none"
-      exposes nothing until you enable entities manually. This is applied at
-      startup — changing it requires an add-on restart, and switching to a
-      different mode disables any entities not in the newly selected set by
-      default — any entities you enabled manually via the Entity Manager card
-      are also pruned when the mode changes, but preserved across restarts
-      with the same mode. See "Mode switch behavior" below to change this.
-      "essential" is the recommended starting point.
+      Cilin grup entitetesh ekspozon ura: "essential" mbulon temperaturat
+      kryesore, gjendjen e ujit të ngrohtë, totalet e energjisë dhe pikat bazë
+      të caktimit; pikënisje e mirë për çdo instalim. "monitoring" shton linjat
+      e shkarkimit/kthimit, gjendjen e kompresorit dhe treguesit e efikasitetit.
+      "advanced" shton të gjithë qarkun e ftohësit dhe regjistrat e akordimit.
+      "menus" ekspozon çdo pikë që nevojitet për panelin Nibe Menus dhe e
+      ndërton atë panel. "all" ekspozon çdo pikë të zbuluar; "none" nuk ekspozon
+      asgjë derisa t'i aktivizoni entitetet manualisht. Kjo zbatohet në nisje:
+      ndryshimi kërkon rinisjen e shtesës dhe kalimi në një modalitet tjetër
+      çaktivizon si parazgjedhje entitetet që nuk janë në grupin e ri; entitetet
+      që keni aktivizuar manualisht me kartën Entity Manager hiqen gjithashtu
+      kur ndryshon modaliteti, por ruhen gjatë rinisjeve me të njëjtin
+      modalitet. Shihni "Sjellja gjatë ndryshimit të modalitetit" më poshtë për
+      ta ndryshuar. "essential" është pikënisja e rekomanduar.
   mode_switch_behavior:
-    name: Mode switch behavior
+    name: Sjellja gjatë ndryshimit të modalitetit
     description: >-
-      What happens to already-enabled entities when you switch to a different
-      mode. "replace" (default) reconciles the enabled set to exactly the new
-      mode's points — anything currently enabled that isn't part of the new
-      mode, including entities enabled manually via the Entity Manager card,
-      gets disabled. "merge" only ever adds the new mode's points on top of
-      what's already enabled — nothing is ever disabled by a mode change.
-      Applies to every mode switch. Has no effect on a fresh install or on
-      restarting with the same mode — only an actual mode change triggers
-      this.
+      Çfarë ndodh me entitetet e aktivizuara tashmë kur kaloni në një modalitet
+      tjetër. "replace" (e paracaktuar) e bën grupin e aktivizuar saktësisht si
+      pikat e modalitetit të ri; çdo gjë e aktivizuar që nuk është pjesë e
+      modalitetit të ri, përfshirë entitetet e aktivizuara manualisht me kartën
+      Entity Manager, çaktivizohet. "merge" shton vetëm pikat e modalitetit të
+      ri mbi atë që është aktivizuar tashmë; asgjë nuk çaktivizohet nga
+      ndryshimi i modalitetit. Vlen për çdo ndryshim modaliteti. Nuk ka efekt te
+      një instalim i ri ose te rinisja me të njëjtin modalitet; vetëm një
+      ndryshim real modaliteti e aktivizon këtë.
   log_level:
-    name: Log level
+    name: Niveli i regjistrit
     description: >-
-      Verbosity of the add-on log only — does not affect which entities are
-      shown. "info" is recommended for normal use. Use "debug" to diagnose
-      connection or entity issues — it produces a large volume of output and
-      should be switched back to "info" afterwards. To show the debug-only
-      test suite button and result sensor, use "Debug mode" below instead.
+      Detajimi vetëm i regjistrit të shtesës; nuk ndikon cilat entitete shfaqen.
+      "info" rekomandohet për përdorim normal. Përdorni "debug" për të
+      diagnostikuar probleme lidhjeje ose entitetesh; prodhon një vëllim të madh
+      dalje dhe duhet kthyer te "info" më pas. Për të shfaqur butonin e paketës
+      së testeve dhe sensorin e rezultatit, që ekzistojnë vetëm për korrigjim,
+      përdorni në vend të kësaj "Modaliteti i korrigjimit" më poshtë.
   debug_mode:
-    name: Debug mode
+    name: Modaliteti i korrigjimit
     description: >-
-      Enables the test suite button, flush dynamic map button, and result
-      sensor on the Management device. Independent of "Log level" above — this
-      is the only setting that controls whether these entities are shown.
-      Takes effect on the next add-on restart: turning it off also removes the
-      entities, not just stops adding new ones.
+      Aktivizon butonin e paketës së testeve, butonin e zbrazjes së hartës
+      dinamike dhe sensorin e rezultatit te pajisja Management. I pavarur nga
+      "Niveli i regjistrit" më sipër; është e vetmja cilësim që kontrollon nëse
+      këto entitete shfaqen. Hyn në fuqi në rinisjen e radhës të shtesës:
+      çaktivizimi i heq edhe entitetet, jo vetëm ndalon shtimin e të rejave.
   api_failure_threshold:
-    name: API failure threshold
+    name: Pragu i dështimeve të API
     description: >-
-      Number of consecutive failed polls before a persistent notification
-      appears in the HA notification bell. The default of 3 means three
-      failures in a row (90 seconds at the default interval) before alerting.
-      Raise this on an unstable network to avoid false positives.
+      Numri i pyetjeve të dështuara radhazi para se të shfaqet një njoftim i
+      përhershëm në këmbanën e njoftimeve të HA. E paracaktuara 3 do të thotë
+      tre dështime radhazi (90 sekonda me intervalin e paracaktuar) para
+      alarmit. Rriteni në një rrjet të paqëndrueshëm për të shmangur alarme të
+      rreme.
   changelog_retention_days:
-    name: Changelog retention (days)
+    name: Ruajtja e regjistrit të ndryshimeve (ditë)
     description: >-
-      How many days to keep entries in the Entity Manager changelog before
-      they are pruned. Entries older than this are removed on each bridge
-      restart. The default of 90 days suits most installations.
+      Sa ditë ruhen zërat e regjistrit të ndryshimeve të Entity Manager para se
+      të fshihen. Zërat më të vjetër hiqen në çdo rinisje të urës. 90 ditët e
+      paracaktuara u shkojnë shumicës së instalimeve.
   remove_frontend:
-    name: Remove frontend on shutdown
+    name: Hiq ndërfaqen gjatë mbylljes
     description: >-
-      Set to true before stopping the add-on to automatically remove the Nibe
-      Bridge dashboard, Lovelace resource registration, card file, and all
-      retained MQTT messages on the next clean shutdown. Only use this when
-      uninstalling. Normal restarts are not affected. See the documentation
-      for the full uninstall procedure.
+      Caktojeni në true para ndalimit të shtesës për të hequr automatikisht
+      panelin Nibe Bridge, regjistrimin e burimit Lovelace, skedarin e kartës
+      dhe të gjitha mesazhet MQTT të ruajtura në mbylljen e pastër të radhës.
+      Përdoreni vetëm kur çinstaloni. Rinisjet normale nuk preken. Shihni
+      dokumentacionin për procedurën e plotë të çinstalimit.
   nibe_ca_cert:
-    name: Nibe controller CA certificate path
+    name: Shtegu i certifikatës CA të kontrollorit Nibe
     description: >-
-      Optional. Absolute path to a PEM-format CA certificate file used to
-      verify the Nibe controller's HTTPS certificate. When set, full TLS chain
-      verification and hostname checking are enabled for all API calls to the
-      controller. The controller's own self-signed certificate (saved with
-      openssl s_client -showcerts) also works: it names only the controller's
-      serial number, so the bridge pins that exact certificate and skips the
-      hostname check. Leave blank to accept the controller's built-in
-      self-signed certificate without verification — this is the default and
-      is acceptable on a trusted home network, but means a man-in-the-middle
-      attack on your LAN could intercept controller traffic. Example:
+      Opsionale. Shteg absolut drejt një skedari certifikate CA në format PEM që
+      përdoret për të verifikuar certifikatën HTTPS të kontrollorit Nibe. Kur
+      caktohet, aktivizohen verifikimi i plotë i zinxhirit TLS dhe kontrolli i
+      emrit të hostit për të gjitha thirrjet API drejt kontrollorit. Funksionon
+      edhe certifikata e vetë-nënshkruar e vetë kontrollorit (e ruajtur me
+      openssl s_client -showcerts): ajo përmban vetëm numrin serial të
+      kontrollorit, ndaj ura e fikson pikërisht këtë certifikatë dhe e
+      anashkalon kontrollin e emrit të hostit. Lëreni bosh për të pranuar
+      certifikatën e vetë-nënshkruar të integruar të kontrollorit pa verifikim;
+      kjo është e paracaktuara dhe e pranueshme në një rrjet shtëpiak të
+      besueshëm, por do të thotë që një sulm man-in-the-middle në LAN-in tuaj
+      mund të përgjojë trafikun e kontrollorit. Shembull:
       /homeassistant/nibe-ca.pem
   mqtt_tls:
     name: MQTT TLS
     description: >-
-      Enable TLS encryption for all traffic between the bridge and the MQTT
-      broker. Protects your MQTT credentials and all entity command payloads
-      from being read by other devices on the local network. Requires your
-      broker to be configured for TLS — change "MQTT broker port" to 8883 if
-      you are using the Mosquitto add-on. Disabled by default.
+      Aktivizon kriptimin TLS për të gjithë trafikun midis urës dhe brokerit
+      MQTT. Mbron kredencialet tuaja MQTT dhe të gjitha komandat e entiteteve
+      nga leximi nga pajisje të tjera në rrjetin lokal. Kërkon që brokeri juaj
+      të jetë konfiguruar për TLS; ndryshoni "Porta e brokerit MQTT" në 8883
+      nëse përdorni shtesën Mosquitto. E çaktivizuar si parazgjedhje.
   mqtt_ca_cert:
-    name: MQTT broker CA certificate path
+    name: Shtegu i certifikatës CA të brokerit MQTT
     description: >-
-      Optional. Only used when "MQTT TLS" is enabled. Absolute path to a
-      PEM-format CA certificate file used to verify the broker's TLS
-      certificate. Leave blank to use the system CA store, which is correct
-      for brokers with a certificate signed by a public CA. Set this if your
-      broker uses a self-signed or privately-signed certificate. Example:
+      Opsionale. Përdoret vetëm kur "MQTT TLS" është aktiv. Shteg absolut drejt
+      një skedari certifikate CA në format PEM që përdoret për të verifikuar
+      certifikatën TLS të brokerit. Lëreni bosh për të përdorur depon CA të
+      sistemit, që është e saktë për brokerë me certifikatë të nënshkruar nga
+      një CA publike. Caktojeni nëse brokeri juaj përdor certifikatë të
+      vetë-nënshkruar ose të nënshkruar privatisht. Shembull:
       /homeassistant/mqtt-ca.pem
 
 # Value mapping translations for nibe_entity_detection.py's hardcoded
@@ -172,13 +178,17 @@ configuration:
 # nibe_entity_manager._load_value_mapping_translations.
 # The wording is the controller's own in this language (NIBE firmware 4.15
 # language catalogue), used where it is a full word; any other label stays
-# English. The configuration text above is English for now: a language file
-# without it would show raw option keys in the add-on settings, so it is
-# kept in English until someone translates it.
+# English. The configuration text above and the labels the catalogue does not
+# word as a full word are translated by hand, not by a native speaker: please
+# open a PR to fix any wrong wording, especially technical HVAC terms.
 value_mappings:
+  10 days cont.: 10 ditë vazhdimisht
   Activates: Po aktivizon
+  Active: I aktivizuar
   Active alarm: Alarm aktiv
+  Additional heat only: Vetëm ngrohje shtesë
   Alarm: Alarm
+  Alarms: Alarmet
   Auto: Auto
   Away mode: Modaliteti larg shtëpisë
   Blocked: Bllokuar
@@ -187,15 +197,22 @@ value_mappings:
   Cancelling: Po anulon
   Charging: Ngarkimi
   Closed: E mbyllur
+  Closed to pool: Mbyllur drejt pishinës
+  Closing: Po mbyllet
   CO2: CO2
   Comfort: Komfort
+  Compressor alarm: Alarmi i kompresorit
   Connected: I lidhur
   Continuous: I vazhdueshëm
+  Cool. mode ind. w delay: Treguesi i modalitetit të ftohjes me vonesë
   Cooling: Ftohje
   Deactivates: Po çaktivizon
   Defrost: Shkrirja
+  Delta temp: Diferenca e temperaturës
   Discharging: Shkarkimi
   Energy storage: Ruajtja e energjisë
+  Ext. HM pump: Pompa e jashtme e mediumit të ngrohjes
+  Ext. hot water: Ujë i ngrohtë i jashtëm
   External power limiting: Kufizimi i jashtëm i fuqisë
   Filter replacement: Ndërrimi i filtrit
   Fixed delta: Delta fikse
@@ -205,33 +222,46 @@ value_mappings:
   Holiday: Pushime
   Hot water: Ujë i ngrohtë
   Hot water boost: Rritja e ujit të ngrohtë
+  HW circulation: Qarkullimi i ujit të ngrohtë
+  Idle: Në pushim
   Inactive: Joaktiv
   Intermittent: Me ndërprerje
   Large: I madh
   Limited connection: Lidhje e kufizuar
   Low flow: Prurje e ulët
+  Low outdoor temperature: Temperaturë e ulët e jashtme
   Low price: Çmim i ulët
+  Manual: Manual
   Medium: Mesatar
   'No': Jo
   No alarm: Pa alarm
   No data: Pa të dhëna
   None: Asnjë
   Normal: Normal
+  Not active: Jo aktiv
   Not carried out: Nuk është kryer
   Not connected: I palidhur
   Not used: Nuk përdoret
   'Off': Fikur
   'On': Aktiv
+  Open: E hapur
+  Open to pool: E hapur drejt pishinës
+  Opening: Po hapet
   Operating mode: Modaliteti i punës
   Other: Tjetër
+  Overcapacity: Kapacitet i tepërt
+  Own setting: Cilësim i vetë
+  Passive: Pasiv
   Pool: Pishinë
   Pool 2: Pishina 2
   Preheating: Parangrohja
   Price per kWh: Çmimi për kWh
   Radiator: Radiator
+  Radiator & Underfloor heating: Radiatorë dhe ngrohje nën dysheme
   Running: Në punë
   Saving: Kursimi
   Saving PLUS: Kursim PLUS
+  Schedule / holiday: Orari / pushime
   Scheduling: Programimi
   Small: I vogël
   Smart control: Kontroll inteligjent
@@ -239,7 +269,12 @@ value_mappings:
   Starting: Duke u nisur
   Stopping: Po ndalon
   Successful: Me sukses
+  Target temp: Temperatura e synuar
   Tariff: Tarifa
   Transfer: Transferimi
+  Undefined: I papërcaktuar
   Underfloor heating: Ngrohja nën dysheme
+  Unsuccessful: I pasuksesshëm
+  Waiting: Duke pritur
+  Waiting for compressor stop: Duke pritur ndalimin e kompresorit
   Waiting for hot water: Në pritje të ujit të ngrohtë
