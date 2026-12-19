@@ -4618,6 +4618,16 @@ class TestUnitOverrideFamiliesAreComplete(unittest.TestCase):
             self.assertEqual(UNIT_OVERRIDES.get(pid), unit, pid)
             self.assertEqual(_UNIT_TO_DEVICE_CLASS.get(unit), device_class, pid)
 
+    def test_brine_pump_dt_points_are_temperature_differences(self):
+        """3294 (current value) and 3295 (set point) of the brine pump's dT
+        control: the firmware gives no unit; °C, as for its own brine pump
+        delta-T setting 5481."""
+        from nibe_entity_detection import _UNIT_TO_DEVICE_CLASS, UNIT_OVERRIDES
+
+        for pid in (3294, 3295):
+            self.assertEqual(UNIT_OVERRIDES.get(pid), "°C", pid)
+            self.assertEqual(_UNIT_TO_DEVICE_CLASS.get("°C"), "temperature", pid)
+
 
 class TestControllerVerifiedOptionLists(unittest.TestCase):
     """Registers the firmware gives no description (so no value labels):

@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Brine pump dT, current value (3294) and set point (3295) show °C.**
+  The firmware reports no unit for them. The set point is the brine in/out
+  difference (BT10 - BT11) the brine pump aims for, and the current value is
+  the deviation from it (an S1155 matched (BT10 - BT11) - set point exactly).
+
 ---
 
 ## [1.6.5] — 2026-12-19

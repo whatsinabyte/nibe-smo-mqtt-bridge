@@ -1029,6 +1029,15 @@ UNIT_OVERRIDES: dict[int, str] = {
     3861: "h",  # Floor drying ongoing time
     4030: "min",  # More hot water, minutes remaining
     14314: "W",  # Available power (Solar PV, via Modbus)
+    # Brine pump dT, current value and set point: the brine pump's own
+    # temperature-difference control. The set point is the brine in/out
+    # difference (BT10 - BT11) the pump aims for; the "current value" is the
+    # deviation from it, (BT10 - BT11) - set point, exactly on an S1155
+    # (Dec 2026, 681 samples while the pump ran). Both are temperature
+    # differences; the firmware reports no unit, and °C as it reports for
+    # its own brine pump delta-T setting (5481).
+    3294: "°C",  # Brine pump dT, current value
+    3295: "°C",  # Brine pump dT, set point value
 }
 
 # Per-point device_class overrides.
