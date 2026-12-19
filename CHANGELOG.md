@@ -9,82 +9,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Four more system types are recognised**, reported by users: heat pump
+  type 21 (F2050-6) and controller types 60 (S1156), 61 (S1256) and 76
+  (S735).
+- **Many read-only status points show words instead of numbers**, for
+  example the ACS status, priorities, defrosting, compressor status and the
+  "blocked by" points, translated into every language.
+
 ### Changed
 
-- **Protection mode (EB101) (3097) no longer has a "Passive" label.** The
-  controller's menu offers two states, so the value 2 that was labelled from
-  the defrost registers does not exist. 0 reads "Off"; 1 stays "Active",
-  inferred and not yet observed. Any other value shows as the number.
-- **Menus mode, menu 3.1.8: "Fan speed (EB101-EP14)" (3354) is a fan step,
-  not a speed in rpm.** 0 is off and higher numbers are higher steps.
+- **Forced control (3754) and the heat pump silent-mode test (22150) are
+  read-only sensors**, and so is **holiday function status (1948)**. The first
+  two are service functions from menu 7.5.1.1 that run components regardless
+  of demand; used wrongly they can damage the heat pump. Set them on the
+  display.
 
-- **Menus mode, menu 3.1.8: the note of "Protection mode (EB101)" (3097)
-  states only what is known.** It no longer lists causes for protection
-  being active: 0 reads "Off", and the other values have not been observed.
+  **Check your automations:** these entities keep their unique ids but
+  become sensors, so an automation or script that writes to them stops
+  working.
+- **Value labels follow what the controller shows**: Slovene and Slovak in
+  the language list were swapped, circulation pump GP10 cooling (4778) reads
+  Manual / Auto, and Smart Price Adaption (3292) reads Inactive / Active.
+  Protection mode (3097) no longer has a "Passive" label.
+- **Menus mode notes** for protection mode (3097), the fan step (3354) and
+  the last-defrost result (22268) say only what is known.
+- **PyYAML 6.0.5**, which limits base-60 integer parsing and fixes merge-key
+  regressions of 6.0.4.
 
 ### Fixed
 
 - **Detected System no longer shows a heat pump model for the controller.**
-  A VVM S320 reads 32 on the controller point, which was labelled F2040-12,
-  the heat pump meaning of 32. The controller point now has its own list of
-  controller names (series only: VVM S320, SMO S40, S1155, S1156, S1256,
-  S735). On the heat pump point, only 17 (S2125-12) and 21 (F2050-6) show a
-  size; the other codes show the series (S2125, F2040), since their sizes were
-  never confirmed. The Menus dashboard's family is unchanged.
-- **Menu note for "Last defrost heat pump 1" (22268) described the wrong
-  value.** It said minutes since the last defrost; the point is a result
-  code: Successful, or why the defrost was interrupted, as the REST API's own
-  description says. The note now says that.
-
-- **Three labels follow what the controller shows (SMO S40, firmware 4.15).**
-  Language (3745): 17 is Slovene (Slovenščina) and 22 is Slovak (Slovenčina);
-  they were the other way round, and the `language` list in config.yaml has
-  the same order. Operating mode circulation pump GP10 cooling (4778): 0 is
-  "Manual", not "Intermittent". Operating mode Smart Price Adaption (3292):
-  10 reads "Inactive" and 30 "Active"; 20 is "No data", not yet observed.
-  The three labels "Active", "Inactive" and "No data" are translated in the
-  languages that lacked them ("No data" in all, the other two in ten).
-- **Status (ACS) (2701) shows Off, Passive or Active for every value**, so
-  a controller with ACS switched off reads "Off" and not a bare 0.
-  Priority (55000) shows 71 as "Energy storage". Both come from the
-  firmware's value list for these read-only points and are translated.
-- **23 more status points show words instead of numbers**, among them EP15
-  status and operating priority (14953, 14954), defrosting (21058),
-  compressor status (23835) and (23677), the "blocked by" points (21004,
-  21005, 22416, 22446), calibration and test status (4551, 33482), the
-  connection status 61575, outdoor air mixing (1045), several "Status"
-  points (25047, 25364, 55027, 28599, 1772, 1944), "Limited by" (29670),
-  compressor phase (4954) and operating prioritisation (10732, 56688).
-  The labels are the firmware's value lists, translated, and are used only
-  where the controller reports an input register without a unit. On any other
-  controller the point stays as it was.
-  Where the controller's own translation of a label is a full word and ours
-  differed, the new and recently added labels use the controller's wording in
-  each language.
-- **Four more system type codes are recognised**, reported by users through
-  the unknown-code notification: heat pump type 21 (F2050-6, air/water) and
-  controller types 60 (S1156), 61 (S1256) and 76 (S735), which have the
-  controller built in and are ground-source.
-
-### Changed
-
-- **Holiday function status (1948) is a read-only sensor; -1 reads "No
-  active holiday".** It was a -100–100 number. An S1155 keeps it at -1 with
-  no holiday and with a future holiday entered and turned on, so it reports
-  a holiday active now; holidays themselves (mode, dates, name) are set in
-  menu 6.1 and aren't API points. Values during a holiday not yet seen.
-
-- **Activate forced control (3754) and Heat pump test silent mode (22150)
-  are read-only sensors.** Service functions from menu 7.5.1.1 Test mode
-  that run components regardless of demand; used wrongly they can damage the
-  heat pump. Both were switches; set them on the display.
-
-  **Check your automations:** the three entities keep their unique ids but
-  become sensors, so an automation or script that writes to them stops
-  working.
-
-- **PyYAML 6.0.5**, which limits base-60 integer parsing and fixes merge-key
-  regressions of 6.0.4.
+  A VVM S320 was shown as a heat pump model; it now shows the controller
+  name, and heat pump codes whose size was never confirmed show the series.
 
 ---
 
