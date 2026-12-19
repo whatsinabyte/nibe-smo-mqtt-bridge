@@ -8970,7 +8970,20 @@ class TestConfigTranslationsParity(unittest.TestCase):
         import yaml as _yaml
 
         for path in self.translation_files:
-            if path.stem == "en":
+            # en is the source; the nine firmware-only languages take the
+            # controller's own wording where it is a full word, so these two
+            # labels may stay English there.
+            if path.stem == "en" or path.stem in {
+                "tr",
+                "hr",
+                "is",
+                "sr",
+                "el",
+                "pt",
+                "fo",
+                "sq",
+                "bs",
+            }:
                 continue
             with open(path, encoding="utf-8") as f:
                 mappings = _yaml.safe_load(f).get("value_mappings") or {}

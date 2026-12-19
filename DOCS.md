@@ -774,7 +774,7 @@ This is a gap in NIBE's own translation catalog for that specific point under wh
 
 This is the controller's own fallback, not a special case the bridge has to implement or detect: whatever isn't translated stays in, or reverts to, English by default.
 
-One layer of translation *is* the bridge's own: a handful of enum-style state values (e.g. "Auto", "Heating", "Cooling", "Manual") that the controller's own API doesn't localize on its own are translated via a small hand-maintained table in `translations/<lang>.yaml`, covering 22 languages (bg, cs, da, de, en, es, et, fi, fr, hu, it, lt, lv, nl, no, pl, ro, ru, sk, sl, sv, uk). Any other `language` value falls back to English for just these specific values, even while titles/descriptions still translate normally via the API.
+One layer of translation *is* the bridge's own: a handful of enum-style state values (e.g. "Auto", "Heating", "Cooling", "Manual") that the controller's own API doesn't localize on its own are translated via a small hand-maintained table in `translations/<lang>.yaml`, covering every language the `language` option accepts. A label without a translation in your language stays English, even while titles/descriptions still translate normally via the API. In bs, el, fo, hr, is, pt, sq, sr and tr the add-on's settings page is still in English.
 
 **Intermittent REST API connection drops on some controllers** — some users have observed the controller stop responding to REST API requests after a period (TCP `SYN` sent, no `SYN,ACK` returned), even though the network path itself is healthy (ARP, cabling, switch port, and firewall rules all check out) and a parallel Modbus TCP connection stays stable throughout.
 
