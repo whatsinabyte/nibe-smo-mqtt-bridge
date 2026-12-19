@@ -165,25 +165,67 @@ configuration:
       pravilno za posrednike s potrdilom, ki ga je podpisal javni overitelj.
       Nastavite jo, če posrednik uporablja samopodpisano ali zasebno podpisano
       potrdilo. Primer: /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Slovenian installer manual (SMO S40 IHB SL 2515-3)
-# names; any other label stays English.
+# Labels that NIBE's Slovenian installer manual (SMO S40 IHB SL 2515-3)
+# names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
+  Activates: Aktivira
+  Active: Aktivno
+  Alarm: Alarm
+  Alarms: Alarmi
   Auto: Samod.
+  Blocked: Blokirano
   Blocking: Blokada
+  Calibration: Umerjanje
+  Cancelling: Preklic v teku
+  Charging: Polnjenje
+  Closed: Zapre
+  CO2: CO2
+  Compressor alarm: Alarm kompresorja
+  Connected: Priključen
+  Continuous: Neprekinjeno
   Cooling: Hlajenje
+  Deactivates: Deaktivira
+  Defrost: Odmrzovanje
+  Discharging: Praznjenje
+  Energy storage: Shranjevanje energije
+  External power limiting: Zunanja omejitev moči
+  Filter replacement: Zamenjava filtra
+  Fixed delta: Fiksna razlika
+  Forced control: Prisiljeno krmiljenje
   Heating: Ogrevanje
+  High outdoor temperature: Visoka zunanja temperatura
   Hot water: Topla voda
+  Inactive: Neaktiven
   Intermittent: Občasno
   Large: Velika
+  Limited connection: Omejena povezava
+  Low flow: Nizek pretok
+  Low outdoor temperature: Nizka zunanja temperatura
   Low price: Nizkocenovni
   Manual: Ročno
   Medium: Srednja
+  'No': Ne
+  No alarm: Ni alarma
+  No data: Ni podatka
+  None: Brez
   Normal: Normalni
   'Off': Izklop
   'On': Vklop
+  Not active: Ni aktivno
+  Not carried out: Ni izvedeno
+  Not connected: Ni povezano
+  Operating mode: Način delovanja
+  Other: Drugo
   Overcapacity: Presežna zmogljivost
+  Passive: Pasivno
   Pool: Bazen
+  Pool 2: Bazen 2
+  Preheating: Predgretje
   Price per kWh: Cena na kWh
+  Running: V teku
+  Schedule / holiday: Urnik / dopust
+  Scheduling: V razporejanju
   Small: Majhna
   Holiday: Praznik
   Away mode: Režim Zdoma
@@ -196,5 +238,15 @@ value_mappings:
   Additional heat only: Le dodat. grelnik
   Smart control: Pametno krmiljenje
   Radiator: Radiator
+  Standby: Pripravljenost
+  Stopping: Ustavljanje
+  Successful: Uspešno
+  Tariff: Tarifa
+  Transfer: Prenos
+  Undefined: Nedoločeno
   Underfloor heating: Talno ogrevanje
   Radiator & Underfloor heating: Rad. in talno ogr.
+  Unsuccessful: Neuspešno
+  Waiting: Čakanje
+  Waiting for compressor stop: Čakanje na ustavitev kompresorja
+  Waiting for hot water: Čakanje na toplo vodo

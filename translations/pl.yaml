@@ -183,32 +183,61 @@ configuration:
 # nibe_entity_manager._load_value_mapping_translations. Bulk-generated,
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
+# Read-only status values added since 1.6.4 follow the controller's own
+# wording in this language where it is a full word.
 value_mappings:
+  Activates: Aktywuje
   Active: Aktywny
   Active alarm: Aktywny alarm
   Additional heat only: Tylko pod. pom.
+  Alarm: Alarm
+  Alarms: Alarmy
   Auto: Auto
+  Blocked: Zablokowany
+  Cancelling: Anulowanie
+  Charging: Ładowanie
   CO2: CO2
   Calibration: Kalibracja
   Closed: Zamknięte
   Closed to pool: Zamknięte do basenu
   Closing: Zamykanie
   Comfort: Komfort
+  Compressor alarm: Alarm sprężarki
+  Connected: Połączono
   Cooling: Chłodzenie
+  Deactivates: Dezaktywuje
+  Defrost: Odszranianie
+  Discharging: Rozładowanie
+  Energy storage: Magazyn energii
   Ext. hot water: Zewn. c.w.u.
+  External power limiting: Zewnętrzne ograniczenie mocy
+  Filter replacement: Wymiana filtra
+  Forced control: Sterowanie wymuszone
   Heating: Ogrzewanie
+  High outdoor temperature: Wysoka temperatura zewnętrzna
   Hot water: Ciepła woda
   Hot water boost: Podbicie ciepłej wody
   Idle: W spoczynku
   Inactive: Nieaktywny
   Intermittent: Przerywana
+  Limited connection: Połączenie ograniczone
+  Low flow: Niski przepływ
+  Low outdoor temperature: Niska temperatura zewnętrzna
   Manual: Ręczny
+  'No': Nie
   No alarm: Brak alarmu
   'Off': Wyłączone
   'On': Włączone
+  No data: Brak danych
+  None: Brak
+  Not active: Nieaktywne
+  Not carried out: Nie przeprowadzono
+  Not connected: Brak połączenia
   Open: Otwarte
   Open to pool: Otwarte do basenu
   Opening: Otwieranie
+  Operating mode: Tryb pracy
+  Other: Inne
   Own setting: Własne ustawienie
   Passive: Pasywny
   Pool: Basen
@@ -220,8 +249,15 @@ value_mappings:
   Running: Pracuje
   Saving: Oszczędzanie
   Saving PLUS: Oszczędzanie PLUS
+  Schedule / holiday: Harmonogram / urlop
+  Scheduling: Harmonogramowanie
+  Standby: Tryb gotowości
   Starting: Uruchamianie
+  Stopping: Wyłączanie
+  Successful: Sukces
+  Tariff: Taryfa
   Transfer: Wymiana
+  Undefined: Nieokreślony
   Underfloor heating: Ogrzew. podłog.
   Normal: Normalny
   Blocking: Blokowanie
@@ -239,3 +275,7 @@ value_mappings:
   Cool. mode ind. w delay: Sygn. trybu chł. z opóźn.
   HW circulation: Cyrkulac. c.w.u.
   Ext. HM pump: Zewn.pom.cz.grz.
+  Unsuccessful: Niepowodzenie
+  Waiting: Oczekiwanie
+  Waiting for compressor stop: Oczekiwanie na zatrzymanie sprężarki
+  Waiting for hot water: Oczekiwanie na ciepłą wodę

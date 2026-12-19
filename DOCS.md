@@ -734,6 +734,14 @@ Flagged `isWritable: false` by the firmware, and on an S1155 the controller answ
 
 Trigger registers for the compressor's inverter. The firmware declares no range for them (minimum equals maximum), so as numbers they would get the bridge's ±100 fallback slider, and what a written value starts is undocumented. Showing them as read-only sensors is a deliberate safety choice, not a finding that they aren't writable: they are holding registers, the firmware flags 257 as writable, and no write has been tried on a live unit. An inverter fault can be reset at the display.
 
+### Registers 3754, 22150 — Activate forced control, Heat pump test silent mode (EB101)
+
+Service functions from menu 7.5.1.1 Test mode: forced control runs components regardless of demand, and the test mode runs the heat pump outside its normal control. Used wrongly they can damage the heat pump, and they are only needed for troubleshooting at the unit. Shown as read-only sensors; set them on the display.
+
+### Register 1948 — Holiday function status
+
+A status, not a setting. Holidays are entered in menu 6.1 (a predefined heating and/or hot water mode, dates, a name, on/off), and none of that is an API point. 1948 reads -1 ("No active holiday") with no holiday and with a future holiday entered and turned on (S1155); its values while a holiday is active haven't been seen yet and show as numbers. Shown as a read-only sensor.
+
 ---
 
 ## Known Limitations
@@ -770,7 +778,7 @@ This is a gap in NIBE's own translation catalog for that specific point under wh
 
 This is the controller's own fallback, not a special case the bridge has to implement or detect: whatever isn't translated stays in, or reverts to, English by default.
 
-One layer of translation *is* the bridge's own: a handful of enum-style state values (e.g. "Auto", "Heating", "Cooling", "Manual") that the controller's own API doesn't localize on its own are translated via a small hand-maintained table in `translations/<lang>.yaml`, covering 22 languages (bg, cs, da, de, en, es, et, fi, fr, hu, it, lt, lv, nl, no, pl, ro, ru, sk, sl, sv, uk). Any other `language` value falls back to English for just these specific values, even while titles/descriptions still translate normally via the API.
+One layer of translation *is* the bridge's own: a handful of enum-style state values (e.g. "Auto", "Heating", "Cooling", "Manual") that the controller's own API doesn't localize on its own are translated via a small hand-maintained table in `translations/<lang>.yaml`, covering every language the `language` option accepts. A label without a translation in your language stays English, even while titles/descriptions still translate normally via the API.
 
 **Intermittent REST API connection drops on some controllers** — some users have observed the controller stop responding to REST API requests after a period (TCP `SYN` sent, no `SYN,ACK` returned), even though the network path itself is healthy (ARP, cabling, switch port, and firewall rules all check out) and a parallel Modbus TCP connection stays stable throughout.
 

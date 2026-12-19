@@ -174,32 +174,61 @@ configuration:
 # nibe_entity_manager._load_value_mapping_translations. Bulk-generated,
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
+# Read-only status values added since 1.6.4 follow the controller's own
+# wording in this language where it is a full word.
 value_mappings:
+  Activates: Aktivuje
   Active: Aktivní
   Active alarm: Aktivní alarm
   Additional heat only: Pouze příd. zdr.
+  Alarm: Alarm
+  Alarms: Alarmy
   Auto: Automat.
+  Blocked: Blokováno
+  Cancelling: Rušení
+  Charging: Plnění
   CO2: CO2
   Calibration: Kalibrace
   Closed: Zavřeno
   Closed to pool: Uzavřeno do bazénu
   Closing: Zavírání
   Comfort: Komfort
+  Compressor alarm: Porucha kompresoru
+  Connected: Připojeno
   Cooling: Chlazení
+  Deactivates: Deaktivuje
+  Defrost: Odmrazování
+  Discharging: Vypouštění
+  Energy storage: Akumulace energie
   Ext. hot water: Ext. teplá voda
+  External power limiting: Externí omezení výkonu
+  Filter replacement: Výměna filtru
+  Forced control: Vynucené řízení
   Heating: Vytápění
+  High outdoor temperature: Vysoká venkovní teplota
   Hot water: Teplá voda
   Hot water boost: Posílení teplé vody
   Idle: V klidu
   Inactive: Neaktivní
   Intermittent: Přerušovaný
+  Limited connection: Omezené připojení
+  Low flow: Nízký průtok
+  Low outdoor temperature: Nízká venkovní teplota
   Manual: Ruční
+  'No': Ne
   No alarm: Žádný alarm
   'Off': Vypnuto
   'On': Zapnuto
+  No data: Žádné údaje
+  None: Žádné
+  Not active: Neaktivní stav
+  Not carried out: Neprovedena
+  Not connected: Nepřipojeno
   Open: Otevřeno
   Open to pool: Otevřeno do bazénu
   Opening: Otevírání
+  Operating mode: Provozní režim
+  Other: Jiné
   Own setting: Vlastní nastavení
   Passive: Pasivní
   Pool: Bazén
@@ -211,8 +240,15 @@ value_mappings:
   Running: Běží
   Saving: Úspora
   Saving PLUS: Úspora PLUS
+  Schedule / holiday: Plán / dovolená
+  Scheduling: Plánování
+  Standby: Pohotovost
   Starting: Spouštění
+  Stopping: Zastavování
+  Successful: Úspěšná
+  Tariff: Tarif
   Transfer: Přenos
+  Undefined: Nedefinováno
   Underfloor heating: Podlahové topení
   Normal: Normální
   Blocking: Blokování
@@ -230,3 +266,7 @@ value_mappings:
   10 days cont.: 10 dnů nepřetrž.
   Fixed delta: Pevná delta
   Smart control: Režim Smart
+  Unsuccessful: Neúspěšná
+  Waiting: Čeká se
+  Waiting for compressor stop: Čeká se na zastavení kompresoru
+  Waiting for hot water: Čeká se na teplou vodu

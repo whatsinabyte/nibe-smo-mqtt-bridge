@@ -176,33 +176,77 @@ configuration:
       semnat de o autoritate publică. Setați-l dacă brokerul folosește un
       certificat autosemnat sau semnat privat. Exemplu:
       /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Romanian installer manuals (SMO S40 IHB RO 2016-1,
-# VVM S320 IHB RO 2327-1) name; any other label stays English.
+# Labels that NIBE's Romanian installer manuals (SMO S40 IHB RO 2016-1,
+# VVM S320 IHB RO 2327-1) name, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
+  Activates: Activare
+  Active: Activ
   Additional heat only: Doar înc. aux.
+  Alarm: Alarmă
+  Alarms: Alarme
   Auto: Automat
+  Blocked: Blocat
   Blocking: Blocare
+  Calibration: Calibrare
+  Cancelling: Anulare
+  Charging: Se încarcă
   Closed: Închis
+  CO2: CO2
+  Compressor alarm: Alarmă compresor
+  Connected: Conectat
   Cooling: Răcire
+  Deactivates: Dezactivare
+  Defrost: Dezghețare
   Delta temp: Delta Temp.
+  Discharging: Se evacuează
+  Energy storage: Stocare energie
+  External power limiting: Limitare externă a puterii
+  Filter replacement: Înlocuire filtru
+  Forced control: Comandă forțată
   Heating: Încălzire
+  High outdoor temperature: Temperatură exterioară ridicată
   Hot water: Apă caldă
+  Inactive: Inactiv
   Intermittent: Intermitent
   Large: Ridicat
+  Limited connection: Conexiune limitată
+  Low flow: Debit scăzut
+  Low outdoor temperature: Temperatură exterioară scăzută
   Low price: Preț scăzut
   Manual: Manual
   Medium: Mediu
+  'No': Nu
+  No alarm: Nicio alarmă
+  No data: Nu există date
+  None: Niciunul
   Normal: Normal
   'Off': Oprit
   'On': Pornit
+  Not active: Nu este activ
+  Not carried out: Neefectuat
+  Not connected: Neconectat
   Open: Deschis
+  Operating mode: Mod de funcționare
+  Other: Altele
   Overcapacity: Supracapacitate
   Own setting: Setări proprii
   Pool: Piscină
+  Pool 2: Piscină 2
+  Preheating: Preîncălzire
   Radiator: Radiator
   Radiator & Underfloor heating: Rad + înc.pard.
+  Running: În funcționare
+  Schedule / holiday: Program / concediu
+  Scheduling: Programare
   Small: Scăzut
+  Standby: Standby
+  Stopping: Oprire
+  Successful: Reușit
   Target temp: Temp. dorită
+  Tariff: Tarif
+  Transfer: Transfer
+  Undefined: Nedefinit
   Underfloor heating: Încălz. pardos.
   Price per kWh: Preț pe kWh
   Holiday: Vacanță
@@ -217,3 +261,7 @@ value_mappings:
   Saving: Economisire
   Saving PLUS: Econ. PLUS
   Smart control: Control inteligent
+  Unsuccessful: Nereușit
+  Waiting: Așteptare
+  Waiting for compressor stop: Așteptare oprire compresor
+  Waiting for hot water: Așteptare apă caldă

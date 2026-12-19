@@ -170,30 +170,75 @@ configuration:
       tai tinka tarpininkams su viešosios sertifikavimo įstaigos pasirašytu
       sertifikatu. Nustatykite, jei tarpininkas naudoja savarankiškai arba
       privačiai pasirašytą sertifikatą. Pavyzdys: /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Lithuanian installer manual (VVM S320 IHB LT 2327-1)
-# names; any other label stays English.
+# Labels that NIBE's Lithuanian installer manual (VVM S320 IHB LT 2327-1)
+# names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
+  Activates: Aktyvinama
+  Active: Aktyvinta
   Additional heat only: Tik pap. šil. sist.
+  Alarm: Aliarmas
+  Alarms: Aliarmai
   Auto: Automatinis
+  Blocked: Blokuota
   Blocking: Blokavimas
+  Calibration: Kalibravimas
+  Cancelling: Atšaukiama
+  Charging: Įkrauna
   Closed: Uždaras
+  CO2: CO2
+  Compressor alarm: Kompresoriaus aliarmas
+  Connected: Sujungta
   Cooling: Vėsinimas
+  Deactivates: Išjungiama
+  Defrost: Atitirpdymas
+  Discharging: Iškrauna
+  Energy storage: Energijos kaupimas
+  External power limiting: Išorinis galios ribojimas
+  Filter replacement: Filtro keitimas
+  Forced control: Priverstinis valdymas
   Heating: Šildymas
+  High outdoor temperature: Aukšta lauko temperatūra
   Hot water: Karštas vanduo
+  Inactive: Neaktyvus
   Large: Didelis
+  Limited connection: Ribota jungtis
+  Low flow: Silpnas srautas
+  Low outdoor temperature: Žema lauko temperatūra
   Low price: Maža kaina
   Manual: Rankinis
   Medium: Vidutinis
+  'No': Ne
+  No data: Nėra duomenų
+  None: Nėra
   Normal: Normalus
   'Off': Išjungta
   'On': Įjungta
+  Not active: Neaktyvu
+  Not carried out: Neatlikta
+  Not connected: Neprijungta
   Open: Atviras
+  Operating mode: Darbo režimas
+  Other: Kita
   Overcapacity: Pertekliniai pajėgumai
+  Passive: Pasyvusis
   Pool: Baseinas
+  Pool 2: 2 baseinas
+  Preheating: Pašildymas
   Price per kWh: Kaina už kWh
   Radiator: Radiatorius
   Radiator & Underfloor heating: Rad. + grind. šild.
+  Running: Veikia
+  Saving: Sutaupyta
+  Schedule / holiday: Tvarkaraštis / atostogos
+  Scheduling: Planavimas
   Small: Mažas
+  Smart control: Išmanusis valdymas
+  Standby: Budėjimo režimas
+  Stopping: Stabdoma
+  Successful: Pavyko
+  Tariff: Tarifas
+  Undefined: Neapibrėžta
   Underfloor heating: Grind. šildymas
   Holiday: Atostogos
   Away mode: Išvykimo rež.
@@ -204,3 +249,7 @@ value_mappings:
   Continuous: Nepertraukiam.
   10 days cont.: 10 dienų
   Own setting: Sav. nust.
+  Unsuccessful: Nepavyko
+  Waiting: Laukimas
+  Waiting for compressor stop: Laukiama kompresoriaus sustojimo
+  Waiting for hot water: Laukiama karšto vandens

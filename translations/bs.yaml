@@ -1,0 +1,273 @@
+configuration:
+  nibe_host:
+    name: IP adresa kontrolera
+    description: >-
+      IP adresa ili naziv računala Nibe kontrolera S-serije u vašoj lokalnoj
+      mreži. Dodjeljivanje statičke IP adrese putem rutera toplo se preporučuje.
+  nibe_port:
+    name: API port kontrolera
+    description: >-
+      HTTPS port lokalnog REST API-ja kontrolera. Zadana vrijednost 8443
+      ispravna je za sve proizvode S-serije i obično je nije potrebno mijenjati.
+  nibe_username:
+    name: API korisničko ime kontrolera
+    description: >-
+      Korisničko ime postavljeno u servisnom meniu kontrolera (meni 7.5.15).
+      Mora se tačno podudarati s vrijednošću postavljenom na kontroleru.
+  nibe_password:
+    name: API lozinka kontrolera
+    description: >-
+      Lozinka postavljena u servisnom meniu kontrolera (meni 7.5.15). Razlikuje
+      velika i mala slova.
+  mqtt_host:
+    name: Naziv računala MQTT brokera
+    description: >-
+      Naziv računala ili IP adresa vašeg MQTT brokera. Zadani "core-mosquitto"
+      radi sa službenim dodatkom Mosquitto. Za bilo koji drugi broker
+      upotrijebite IP adresu ili naziv računala.
+  mqtt_port:
+    name: Port MQTT brokera
+    description: >-
+      TCP port vašeg MQTT brokera. Zadanih 1883 standardni je nešifrirani MQTT
+      port. Ako uključite "MQTT TLS" u nastavku, promijenite ga u 8883
+      (standardni šifrirani MQTT port koji koristi Mosquitto).
+  mqtt_username:
+    name: MQTT korisničko ime
+    description: >-
+      Korisničko ime za autentifikaciju na MQTT brokeru. Ostavite prazno ako vaš
+      broker ne zahtijeva autentifikaciju. Sa zadanim "core-mosquitto"
+      Supervisor daje račun dodatka Mosquitto, koji ima prednost pred ovim
+      poljem.
+  mqtt_password:
+    name: MQTT lozinka
+    description: >-
+      Lozinka za autentifikaciju na MQTT brokeru. Ostavite prazno ako vaš broker
+      ne zahtijeva autentifikaciju. Sa zadanim "core-mosquitto" Supervisor daje
+      račun dodatka Mosquitto, koji ima prednost pred ovim poljem.
+  device_name:
+    name: Naziv uređaja
+    description: >-
+      Kako se uređaj kontrolera prikazuje u Home Assistantu. Zadano je "Nibe SMO
+      S40", ali ga možete postaviti prema stvarnoj opremi (npr. "Nibe S1155" ili
+      "Nibe VVM S320").
+  language:
+    name: Jezik
+    description: >-
+      Jezik naziva i opisa entiteta koje vraća REST API kontrolera. "auto"
+      (zadano) prati jezik postavljen u samom Home Assistantu; odaberite
+      određeni jezik za zamjenu. Ovaj popis preslikava meni "Jezik" samog
+      kontrolera; samo je za nekoliko unosa izravno potvrđeno da rade putem REST
+      API-ja, ali odabir nepodržanog jezika je bezopasan: tiho se vraća na
+      engleski, nikada ne daje pogrešku. Ne prevodi nadzornu ploču Nibe Menus,
+      koja je fiksni engleski sadržaj. Nakon promjene potrebno je ponovno
+      pokretanje.
+  poll_interval:
+    name: Interval dohvaćanja
+    description: >-
+      Koliko često dohvaćati sve tačke podataka s kontrolera, u sekundama.
+      Preporučuje se 30 sekundi. Kontroler je ugrađeni uređaj; njegov REST API
+      drugorazredan je u odnosu na glavnu zadaću upravljanja vašom toplotnom
+      pumpom. Nakon promjene ove postavke potrebno je ponovno pokretanje.
+  mode:
+    name: Način entiteta
+    description: >-
+      Koji skup entiteta most izlaže: "essential" obuhvaća osnovne temperature,
+      stanje tople vode, ukupne energije i osnovne zadane vrijednosti; dobra je
+      polazna tačka za svaku instalaciju. "monitoring" dodaje polazne/povratne
+      vodove, stanje kompresora i pokazatelje učinkovitosti. "advanced" dodaje
+      cijeli krug rashladnog sredstva i registre za podešavanje. "menus" izlaže
+      svaku tačku potrebnu za nadzornu ploču Nibe Menus i izrađuje tu ploču.
+      "all" izlaže svaku otkrivenu tačku; "none" ne izlaže ništa dok ručno ne
+      uključite entitete. Primjenjuje se pri pokretanju: za promjenu je potrebno
+      ponovno pokretanje dodatka, a prelazak na drugi način prema zadanome
+      isključuje entitete koji nisu u novoodabranom skupu; entiteti koje ste
+      ručno uključili karticom Entity Manager također se uklanjaju pri promjeni
+      načina, ali se čuvaju pri ponovnim pokretanjima s istim načinom. Za
+      promjenu toga pogledajte "Ponašanje pri promjeni načina" u nastavku.
+      "essential" je preporučena polazna tačka.
+  mode_switch_behavior:
+    name: Ponašanje pri promjeni načina
+    description: >-
+      Šta se događa s već uključenim entitetima kad prijeđete na drugi način.
+      "replace" (zadano) usklađuje uključeni skup tačno s tačkama novog načina;
+      sve šta je trenutno uključeno, a nije dio novog načina, uključujući
+      entitete ručno uključene karticom Entity Manager, bit će isključeno.
+      "merge" samo dodaje tačke novog načina onima koje su već uključene;
+      promjenom načina ništa se ne isključuje. Vrijedi za svaku promjenu načina.
+      Nema učinka pri novoj instalaciji ili ponovnom pokretanju s istim načinom;
+      to pokreće samo stvarna promjena načina.
+  log_level:
+    name: Nivo zapisa
+    description: >-
+      Opširnost samo zapisa dodatka; ne utiče na to koji se entiteti prikazuju.
+      Za uobičajenu uporabu preporučuje se "info". Za dijagnostiku problema s
+      vezom ili entitetima upotrijebite "debug"; daje veliku količinu izlaza i
+      poslije ga treba vratiti na "info". Za prikaz gumba testnog paketa i
+      senzora rezultata, koji postoje samo za otklanjanje pogrešaka, umjesto
+      toga upotrijebite "Način otklanjanja pogrešaka" u nastavku.
+  debug_mode:
+    name: Način otklanjanja pogrešaka
+    description: >-
+      Uključuje gumb testnog paketa, gumb za pražnjenje dinamičke mape i senzor
+      rezultata na uređaju Management. Neovisan o "Nivou zapisa" iznad; ovo je
+      jedina postavka koja određuje prikazuju li se ti entiteti. Primjenjuje se
+      pri sljedećem ponovnom pokretanju dodatka: isključivanje također uklanja
+      entitete, a ne samo prestaje dodavati nove.
+  api_failure_threshold:
+    name: Prag neuspjeha API-ja
+    description: >-
+      Broj uzastopnih neuspjelih dohvaćanja prije nego se u zvonu obavijesti HA
+      pojavi trajna obavijest. Zadana vrijednost 3 znači tri neuspjeha zaredom
+      (90 sekundi pri zadanom intervalu) prije upozorenja. Povećajte na
+      nestabilnoj mreži radi izbjegavanja lažnih uzbuna.
+  changelog_retention_days:
+    name: Čuvanje zapisa promjena (dani)
+    description: >-
+      Koliko dana čuvati unose u zapisu promjena Entity Managera prije
+      uklanjanja. Stariji unosi uklanjaju se pri svakom ponovnom pokretanju
+      mosta. Zadanih 90 dana odgovara većini instalacija.
+  remove_frontend:
+    name: Ukloni interfejs pri gašenju
+    description: >-
+      Postavite na true prije zaustavljanja dodatka da biste pri sljedećem
+      čistom gašenju automatski uklonili nadzornu ploču Nibe Bridge,
+      registraciju Lovelace resursa, datoteku kartice i sve zadržane MQTT
+      poruke. Koristite samo pri deinstalaciji. Uobičajena ponovna pokretanja
+      nisu zahvaćena. Cijeli postupak deinstalacije potražite u dokumentaciji.
+  nibe_ca_cert:
+    name: Putanja CA certifikata Nibe kontrolera
+    description: >-
+      Neobavezno. Apsolutna putanja do datoteke CA certifikata u PEM formatu za
+      provjeru HTTPS certifikata Nibe kontrolera. Kada je postavljena, za sve
+      API pozive prema kontroleru uključuju se potpuna provjera TLS lanca i
+      provjera naziva računala. Radi i vlastiti samopotpisani certifikat
+      kontrolera (spremljen s openssl s_client -showcerts): navodi samo serijski
+      broj kontrolera, pa most prikvači upravo taj certifikat i preskače
+      provjeru naziva računala. Ostavite prazno da biste prihvatili ugrađeni
+      samopotpisani certifikat kontrolera bez provjere; to je zadano i
+      prihvatljivo na pouzdanoj kućnoj mreži, ali znači da bi napad čovjek u
+      sredini na vašem LAN-u mogao presresti promet kontrolera. Primjer:
+      /homeassistant/nibe-ca.pem
+  mqtt_tls:
+    name: MQTT TLS
+    description: >-
+      Uključuje TLS šifriranje za sav promet između mosta i MQTT brokera. Štiti
+      vaše MQTT vjerodajnice i sve naredbe entiteta od čitanja drugih uređaja u
+      lokalnoj mreži. Zahtijeva da je vaš broker podešen za TLS; promijenite
+      "Port MQTT brokera" u 8883 ako koristite dodatak Mosquitto. Prema zadanome
+      je isključeno.
+  mqtt_ca_cert:
+    name: Putanja CA certifikata MQTT brokera
+    description: >-
+      Neobavezno. Koristi se samo kad je "MQTT TLS" uključen. Apsolutna putanja
+      do datoteke CA certifikata u PEM formatu za provjeru TLS certifikata
+      brokera. Ostavite prazno za sistemsko CA spremište, šta je ispravno za
+      brokere s certifikatom koji je potpisalo javno CA tijelo. Postavite ako
+      vaš broker koristi samopotpisani ili privatno potpisani certifikat.
+      Primjer: /homeassistant/mqtt-ca.pem
+
+# Value mapping translations for nibe_entity_detection.py's hardcoded
+# VALUE_MAPPINGS labels (English is the canonical source) — see
+# nibe_entity_manager._load_value_mapping_translations.
+# The wording is the controller's own in this language (NIBE firmware 4.15
+# language catalogue), used where it is a full word; any other label stays
+# English. The configuration text above and the labels the catalogue does not
+# word as a full word are translated by hand, not by a native speaker: please
+# open a PR to fix any wrong wording, especially technical HVAC terms.
+value_mappings:
+  10 days cont.: 10 dana stalno
+  Activates: Aktivira
+  Active: Aktivno
+  Active alarm: Aktivan alarm
+  Additional heat only: Samo dodatno grijanje
+  Alarm: Alarm
+  Alarms: Alarmi
+  Auto: Auto
+  Away mode: Režim odsustva
+  Blocked: Blokirano
+  Blocking: Blokiranje
+  Calibration: Kalibracija
+  Cancelling: Prekidanje
+  Charging: Punjenje
+  Closed: Zatvoreno
+  Closed to pool: Zatvoreno prema bazenu
+  Closing: Zatvaranje
+  CO2: CO2
+  Comfort: Komfor
+  Compressor alarm: Alarm kompresora
+  Connected: Povezano
+  Continuous: Neprekidno
+  Cool. mode ind. w delay: Odloženi režim hlađenja
+  Cooling: Hlađenje
+  Deactivates: Deaktivira
+  Defrost: Odmrzavanje
+  Delta temp: Delta temperatura
+  Discharging: Pražnjenje
+  Energy storage: Skladištenje energije
+  Ext. HM pump: Vanjska pumpa ogrjevnog medija
+  Ext. hot water: Vanjska topla voda
+  External power limiting: Vanjsko ograničenje snage
+  Filter replacement: Zamjena filtera
+  Fixed delta: Fiksna delta
+  Forced control: Prisilno upravljanje
+  Heating: Grijanje
+  High outdoor temperature: Visoka vanjska temperatura
+  Holiday: Odmor
+  Hot water: Topla voda
+  Hot water boost: Pojačanje tople vode
+  HW circulation: Cirkulacija TV
+  Idle: Mirovanje
+  Inactive: Neaktivno
+  Intermittent: Povremeno
+  Large: Veliko
+  Limited connection: Ograničena veza
+  Low flow: Nizak protok
+  Low outdoor temperature: Niska vanjska temperatura
+  Low price: Niska cijena
+  Manual: Ručno
+  Medium: Srednje
+  'No': Ne
+  No alarm: Bez alarma
+  No data: Nema podataka
+  None: Nijedno
+  Normal: Normalno
+  Not active: Nije aktivno
+  Not carried out: Nije izvršeno
+  Not connected: Nije povezano
+  Not used: Ne koristi se
+  'Off': Isključeno
+  'On': Uključeno
+  Open: Otvoreno
+  Open to pool: Otvoreno prema bazenu
+  Opening: Otvaranje
+  Operating mode: Režim rada
+  Other: Drugo
+  Overcapacity: Preveliki kapacitet
+  Own setting: Vlastita postavka
+  Passive: Pasivno
+  Pool: Bazen
+  Pool 2: Bazen 2
+  Preheating: Predgrijavanje
+  Price per kWh: Cijena po kWh
+  Radiator: Radijator
+  Radiator & Underfloor heating: Radijatori i podno grijanje
+  Running: Radi
+  Saving: Ušteda
+  Saving PLUS: Ušteda PLUS
+  Schedule / holiday: Raspored / praznici
+  Scheduling: Raspored
+  Small: Malo
+  Smart control: Pametno upravljanje
+  Standby: Režim čekanja
+  Starting: Pokretanje
+  Stopping: Zaustavljanje
+  Successful: Uspješno
+  Target temp: Ciljna temperatura
+  Tariff: Tarifa
+  Transfer: Prijenos
+  Undefined: Nedefinirano
+  Underfloor heating: Podno grijanje
+  Unsuccessful: Neuspješno
+  Waiting: Čekanje
+  Waiting for compressor stop: Čekanje na zaustavljanje kompresora
+  Waiting for hot water: Čeka se topla voda

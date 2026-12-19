@@ -25,6 +25,95 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.6.5] — 2026-12-19
+
+The add-on now speaks nine more languages, and a few more status labels are
+translated.
+
+### Added
+
+- **Nine more languages** (Bosnian, Croatian, Faroese, Greek, Icelandic,
+  Portuguese, Serbian, Albanian, Turkish): state labels and the add-on's
+  settings page. The labels use the controller's own wording where it has one;
+  the rest is translated by hand, so wording fixes are welcome.
+- **The compressor status (23675) shows Preheating, Waiting, Running, Off or
+  Defrost** instead of a number.
+
+### Changed
+
+- **Bulgarian, Estonian, Hungarian, Lithuanian, Latvian, Romanian, Russian,
+  Slovak, Slovenian and Ukrainian show more status labels in their own
+  language** instead of English, such as Passive, Opening, Closing, Idle and
+  Calibration.
+
+---
+
+## [1.6.4] — 2026-12-19
+
+Many read-only status points now show words instead of numbers, and a few
+value labels follow what the controllers display. The labels are translated
+into every language.
+
+### Added
+
+- **Many read-only status points show words instead of numbers**, for
+  example the ACS status, priorities, defrosting, compressor status and the
+  "blocked by" points, translated into every language.
+
+### Changed
+
+- **Value labels follow what the controller shows**: Slovene and Slovak in
+  the language list were swapped, circulation pump GP10 cooling (4778) reads
+  Manual / Auto, and Smart Price Adaption (3292) reads Inactive / Active.
+  Protection mode (3097) no longer has a "Passive" label.
+- **Menus mode notes** for protection mode (3097), the fan step (3354) and
+  the last-defrost result (22268) say only what is known.
+
+### Fixed
+
+- **Detected System no longer shows a heat pump model for the controller.**
+  A VVM S320 was shown as a heat pump model; it now shows the controller
+  name, and heat pump codes whose size was never confirmed show the series.
+
+---
+
+## [1.6.3] — 2026-12-19
+
+**Check your automations before updating.** Activate forced control (3754),
+Heat pump test silent mode (22150) and Holiday function status (1948) are now
+read-only sensors, so an automation or script that writes to them stops
+working. Four more system type codes are recognised, which clears the
+unknown-code notification for those systems.
+
+### Added
+
+- **Four more system type codes are recognised**, reported by users through
+  the unknown-code notification: heat pump type 21 (F2050-6, air/water) and
+  controller types 60 (S1156), 61 (S1256) and 76 (S735), which have the
+  controller built in and are ground-source.
+
+### Changed
+
+- **Holiday function status (1948) is a read-only sensor; -1 reads "No
+  active holiday".** It was a -100–100 number. An S1155 keeps it at -1 with
+  no holiday and with a future holiday entered and turned on, so it reports
+  a holiday active now; holidays themselves (mode, dates, name) are set in
+  menu 6.1 and aren't API points. Values during a holiday not yet seen.
+
+- **Activate forced control (3754) and Heat pump test silent mode (22150)
+  are read-only sensors.** Service functions from menu 7.5.1.1 Test mode
+  that run components regardless of demand; used wrongly they can damage the
+  heat pump. Both were switches; set them on the display.
+
+  **Check your automations:** the three entities keep their unique ids but
+  become sensors, so an automation or script that writes to them stops
+  working.
+
+- **PyYAML 6.0.5**, which limits base-60 integer parsing and fixes merge-key
+  regressions of 6.0.4.
+
+---
+
 ## [1.6.2] — 2026-12-18
 
 The Menus dashboard now works out which kind of system is connected from the

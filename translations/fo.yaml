@@ -1,0 +1,273 @@
+configuration:
+  nibe_host:
+    name: IP-adressa á stýringini
+    description: >-
+      IP-adressa ella vertsnavn á Nibe S-røðar stýringini á tínum lokala
+      netverki. Mælt verður sterkt til at lata eina fasta IP-adressu gjøgnum
+      routaran.
+  nibe_port:
+    name: API-port á stýringini
+    description: >-
+      HTTPS-port hjá lokala REST API á stýringini. Forsettur virði 8443 er rætt
+      til allar S-røðar vørur og tørvar vanliga ikki at verða broytt.
+  nibe_username:
+    name: API-brúkaranavn á stýringini
+    description: >-
+      Brúkaranavn sett í Service-valmyndini á stýringini (valmynd 7.5.15). Má
+      vera júst tað sama sum virðið sett á stýringini.
+  nibe_password:
+    name: API-loyniorð á stýringini
+    description: >-
+      Loyniorð sett í Service-valmyndini á stýringini (valmynd 7.5.15). Skil
+      millum stórar og smáar bókstavir.
+  mqtt_host:
+    name: Vertsnavn á MQTT-miðlara
+    description: >-
+      Vertsnavn ella IP-adressa á tínum MQTT-miðlara. Forsetta "core-mosquitto"
+      riggar við almenna Mosquitto-íleggið. Brúka IP-adressu ella vertsnavn til
+      ein og hvønn annan miðlara.
+  mqtt_port:
+    name: Port á MQTT-miðlara
+    description: >-
+      TCP-port á tínum MQTT-miðlara. Forsetta 1883 er vanliga ókrypterað
+      MQTT-port. Um tú ger "MQTT TLS" virkið niðanfyri, skift tað til 8883
+      (vanliga krypteraða MQTT-portin sum Mosquitto brúkar).
+  mqtt_username:
+    name: MQTT-brúkaranavn
+    description: >-
+      Brúkaranavn til samgildi á MQTT-miðlara. Lat standa tómt um miðlarin ikki
+      krevur samgildi. Við forsettum "core-mosquitto" veitir Supervisor kontuna
+      hjá Mosquitto-íleggið, sum hevur fyrrætt framum hetta feltið.
+  mqtt_password:
+    name: MQTT-loyniorð
+    description: >-
+      Loyniorð til samgildi á MQTT-miðlara. Lat standa tómt um miðlarin ikki
+      krevur samgildi. Við forsettum "core-mosquitto" veitir Supervisor kontuna
+      hjá Mosquitto-íleggið, sum hevur fyrrætt framum hetta feltið.
+  device_name:
+    name: Heiti á tóli
+    description: >-
+      Hvussu stýringin sæst í Home Assistant. Forsett er "Nibe SMO S40", men tú
+      kanst seta tað til at samsvara við veruliga útgerð tína (t.d. "Nibe S1155"
+      ella "Nibe VVM S320").
+  language:
+    name: Mál
+    description: >-
+      Mál til nøvn og lýsingar á eindum sum REST API á stýringini sendir aftur.
+      "auto" (forsett) fylgir málinum sum er sett í Home Assistant sjálvum; vel
+      eitt ávíst mál fyri at yvirtaka. Hesin listin speglar "Mál"-valmyndina á
+      stýringini sjálvari; bert fáir innførslur eru váttaðir beinleiðis at virka
+      gjøgnum REST API, men tað er óskaðiligt at velja eitt mál sum ikki er
+      stuðlað: tað fellur stilt aftur á enskt, ongantíð í villu. Umsetir ikki
+      Nibe Menus kontrolboðið, sum er fast enskt innihald. Endurstart er neyðugt
+      eftir broyting.
+  poll_interval:
+    name: Spurnarbil
+    description: >-
+      Hvussu ofta allir dátupunktir verða heintaðir frá stýringini, í sekundum.
+      30 sekund verða mælt til. Stýringin er innbygt tól; REST API hennara er í
+      øðrum sæti í mun til høvuðsuppgávuna at stýra hitapumpuni. Endurstart er
+      neyðugt eftir at hendan stillingin er broytt.
+  mode:
+    name: Eindarlag
+    description: >-
+      Hvørjar eindir brúgvin vísir: "essential" tekur við høvuðshitastigum,
+      støðu á heitum vatni, orkusamtølum og grundleggjandi setipunktum; gott
+      byrjunarstað til hvørja uppsetan. "monitoring" leggur afturat
+      framstreymi/afturstreymi, støðu á kompressori og nýtsluvísarum. "advanced"
+      leggur afturat allari kjølimiðilsrásini og stillingarskrásetingum. "menus"
+      vísir hvønn punkt sum tørvur er á til Nibe Menus kontrolboðið og bygnar
+      tað. "all" vísir hvønn funnin punkt; "none" vísir einki, til tú ger eindir
+      virknar við hond. Hetta verður nýtt við uppstart: at broyta tað krevur
+      endurstart av íleggið, og skift til eitt annað lag ger sum forsett eindir
+      óvirknar, sum ikki eru í nýggja bólkinum; eindir sum tú gjørdi virknar við
+      hond við Entity Manager-kortinum verða eisini strikaðar, tá lagið verður
+      broytt, men varðveittar við endurstarti við sama lagi. Sí "Atferð við
+      lagskifti" niðanfyri fyri at broyta hetta. "essential" verður mælt til sum
+      byrjunarpunkt.
+  mode_switch_behavior:
+    name: Atferð við lagskifti
+    description: >-
+      Hvat hendir við eindum sum longu eru virknar, tá tú skiftir til eitt annað
+      lag. "replace" (forsett) stillar virka bólkin júst til punktini í nýggja
+      laginum; alt sum er virkið og ikki partur av nýggja laginum, eisini eindir
+      gjørdar virknar við hond við Entity Manager-kortinum, verður ger óvirkið.
+      "merge" leggur bert punktini hjá nýggja laginum omaná tað sum longu er
+      virkið; einki verður ger óvirkið við lagskifti. Er galdandi fyri hvørt
+      lagskifti. Hevur ongi árin á nýggja uppsetan ella endurstart við sama
+      lagi; bert veruligt lagskifti setur hetta í gongd.
+  log_level:
+    name: Loggstig
+    description: >-
+      Frágreiðingarstig bert fyri íleggið-loggin; ávirkar ikki hvørjar eindir
+      verða víst. "info" verður mælt til vanliga nýtslu. Brúka "debug" til at
+      kanna sambands- ella eindarvanda; tað gevur stóra nøgd av úttaki og eigur
+      at verða sett aftur á "info" aftaná. Fyri at vísa royndarknøttin og
+      úrslitaskynjaran, sum bert eru til villuleiting, brúka heldur
+      "Villuleitingarlag" niðanfyri.
+  debug_mode:
+    name: Villuleitingarlag
+    description: >-
+      Ger royndarknøttin, knøttin til at tøma dynamiska kortið og
+      úrslitaskynjaran á Management-tólinum virkin. Óheft av "Loggstig"
+      omanfyri; hetta er einasta stillingin sum avger um hesar eindir verða
+      víst. Tekur gildi við næsta endurstarti av íleggið: at sløkkja tað tekur
+      eisini eindirnar burtur, ikki bert steðgar at leggja nýggjar afturat.
+  api_failure_threshold:
+    name: Mark fyri API-brek
+    description: >-
+      Tal av eftirfylgjandi misserstaðnum fyrispurningum, áðrenn ein varandi
+      fráboðan kemur í HA-fráboðanarklokkuna. Forsetta 3 merkir trý brek í røð
+      (90 sekund við forsettum bili) áðrenn ávaring. Hækka hetta á óstøðugum
+      netverki fyri at sleppa undan skeivum ávaringum.
+  changelog_retention_days:
+    name: Goymslutíð fyri broytingarskrá (dagar)
+    description: >-
+      Hvussu nógvar dagar innførslur í broytingarskránni hjá Entity Manager
+      verða goymdar, áðrenn tær verða strikaðar. Eldri innførslur verða
+      strikaðar við hvørjum endurstarti av brúnni. Forsettu 90 dagar hóska
+      flestum uppsetanum.
+  remove_frontend:
+    name: Tak brúkaraskíggj burtur við niðurløtu
+    description: >-
+      Set til true, áðrenn íleggið verður steðgað, fyri sjálvvirkandi at taka
+      Nibe Bridge kontrolboðið, Lovelace-tilfeingisskrásetingina, kortfílu og
+      allar goymdar MQTT-boð burtur við næstu reinu niðurløtu. Brúka bert tá
+      avinstallerað verður. Vanlig endurstart verða ikki ávirkað. Sí
+      skjalfestingina fyri fullan avinstalleringarhátt.
+  nibe_ca_cert:
+    name: Leið til CA-prógv hjá Nibe stýringini
+    description: >-
+      Valfrítt. Absolutt leið til CA-prógvfílu í PEM-sniði, sum verður brúkt til
+      at váttað HTTPS-prógvið hjá Nibe stýringini. Tá hetta er sett, eru full
+      váttan av TLS-keðjuni og kanning av vertsnavni virkin fyri øll API-kall
+      til stýringina. Egna sjálvundirskrivaða prógvið hjá stýringini (goymt við
+      openssl s_client -showcerts) riggar eisini: tað nevnir bert raðtal
+      stýringarinnar, so brúgvin festir júst hetta prógvið og sleppir kanning av
+      vertsnavni. Lat standa tómt fyri at góðkenna innbygda sjálvundirskrivaða
+      prógvið hjá stýringini uttan váttan; hetta er forsett og góðtakandi á
+      álitandi heimanetverki, men merkir at ein maður-í-miðjuni-álop á LAN tínum
+      kundi snappað ferðsluna hjá stýringini. Dømi: /homeassistant/nibe-ca.pem
+  mqtt_tls:
+    name: MQTT TLS
+    description: >-
+      Ger TLS-krypting virkna fyri alla ferðslu millum brúnna og MQTT-miðlaran.
+      Verjir tíni MQTT-skjøl og allar eindarbjóðingar móti at verða lisnar av
+      øðrum tólum á lokala netverkinum. Krevur at miðlarin er stillaður til TLS;
+      broyt "Port á MQTT-miðlara" til 8883, um tú brúkar Mosquitto-íleggið. Sum
+      forsett óvirkið.
+  mqtt_ca_cert:
+    name: Leið til CA-prógv hjá MQTT-miðlara
+    description: >-
+      Valfrítt. Bert brúkt tá "MQTT TLS" er virkið. Absolutt leið til
+      CA-prógvfílu í PEM-sniði, sum verður brúkt til at váttað TLS-prógvið hjá
+      miðlaranum. Lat standa tómt fyri at brúka CA-goymslu skipanarinnar, sum er
+      rætt fyri miðlarar við prógvi undirskrivað av almennum CA. Set hetta, um
+      miðlarin brúkar sjálvundirskrivað ella privat undirskrivað prógv. Dømi:
+      /homeassistant/mqtt-ca.pem
+
+# Value mapping translations for nibe_entity_detection.py's hardcoded
+# VALUE_MAPPINGS labels (English is the canonical source) — see
+# nibe_entity_manager._load_value_mapping_translations.
+# The wording is the controller's own in this language (NIBE firmware 4.15
+# language catalogue), used where it is a full word; any other label stays
+# English. The configuration text above and the labels the catalogue does not
+# word as a full word are translated by hand, not by a native speaker: please
+# open a PR to fix any wrong wording, especially technical HVAC terms.
+value_mappings:
+  10 days cont.: 10 dagar samanhangandi
+  Activates: Virkjar
+  Active: Virkið
+  Active alarm: Virkin alarmur
+  Additional heat only: Bert eykahiti
+  Alarm: Alarmur
+  Alarms: Alarmir
+  Auto: Auto
+  Away mode: Burtur-støða
+  Blocked: Forðað
+  Blocking: Forðing
+  Calibration: Kalibrering
+  Cancelling: Avlýsir
+  Charging: Løðing
+  Closed: Stongd
+  Closed to pool: Stongt til pool
+  Closing: Stongir
+  CO2: CO2
+  Comfort: Komfort
+  Compressor alarm: Kompressoralarmur
+  Connected: Sambundin
+  Continuous: Støðugur
+  Cool. mode ind. w delay: Vísari fyri kølilag við seinkan
+  Cooling: Køling
+  Deactivates: Óvirkjar
+  Defrost: Avísing
+  Delta temp: Hitamunur
+  Discharging: Avløðing
+  Energy storage: Orkugoymsla
+  Ext. HM pump: Uttanhýsis pumpa fyri hitamiðil
+  Ext. hot water: Uttanhýsis heitt vatn
+  External power limiting: Uttanhýsis avriksavmarking
+  Filter replacement: Sía-skifti
+  Fixed delta: Fastur hitamunur
+  Forced control: Tvingað stýring
+  Heating: Hiti
+  High outdoor temperature: Høgur útihiti
+  Holiday: Frítíð
+  Hot water: Heitt vatn
+  Hot water boost: Heittvatnsboost
+  HW circulation: VV-sirkulatión
+  Idle: Hvílir
+  Inactive: Óvirkið
+  Intermittent: Í bilum
+  Large: Stórt
+  Limited connection: Avmarkað samband
+  Low flow: Lágt rennsli
+  Low outdoor temperature: Lágur uttanhýsis hiti
+  Low price: Lágur prísur
+  Manual: Við hond
+  Medium: Miðal
+  'No': Nei
+  No alarm: Eingin alarmur
+  No data: Eingi dátugøgn
+  None: Eingin
+  Normal: Vanligt
+  Not active: Ikki virkin
+  Not carried out: Ikki gjørt
+  Not connected: Ikki sambundin
+  Not used: Ikki brúkt
+  'Off': Slökt
+  'On': Tendrað
+  Open: Opið
+  Open to pool: Opið til pool
+  Opening: Letur upp
+  Operating mode: Rakstrarstøða
+  Other: Annað
+  Overcapacity: Ov nógv orka
+  Own setting: Egin stilling
+  Passive: Passivt
+  Pool: Pool
+  Pool 2: Pool 2
+  Preheating: Forhiting
+  Price per kWh: Prísur fyri hvørja kWh
+  Radiator: Radiator
+  Radiator & Underfloor heating: Radiatorar og gólvhiti
+  Running: Gongur
+  Saving: Sparnaður
+  Saving PLUS: Sparing PLUS
+  Schedule / holiday: Tíðarætlan / frí
+  Scheduling: Tíðarskrá
+  Small: Lítið
+  Smart control: Smart control
+  Standby: Standby
+  Starting: Byrjar
+  Stopping: Steðgar
+  Successful: Eydnað
+  Target temp: Málhiti
+  Tariff: Gjaldskrá
+  Transfer: Flutningur
+  Undefined: Ikki sett
+  Underfloor heating: Gólvhiti
+  Unsuccessful: Miseydnað
+  Waiting: Bíðar
+  Waiting for compressor stop: Bíðar eftir kompressarasteðgi
+  Waiting for hot water: Bíðar eftir heitum vatni

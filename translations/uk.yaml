@@ -168,29 +168,75 @@ configuration:
       публічним центром сертифікації. Укажіть його, якщо брокер використовує
       самопідписаний або приватно підписаний сертифікат. Приклад:
       /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Ukrainian installer manual (SMO S40 IHB UK 2515-2)
-# names; any other label stays English.
+# Labels that NIBE's Ukrainian installer manual (SMO S40 IHB UK 2515-2)
+# names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
+  Activates: Активує
+  Active: Активний
   Additional heat only: Дод. тіль. теп.
+  Alarm: Сигнал
+  Alarms: Сигнали
   Auto: Авто
+  Blocked: Заблоковано
   Blocking: Блокування
+  Calibration: Калібрування
+  Cancelling: Скасування
+  Charging: Заряджання
   Closed: Закритий
+  CO2: CO2
+  Compressor alarm: Аварія компресора
+  Connected: Під'єднано
+  Continuous: Безперервний
   Cooling: Охолодження
+  Deactivates: Деактивує
+  Defrost: Розморожування
+  Discharging: Розряджання
+  Energy storage: Накопичення енергії
+  External power limiting: Зовнішнє обмеження потужності
+  Filter replacement: Заміна фільтра
+  Fixed delta: Фіксована дельта
+  Forced control: Примусове керування
   Heating: Опалення
+  High outdoor temperature: Висока зовнішня температура
   Hot water: Гаряча вода
+  Inactive: Неактивно
   Intermittent: Переривчастий
   Large: Великий
+  Limited connection: Обмежене з'єднання
+  Low flow: Низька витрата
+  Low outdoor temperature: Низька зовнішня температура
   Low price: Низька ціна
   Manual: Ручний
   Medium: Середній
+  'No': Ні
+  No data: Немає даних
+  None: Немає
   Normal: Нормальний
   'Off': Вимкнено
   'On': Увімкнено
+  Not active: Не активно зараз
+  Not carried out: Не проведено
+  Not connected: Не підключено
   Open: Відкритий
+  Operating mode: Режим роботи
+  Other: Інше
   Overcapacity: Надлишкова потужність
+  Passive: Пасивний
   Pool: Басейн
+  Pool 2: Басейн 2
+  Preheating: Попередній нагрів
   Radiator: Радіатор
+  Running: Працює
+  Schedule / holiday: Розклад / відпустка
+  Scheduling: Планування
   Small: Маленький
+  Standby: Очікування режиму
+  Stopping: Зупинення
+  Successful: Успішний
+  Tariff: Тариф
+  Transfer: Перехід
+  Undefined: Невизначено
   Underfloor heating: Тепла підлога
   Holiday: Свято
   Away mode: Ре. «Не вдо.»
@@ -204,3 +250,7 @@ value_mappings:
   Own setting: Вла.
   Radiator & Underfloor heating: Ра. + теп. пі.
   Smart control: Розумний
+  Unsuccessful: Невдалий
+  Waiting: Очікування
+  Waiting for compressor stop: Очікування зупинки компресора
+  Waiting for hot water: Очікування гарячої води

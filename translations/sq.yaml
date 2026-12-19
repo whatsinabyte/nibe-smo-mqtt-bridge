@@ -1,0 +1,280 @@
+configuration:
+  nibe_host:
+    name: Adresa IP e kontrollorit
+    description: >-
+      Adresa IP ose emri i hostit të kontrollorit Nibe të serisë S në rrjetin
+      tuaj lokal. Rekomandohet fort caktimi i një IP statike nëpërmjet ruterit.
+  nibe_port:
+    name: Porta API e kontrollorit
+    description: >-
+      Porta HTTPS e REST API lokale të kontrollorit. Vlera e paracaktuar 8443
+      është e saktë për të gjitha produktet e serisë S dhe zakonisht nuk ka
+      nevojë të ndryshohet.
+  nibe_username:
+    name: Emri i përdoruesit API i kontrollorit
+    description: >-
+      Emri i përdoruesit i caktuar në menunë Service të kontrollorit (menuja
+      7.5.15). Duhet të përputhet saktësisht me vlerën e konfiguruar në
+      kontrollor.
+  nibe_password:
+    name: Fjalëkalimi API i kontrollorit
+    description: >-
+      Fjalëkalimi i caktuar në menunë Service të kontrollorit (menuja 7.5.15).
+      Dallon shkronjat e mëdha nga të vogla.
+  mqtt_host:
+    name: Emri i hostit të brokerit MQTT
+    description: >-
+      Emri i hostit ose adresa IP e brokerit tuaj MQTT. Vlera e paracaktuar
+      "core-mosquitto" funksionon me shtesën zyrtare Mosquitto. Për çdo broker
+      tjetër përdorni një adresë IP ose emër hosti.
+  mqtt_port:
+    name: Porta e brokerit MQTT
+    description: >-
+      Porta TCP e brokerit tuaj MQTT. Vlera e paracaktuar 1883 është porta
+      standarde MQTT e pakriptuar. Nëse aktivizoni "MQTT TLS" më poshtë,
+      ndryshojeni në 8883 (porta standarde MQTT e kriptuar që përdor Mosquitto).
+  mqtt_username:
+    name: Emri i përdoruesit MQTT
+    description: >-
+      Emri i përdoruesit për vërtetimin te brokeri MQTT. Lëreni bosh nëse
+      brokeri juaj nuk kërkon vërtetim. Me "core-mosquitto" të paracaktuar,
+      Supervisor ofron llogarinë e shtesës Mosquitto, e cila ka përparësi mbi
+      këtë fushë.
+  mqtt_password:
+    name: Fjalëkalimi MQTT
+    description: >-
+      Fjalëkalimi për vërtetimin te brokeri MQTT. Lëreni bosh nëse brokeri juaj
+      nuk kërkon vërtetim. Me "core-mosquitto" të paracaktuar, Supervisor ofron
+      llogarinë e shtesës Mosquitto, e cila ka përparësi mbi këtë fushë.
+  device_name:
+    name: Emri i pajisjes
+    description: >-
+      Si shfaqet pajisja e kontrollorit në Home Assistant. E paracaktuara është
+      "Nibe SMO S40", por mund ta caktoni që të përputhet me pajisjet tuaja
+      reale (p.sh. "Nibe S1155" ose "Nibe VVM S320").
+  language:
+    name: Gjuha
+    description: >-
+      Gjuha për emrat/përshkrimet e entiteteve që kthen REST API e kontrollorit.
+      "auto" (e paracaktuar) ndjek gjuhën e konfiguruar në vetë Home Assistant;
+      zgjidhni një gjuhë të caktuar për ta zëvendësuar. Kjo listë pasqyron
+      menunë "Gjuha" të vetë kontrollorit; vetëm disa zëra janë konfirmuar
+      drejtpërdrejt që funksionojnë përmes REST API, por zgjedhja e një gjuhe të
+      pambështetur është e padëmshme: kthehet në heshtje në anglisht, asnjëherë
+      në gabim. Nuk përkthen panelin Nibe Menus, që është përmbajtje e fiksuar
+      në anglisht. Pas ndryshimit kërkohet rinisje.
+  poll_interval:
+    name: Intervali i pyetjes
+    description: >-
+      Sa shpesh merren të gjitha pikat e të dhënave nga kontrollori, në sekonda.
+      Rekomandohen 30 sekonda. Kontrollori është pajisje e integruar; REST API i
+      tij është dytësor ndaj detyrës kryesore të menaxhimit të pompës suaj të
+      nxehtësisë. Pas ndryshimit të kësaj cilësimi kërkohet rinisje.
+  mode:
+    name: Modaliteti i entiteteve
+    description: >-
+      Cilin grup entitetesh ekspozon ura: "essential" mbulon temperaturat
+      kryesore, gjendjen e ujit të ngrohtë, totalet e energjisë dhe pikat bazë
+      të caktimit; pikënisje e mirë për çdo instalim. "monitoring" shton linjat
+      e shkarkimit/kthimit, gjendjen e kompresorit dhe treguesit e efikasitetit.
+      "advanced" shton të gjithë qarkun e ftohësit dhe regjistrat e akordimit.
+      "menus" ekspozon çdo pikë që nevojitet për panelin Nibe Menus dhe e
+      ndërton atë panel. "all" ekspozon çdo pikë të zbuluar; "none" nuk ekspozon
+      asgjë derisa t'i aktivizoni entitetet manualisht. Kjo zbatohet në nisje:
+      ndryshimi kërkon rinisjen e shtesës dhe kalimi në një modalitet tjetër
+      çaktivizon si parazgjedhje entitetet që nuk janë në grupin e ri; entitetet
+      që keni aktivizuar manualisht me kartën Entity Manager hiqen gjithashtu
+      kur ndryshon modaliteti, por ruhen gjatë rinisjeve me të njëjtin
+      modalitet. Shihni "Sjellja gjatë ndryshimit të modalitetit" më poshtë për
+      ta ndryshuar. "essential" është pikënisja e rekomanduar.
+  mode_switch_behavior:
+    name: Sjellja gjatë ndryshimit të modalitetit
+    description: >-
+      Çfarë ndodh me entitetet e aktivizuara tashmë kur kaloni në një modalitet
+      tjetër. "replace" (e paracaktuar) e bën grupin e aktivizuar saktësisht si
+      pikat e modalitetit të ri; çdo gjë e aktivizuar që nuk është pjesë e
+      modalitetit të ri, përfshirë entitetet e aktivizuara manualisht me kartën
+      Entity Manager, çaktivizohet. "merge" shton vetëm pikat e modalitetit të
+      ri mbi atë që është aktivizuar tashmë; asgjë nuk çaktivizohet nga
+      ndryshimi i modalitetit. Vlen për çdo ndryshim modaliteti. Nuk ka efekt te
+      një instalim i ri ose te rinisja me të njëjtin modalitet; vetëm një
+      ndryshim real modaliteti e aktivizon këtë.
+  log_level:
+    name: Niveli i regjistrit
+    description: >-
+      Detajimi vetëm i regjistrit të shtesës; nuk ndikon cilat entitete shfaqen.
+      "info" rekomandohet për përdorim normal. Përdorni "debug" për të
+      diagnostikuar probleme lidhjeje ose entitetesh; prodhon një vëllim të madh
+      dalje dhe duhet kthyer te "info" më pas. Për të shfaqur butonin e paketës
+      së testeve dhe sensorin e rezultatit, që ekzistojnë vetëm për korrigjim,
+      përdorni në vend të kësaj "Modaliteti i korrigjimit" më poshtë.
+  debug_mode:
+    name: Modaliteti i korrigjimit
+    description: >-
+      Aktivizon butonin e paketës së testeve, butonin e zbrazjes së hartës
+      dinamike dhe sensorin e rezultatit te pajisja Management. I pavarur nga
+      "Niveli i regjistrit" më sipër; është e vetmja cilësim që kontrollon nëse
+      këto entitete shfaqen. Hyn në fuqi në rinisjen e radhës të shtesës:
+      çaktivizimi i heq edhe entitetet, jo vetëm ndalon shtimin e të rejave.
+  api_failure_threshold:
+    name: Pragu i dështimeve të API
+    description: >-
+      Numri i pyetjeve të dështuara radhazi para se të shfaqet një njoftim i
+      përhershëm në këmbanën e njoftimeve të HA. E paracaktuara 3 do të thotë
+      tre dështime radhazi (90 sekonda me intervalin e paracaktuar) para
+      alarmit. Rriteni në një rrjet të paqëndrueshëm për të shmangur alarme të
+      rreme.
+  changelog_retention_days:
+    name: Ruajtja e regjistrit të ndryshimeve (ditë)
+    description: >-
+      Sa ditë ruhen zërat e regjistrit të ndryshimeve të Entity Manager para se
+      të fshihen. Zërat më të vjetër hiqen në çdo rinisje të urës. 90 ditët e
+      paracaktuara u shkojnë shumicës së instalimeve.
+  remove_frontend:
+    name: Hiq ndërfaqen gjatë mbylljes
+    description: >-
+      Caktojeni në true para ndalimit të shtesës për të hequr automatikisht
+      panelin Nibe Bridge, regjistrimin e burimit Lovelace, skedarin e kartës
+      dhe të gjitha mesazhet MQTT të ruajtura në mbylljen e pastër të radhës.
+      Përdoreni vetëm kur çinstaloni. Rinisjet normale nuk preken. Shihni
+      dokumentacionin për procedurën e plotë të çinstalimit.
+  nibe_ca_cert:
+    name: Shtegu i certifikatës CA të kontrollorit Nibe
+    description: >-
+      Opsionale. Shteg absolut drejt një skedari certifikate CA në format PEM që
+      përdoret për të verifikuar certifikatën HTTPS të kontrollorit Nibe. Kur
+      caktohet, aktivizohen verifikimi i plotë i zinxhirit TLS dhe kontrolli i
+      emrit të hostit për të gjitha thirrjet API drejt kontrollorit. Funksionon
+      edhe certifikata e vetë-nënshkruar e vetë kontrollorit (e ruajtur me
+      openssl s_client -showcerts): ajo përmban vetëm numrin serial të
+      kontrollorit, ndaj ura e fikson pikërisht këtë certifikatë dhe e
+      anashkalon kontrollin e emrit të hostit. Lëreni bosh për të pranuar
+      certifikatën e vetë-nënshkruar të integruar të kontrollorit pa verifikim;
+      kjo është e paracaktuara dhe e pranueshme në një rrjet shtëpiak të
+      besueshëm, por do të thotë që një sulm man-in-the-middle në LAN-in tuaj
+      mund të përgjojë trafikun e kontrollorit. Shembull:
+      /homeassistant/nibe-ca.pem
+  mqtt_tls:
+    name: MQTT TLS
+    description: >-
+      Aktivizon kriptimin TLS për të gjithë trafikun midis urës dhe brokerit
+      MQTT. Mbron kredencialet tuaja MQTT dhe të gjitha komandat e entiteteve
+      nga leximi nga pajisje të tjera në rrjetin lokal. Kërkon që brokeri juaj
+      të jetë konfiguruar për TLS; ndryshoni "Porta e brokerit MQTT" në 8883
+      nëse përdorni shtesën Mosquitto. E çaktivizuar si parazgjedhje.
+  mqtt_ca_cert:
+    name: Shtegu i certifikatës CA të brokerit MQTT
+    description: >-
+      Opsionale. Përdoret vetëm kur "MQTT TLS" është aktiv. Shteg absolut drejt
+      një skedari certifikate CA në format PEM që përdoret për të verifikuar
+      certifikatën TLS të brokerit. Lëreni bosh për të përdorur depon CA të
+      sistemit, që është e saktë për brokerë me certifikatë të nënshkruar nga
+      një CA publike. Caktojeni nëse brokeri juaj përdor certifikatë të
+      vetë-nënshkruar ose të nënshkruar privatisht. Shembull:
+      /homeassistant/mqtt-ca.pem
+
+# Value mapping translations for nibe_entity_detection.py's hardcoded
+# VALUE_MAPPINGS labels (English is the canonical source) — see
+# nibe_entity_manager._load_value_mapping_translations.
+# The wording is the controller's own in this language (NIBE firmware 4.15
+# language catalogue), used where it is a full word; any other label stays
+# English. The configuration text above and the labels the catalogue does not
+# word as a full word are translated by hand, not by a native speaker: please
+# open a PR to fix any wrong wording, especially technical HVAC terms.
+value_mappings:
+  10 days cont.: 10 ditë vazhdimisht
+  Activates: Po aktivizon
+  Active: I aktivizuar
+  Active alarm: Alarm aktiv
+  Additional heat only: Vetëm ngrohje shtesë
+  Alarm: Alarm
+  Alarms: Alarmet
+  Auto: Auto
+  Away mode: Modaliteti larg shtëpisë
+  Blocked: Bllokuar
+  Blocking: Bllokimi
+  Calibration: Kalibrimi
+  Cancelling: Po anulon
+  Charging: Ngarkimi
+  Closed: E mbyllur
+  Closed to pool: Mbyllur drejt pishinës
+  Closing: Po mbyllet
+  CO2: CO2
+  Comfort: Komfort
+  Compressor alarm: Alarmi i kompresorit
+  Connected: I lidhur
+  Continuous: I vazhdueshëm
+  Cool. mode ind. w delay: Treguesi i modalitetit të ftohjes me vonesë
+  Cooling: Ftohje
+  Deactivates: Po çaktivizon
+  Defrost: Shkrirja
+  Delta temp: Diferenca e temperaturës
+  Discharging: Shkarkimi
+  Energy storage: Ruajtja e energjisë
+  Ext. HM pump: Pompa e jashtme e mediumit të ngrohjes
+  Ext. hot water: Ujë i ngrohtë i jashtëm
+  External power limiting: Kufizimi i jashtëm i fuqisë
+  Filter replacement: Ndërrimi i filtrit
+  Fixed delta: Delta fikse
+  Forced control: Kontrolli i detyruar
+  Heating: Ngrohje
+  High outdoor temperature: Temperaturë e lartë e jashtme
+  Holiday: Pushime
+  Hot water: Ujë i ngrohtë
+  Hot water boost: Rritja e ujit të ngrohtë
+  HW circulation: Qarkullimi i ujit të ngrohtë
+  Idle: Në pushim
+  Inactive: Joaktiv
+  Intermittent: Me ndërprerje
+  Large: I madh
+  Limited connection: Lidhje e kufizuar
+  Low flow: Prurje e ulët
+  Low outdoor temperature: Temperaturë e ulët e jashtme
+  Low price: Çmim i ulët
+  Manual: Manual
+  Medium: Mesatar
+  'No': Jo
+  No alarm: Pa alarm
+  No data: Pa të dhëna
+  None: Asnjë
+  Normal: Normal
+  Not active: Jo aktiv
+  Not carried out: Nuk është kryer
+  Not connected: I palidhur
+  Not used: Nuk përdoret
+  'Off': Fikur
+  'On': Aktiv
+  Open: E hapur
+  Open to pool: E hapur drejt pishinës
+  Opening: Po hapet
+  Operating mode: Modaliteti i punës
+  Other: Tjetër
+  Overcapacity: Kapacitet i tepërt
+  Own setting: Cilësim i vetë
+  Passive: Pasiv
+  Pool: Pishinë
+  Pool 2: Pishina 2
+  Preheating: Parangrohja
+  Price per kWh: Çmimi për kWh
+  Radiator: Radiator
+  Radiator & Underfloor heating: Radiatorë dhe ngrohje nën dysheme
+  Running: Në punë
+  Saving: Kursimi
+  Saving PLUS: Kursim PLUS
+  Schedule / holiday: Orari / pushime
+  Scheduling: Programimi
+  Small: I vogël
+  Smart control: Kontroll inteligjent
+  Standby: Në pritje
+  Starting: Duke u nisur
+  Stopping: Po ndalon
+  Successful: Me sukses
+  Target temp: Temperatura e synuar
+  Tariff: Tarifa
+  Transfer: Transferimi
+  Undefined: I papërcaktuar
+  Underfloor heating: Ngrohja nën dysheme
+  Unsuccessful: I pasuksesshëm
+  Waiting: Duke pritur
+  Waiting for compressor stop: Duke pritur ndalimin e kompresorit
+  Waiting for hot water: Në pritje të ujit të ngrohtë

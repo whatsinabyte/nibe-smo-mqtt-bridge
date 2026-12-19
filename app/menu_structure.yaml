@@ -1610,7 +1610,7 @@ menus:
       - label: Last defrost heat pump 1
         range: Read-only
         point_id: 22268
-        note: Time elapsed since the last completed defrost cycle, in minutes.
+        note: 'Result of the last defrost: Successful (0), or why it was interrupted - low supply (1), low return (2), low flow (3), low LP (4) or max time (5); 255 means not accessible.'
       - label: Superheat reference EEV (EB101)
         range: °C
         point_id: 842
@@ -1636,9 +1636,8 @@ menus:
       - label: Protection mode (EB101)
         range: Status
         point_id: 3097
-        note: Indicates whether the compressor is being throttled or blocked by a protective limit. 0 = normal operation.
-          1 = protection active — the compressor is being limited due to high discharge temperature, high pressure, or low
-          pressure conditions. Check discharge temp (2495) and pressures (993, 3095).
+        note: Shown as "Protection mode" in menu 3.1.8.1; 0 reads "Off" (S2125-12). The firmware release notes list a
+          protection status added to menu 3.1.8 of the F2120 and S2125. The other values have not been observed.
       - label: Inverter speed reducing (EB101, read-only)
         range: off/on
         point_id: 1495
@@ -1707,8 +1706,8 @@ menus:
       - label: Fan speed (EB101-EP14, read-only)
         range: Read-only
         point_id: 3354
-        note: The controller reports this value without a unit. It is a separate point from "Fan speed (EB101)" above, which
-          is in rpm.
+        note: 'A fan step, not a speed in rpm: 0 is off and higher numbers are higher steps (firmware 4.15). It is a
+          separate point from "Fan speed (EB101)" above, which is in rpm.'
       - label: Generated power heating (EB101, read-only)
         range: kW
         point_id: 839
@@ -2537,8 +2536,8 @@ menus:
       - label: Operating mode (SPA status, read-only)
         range: Read-only
         point_id: 3292
-        note: 'Read-only status showing what SPA is currently doing: Off, Comfort, Saving, or Saving PLUS. Changes automatically
-          based on hourly electricity prices received via myUplink.'
+        note: 'Read-only status of Smart Price Adaption: Inactive (10), Active (30) or No data (20, not observed). Changes
+          automatically based on hourly electricity prices received via myUplink.'
       submenus:
       - id: 4.2.5.2
         title: Transfer fee resolution
@@ -3346,7 +3345,8 @@ menus:
     - label: Holiday function status
       range: Active/inactive
       point_id: 1948
-      note: 'Configure holiday periods directly on the controller display
+      note: 'Configure holiday periods directly on the controller display. Read-only in the bridge: -1 = no holiday active
+        now (also with a future holiday entered).
 
         '
   - id: '6.2'
@@ -3576,7 +3576,7 @@ menus:
 
             '
         - label: Operating mode, circulation pump GP10 (cooling)
-          range: Intermittent (0) / Auto (1)
+          range: Manual (0) / Auto (1)
           point_id: 4778
           note: 'The GP10 external heating medium pump''s cooling-mode operating mode, distinct from the GP12 charge
             pump''s cooling mode above.'
@@ -6027,11 +6027,11 @@ menus:
         - label: Heat pump test — silent mode (EB101)
           range: off/on
           point_id: 22150
-          note: Runs the heat pump in silent/low-noise test mode
+          note: Runs the heat pump in silent/low-noise test mode. Read-only in the bridge — set it on the display.
         - label: Activate forced control
           range: off/on
           point_id: 3754
-          note: Forces components to run regardless of demand.
+          note: Forces components to run regardless of demand. Read-only in the bridge — set it on the display.
           warning: Only for troubleshooting.
     - id: 7.5.2
       title: Underfloor drying function

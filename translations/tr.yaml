@@ -1,0 +1,280 @@
+configuration:
+  nibe_host:
+    name: Kontrol ünitesi IP adresi
+    description: >-
+      Yerel ağınızdaki Nibe S serisi kontrol ünitesinin IP adresi veya ana
+      bilgisayar adı. Yönlendiricinizden sabit bir IP atanması şiddetle tavsiye
+      edilir.
+  nibe_port:
+    name: Kontrol ünitesi API bağlantı noktası
+    description: >-
+      Kontrol ünitesinin yerel REST API için HTTPS bağlantı noktası. Varsayılan
+      8443 değeri tüm S serisi ürünler için doğrudur ve normalde değiştirilmesi
+      gerekmez.
+  nibe_username:
+    name: Kontrol ünitesi API kullanıcı adı
+    description: >-
+      Kontrol ünitesinin Servis menüsünde (menü 7.5.15) belirlenen kullanıcı
+      adı. Kontrol ünitesinde ayarlanan değerle tam olarak aynı olmalıdır.
+  nibe_password:
+    name: Kontrol ünitesi API parolası
+    description: >-
+      Kontrol ünitesinin Servis menüsünde (menü 7.5.15) belirlenen parola.
+      Büyük/küçük harfe duyarlıdır.
+  mqtt_host:
+    name: MQTT aracısı ana bilgisayar adı
+    description: >-
+      MQTT aracınızın ana bilgisayar adı veya IP adresi. Varsayılan
+      "core-mosquitto" resmi Mosquitto eklentisiyle çalışır. Başka bir aracı
+      için IP adresi veya ana bilgisayar adı kullanın.
+  mqtt_port:
+    name: MQTT aracısı bağlantı noktası
+    description: >-
+      MQTT aracınızın TCP bağlantı noktası. Varsayılan 1883 standart
+      şifrelenmemiş MQTT bağlantı noktasıdır. Aşağıdaki "MQTT TLS" seçeneğini
+      etkinleştirirseniz bunu 8883 (Mosquitto'nun kullandığı standart şifreli
+      MQTT bağlantı noktası) olarak değiştirin.
+  mqtt_username:
+    name: MQTT kullanıcı adı
+    description: >-
+      MQTT aracısı kimlik doğrulaması için kullanıcı adı. Aracınız kimlik
+      doğrulaması gerektirmiyorsa boş bırakın. Varsayılan "core-mosquitto" ile
+      Supervisor, Mosquitto eklentisinin hesabını sağlar ve bu hesap bu alana
+      göre önceliklidir.
+  mqtt_password:
+    name: MQTT parolası
+    description: >-
+      MQTT aracısı kimlik doğrulaması için parola. Aracınız kimlik doğrulaması
+      gerektirmiyorsa boş bırakın. Varsayılan "core-mosquitto" ile Supervisor,
+      Mosquitto eklentisinin hesabını sağlar ve bu hesap bu alana göre
+      önceliklidir.
+  device_name:
+    name: Cihaz adı
+    description: >-
+      Kontrol ünitesi cihazının Home Assistant'ta görünme biçimi. Varsayılan
+      "Nibe SMO S40" olarak gelir, ancak bunu gerçek donanımınıza uyacak şekilde
+      ayarlayabilirsiniz (örn. "Nibe S1155" veya "Nibe VVM S320").
+  language:
+    name: Dil
+    description: >-
+      Kontrol ünitesinin REST API'sinin döndürdüğü varlık adları/açıklamaları
+      için dil. "auto" (varsayılan) Home Assistant'ın kendi yapılandırılmış
+      dilini izler; geçersiz kılmak için belirli bir dil seçin. Bu liste kontrol
+      ünitesinin kendi "Dil" menüsünü yansıtır; yalnızca birkaç girişin REST API
+      üzerinden çalıştığı doğrudan doğrulanmıştır, ancak desteklenmeyen bir dil
+      seçmek zararsızdır: sessizce İngilizceye döner, hata vermez. Sabit
+      İngilizce içerik olan Nibe Menus panosunu çevirmez. Değiştirdikten sonra
+      yeniden başlatma gerekir.
+  poll_interval:
+    name: Sorgulama aralığı
+    description: >-
+      Kontrol ünitesinden tüm veri noktalarının saniye cinsinden ne sıklıkla
+      alınacağı. 30 saniye önerilir. Kontrol ünitesi gömülü bir cihazdır; REST
+      API'si, ısı pompanızı yönetme asıl görevinin ikincisidir. Bu ayarı
+      değiştirdikten sonra yeniden başlatma gerekir.
+  mode:
+    name: Varlık modu
+    description: >-
+      Köprünün hangi varlık kümesini sunduğu: "essential" temel sıcaklıkları,
+      sıcak su durumunu, enerji toplamlarını ve temel ayar noktalarını kapsar;
+      her kurulum için iyi bir başlangıçtır. "monitoring" besleme/dönüş
+      hatlarını, kompresör durumunu ve verimlilik göstergelerini ekler.
+      "advanced" tüm soğutucu devresini ve ayar kayıtlarını ekler. "menus" Nibe
+      Menus panosu için gereken her noktayı sunar ve bu panoyu oluşturur. "all"
+      keşfedilen her noktayı sunar; "none" siz varlıkları elle etkinleştirene
+      kadar hiçbir şey sunmaz. Bu, başlangıçta uygulanır: değiştirmek için
+      eklentinin yeniden başlatılması gerekir ve farklı bir moda geçmek, yeni
+      seçilen kümede olmayan varlıkları varsayılan olarak devre dışı bırakır;
+      Entity Manager kartıyla elle etkinleştirdiğiniz varlıklar da mod
+      değiştiğinde budanır, ancak aynı modla yeniden başlatmalarda korunur. Bunu
+      değiştirmek için aşağıdaki "Mod değiştirme davranışı" bölümüne bakın.
+      "essential" önerilen başlangıç noktasıdır.
+  mode_switch_behavior:
+    name: Mod değiştirme davranışı
+    description: >-
+      Farklı bir moda geçtiğinizde zaten etkin olan varlıklara ne olacağı.
+      "replace" (varsayılan) etkin kümeyi tam olarak yeni modun noktalarına
+      eşitler; yeni modun parçası olmayan, Entity Manager kartıyla elle
+      etkinleştirilenler dahil, şu anda etkin olan her şey devre dışı bırakılır.
+      "merge" yalnızca yeni modun noktalarını mevcut etkin olanların üzerine
+      ekler; mod değişikliğiyle hiçbir şey devre dışı bırakılmaz. Her mod
+      değişikliği için geçerlidir. Yeni kurulumda veya aynı modla yeniden
+      başlatmada etkisi yoktur; yalnızca gerçek bir mod değişikliği bunu
+      tetikler.
+  log_level:
+    name: Günlük düzeyi
+    description: >-
+      Yalnızca eklenti günlüğünün ayrıntı düzeyi; hangi varlıkların
+      gösterileceğini etkilemez. Normal kullanım için "info" önerilir. Bağlantı
+      veya varlık sorunlarını teşhis etmek için "debug" kullanın; çok büyük
+      miktarda çıktı üretir ve sonrasında "info"ya geri alınmalıdır. Yalnızca
+      hata ayıklamaya özel test paketi düğmesini ve sonuç sensörünü göstermek
+      için bunun yerine aşağıdaki "Hata ayıklama modu"nu kullanın.
+  debug_mode:
+    name: Hata ayıklama modu
+    description: >-
+      Management cihazındaki test paketi düğmesini, dinamik haritayı temizleme
+      düğmesini ve sonuç sensörünü etkinleştirir. Yukarıdaki "Günlük düzeyi"nden
+      bağımsızdır; bu varlıkların gösterilip gösterilmeyeceğini denetleyen tek
+      ayar budur. Eklentinin bir sonraki yeniden başlatılmasında etkili olur:
+      kapatmak varlıkları da kaldırır, yalnızca yenilerini eklemeyi durdurmaz.
+  api_failure_threshold:
+    name: API hata eşiği
+    description: >-
+      HA bildirim çanında kalıcı bir bildirim görünmeden önceki ardışık
+      başarısız sorgu sayısı. Varsayılan 3, uyarıdan önce art arda üç hata
+      anlamına gelir (varsayılan aralıkta 90 saniye). Yanlış alarmlardan
+      kaçınmak için kararsız bir ağda bunu artırın.
+  changelog_retention_days:
+    name: Değişiklik günlüğü saklama süresi (gün)
+    description: >-
+      Entity Manager değişiklik günlüğündeki kayıtların budanmadan önce kaç gün
+      saklanacağı. Bundan eski kayıtlar köprünün her yeniden başlatılmasında
+      kaldırılır. Varsayılan 90 gün çoğu kurulum için uygundur.
+  remove_frontend:
+    name: Kapatırken arayüzü kaldır
+    description: >-
+      Eklentiyi durdurmadan önce true olarak ayarlarsanız, bir sonraki temiz
+      kapatmada Nibe Bridge panosu, Lovelace kaynak kaydı, kart dosyası ve tüm
+      saklanan MQTT iletileri otomatik olarak kaldırılır. Yalnızca kaldırma
+      sırasında kullanın. Normal yeniden başlatmalar etkilenmez. Tam kaldırma
+      yordamı için belgelere bakın.
+  nibe_ca_cert:
+    name: Nibe kontrol ünitesi CA sertifikası yolu
+    description: >-
+      İsteğe bağlı. Nibe kontrol ünitesinin HTTPS sertifikasını doğrulamak için
+      kullanılan PEM biçimli CA sertifika dosyasının mutlak yolu. Ayarlandığında
+      kontrol ünitesine yapılan tüm API çağrıları için tam TLS zinciri
+      doğrulaması ve ana bilgisayar adı denetimi etkinleşir. Kontrol ünitesinin
+      kendi kendine imzalı sertifikası da (openssl s_client -showcerts ile
+      kaydedilmiş) çalışır: yalnızca kontrol ünitesinin seri numarasını içerir,
+      bu yüzden köprü tam bu sertifikayı sabitler ve ana bilgisayar adı
+      denetimini atlar. Kontrol ünitesinin yerleşik kendi kendine imzalı
+      sertifikasını doğrulamadan kabul etmek için boş bırakın; bu varsayılandır
+      ve güvenilir bir ev ağında kabul edilebilir, ancak yerel ağınızdaki bir
+      ortadaki adam saldırısının kontrol ünitesi trafiğini yakalayabileceği
+      anlamına gelir. Örnek: /homeassistant/nibe-ca.pem
+  mqtt_tls:
+    name: MQTT TLS
+    description: >-
+      Köprü ile MQTT aracısı arasındaki tüm trafik için TLS şifrelemesini
+      etkinleştirin. MQTT kimlik bilgilerinizi ve tüm varlık komut yüklerini
+      yerel ağdaki diğer cihazların okumasına karşı korur. Aracınızın TLS için
+      yapılandırılmış olmasını gerektirir; Mosquitto eklentisini kullanıyorsanız
+      "MQTT aracısı bağlantı noktası"nı 8883 olarak değiştirin. Varsayılan
+      olarak kapalıdır.
+  mqtt_ca_cert:
+    name: MQTT aracısı CA sertifikası yolu
+    description: >-
+      İsteğe bağlı. Yalnızca "MQTT TLS" etkinken kullanılır. Aracının TLS
+      sertifikasını doğrulamak için kullanılan PEM biçimli CA sertifika
+      dosyasının mutlak yolu. Herkese açık bir CA tarafından imzalanmış
+      sertifikası olan aracılar için doğru olan sistem CA deposunu kullanmak
+      için boş bırakın. Aracınız kendi kendine veya özel olarak imzalanmış bir
+      sertifika kullanıyorsa bunu ayarlayın. Örnek: /homeassistant/mqtt-ca.pem
+
+# Value mapping translations for nibe_entity_detection.py's hardcoded
+# VALUE_MAPPINGS labels (English is the canonical source) — see
+# nibe_entity_manager._load_value_mapping_translations.
+# The wording is the controller's own in this language (NIBE firmware 4.15
+# language catalogue), used where it is a full word; any other label stays
+# English. The configuration text above and the labels the catalogue does not
+# word as a full word are translated by hand, not by a native speaker: please
+# open a PR to fix any wrong wording, especially technical HVAC terms.
+value_mappings:
+  10 days cont.: 10 gün sürekli
+  Activates: Etkinleştirir
+  Active: Aktif
+  Active alarm: Etkin alarm
+  Additional heat only: Yalnızca ek ısıtma
+  Alarm: Alarm
+  Alarms: Alarmlar
+  Auto: Otomatik
+  Away mode: Uzakta modu
+  Blocked: Engellendi
+  Blocking: Bloke
+  Calibration: Kalibrasyon
+  Cancelling: Iptal ediliyor
+  Charging: Doluyor
+  Closed: Kapalı
+  Closed to pool: Havuza kapalı
+  Closing: Kapanıyor
+  CO2: CO2
+  Comfort: Konfor
+  Compressor alarm: Kompresör alarmı
+  Connected: Bağlı
+  Continuous: Sürekli
+  Cool. mode ind. w delay: Soğutma modu gecikmesi
+  Cooling: Soğutma
+  Deactivates: Devredışıdır
+  Defrost: Buzçözme
+  Delta temp: Delta sıcaklık
+  Discharging: Boşalıyor
+  Energy storage: Enerji depolama
+  Ext. HM pump: Harici ısıtma ortamı pompası
+  Ext. hot water: Harici sıcak su
+  External power limiting: Harici güç sınırlama
+  Filter replacement: Filtre değişimi
+  Fixed delta: Sabit fark
+  Forced control: Cebri kontrol
+  Heating: Isıtma
+  High outdoor temperature: Yüksek dış sıcaklık
+  Holiday: Tatil
+  Hot water: Sıcak su
+  Hot water boost: Sıcak su takviyesi
+  HW circulation: Ssu sirkülasyonu
+  Idle: Boşta
+  Inactive: Dvrdışı
+  Intermittent: Aralıklı
+  Large: Çok
+  Limited connection: Sınırlı bağlantı
+  Low flow: Düşk akış
+  Low outdoor temperature: Düşük dış sıcaklık
+  Low price: Düşük fiyat
+  Manual: Manuel
+  Medium: Orta
+  'No': Hayır
+  No alarm: Alarm yok
+  No data: Veri yok
+  None: Hiçbiri
+  Normal: Normal
+  Not active: Etkin değil
+  Not carried out: Gerçekleştirilmedi
+  Not connected: Bağlı değil
+  Not used: Kullanılmamış
+  'Off': Devre dışı
+  'On': Açık
+  Open: Açık (vana)
+  Open to pool: Havuza açık
+  Opening: Açılıyor
+  Operating mode: Çalışma modu
+  Other: Diğerleri
+  Overcapacity: Aşırı kapasite
+  Own setting: Kendi ayarınız
+  Passive: Pasif
+  Pool: Havuz
+  Pool 2: Havuz 2
+  Preheating: Ön ısıtma
+  Price per kWh: kWh ücreti
+  Radiator: Radyatör
+  Radiator & Underfloor heating: Radyatör ve yerden ısıtma
+  Running: Çalışıyor
+  Saving: Tasarruf
+  Saving PLUS: Tasarruf PLUS
+  Schedule / holiday: Program / tatil
+  Scheduling: Programlama
+  Small: Az
+  Smart control: Akıllı kontrol
+  Standby: Bekleme
+  Starting: Başlatılıyor
+  Stopping: Durduruluyor
+  Successful: Başarılı
+  Target temp: Hedef sıcaklık
+  Tariff: Tarife
+  Transfer: Transfer
+  Undefined: Tanımsız
+  Underfloor heating: Yerden ısıtma
+  Unsuccessful: Başarısız
+  Waiting: Bekleniyor
+  Waiting for compressor stop: Kompresörün durması bekleniyor
+  Waiting for hot water: Sıcak su bekleniyor

@@ -4358,9 +4358,10 @@ class TestMutmutPhase2Survivors(unittest.TestCase):
         self.assertTrue(_is_auto_binary_sensor(point, metadata))
 
     def test_is_auto_binary_sensor_two_states_on_other_values_is_not_binary(self):
-        """2701 (ACS status) maps 3 = Passive / 7 = Active: two states, but
-        never 0/1. As a binary_sensor its first real value would only get it
-        reclassified to a sensor; it is a sensor from the start."""
+        """2701 (ACS status) is a multi-state status (Off, Passive 3, Active
+        5 to 7), never 0/1 alone. As a binary_sensor its first real value
+        would only get it reclassified to a sensor; it is a sensor from the
+        start."""
         from nibe_entity_detection import _is_auto_binary_sensor, detect_entity_type
 
         metadata = {
@@ -4749,13 +4750,17 @@ class TestMappingStatus(unittest.TestCase):
 
     def test_every_entry_has_a_mapping_and_a_known_status(self):
         from nibe_entity_detection import (
+            INPUT_ONLY_LABELS,
             MAPPING_STATUS,
             MAPPING_STATUSES,
             _lookup_manual_mapping,
         )
 
         for pid, status in MAPPING_STATUS.items():
-            self.assertIsNotNone(_lookup_manual_mapping(pid), f"{pid} has no VALUE_MAPPINGS entry")
+            self.assertTrue(
+                _lookup_manual_mapping(pid) or INPUT_ONLY_LABELS.get(pid),
+                f"{pid} has no mapping entry",
+            )
             self.assertIn(status, MAPPING_STATUSES, pid)
 
     def test_lookup(self):
@@ -4796,7 +4801,7 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
     def test_listed_points_are_read_only_sensors(self):
         from nibe_entity_detection import detect_entity_type, is_writable_point
 
-        for pid in (55749, 55884, 4030, 3478, 257, 4908, 4909, 26817, 26840):
+        for pid in (55749, 55884, 4030, 3478, 257, 4908, 4909, 3754, 22150, 1948, 26817, 26840):
             point = self._holding(pid)
             self.assertEqual(detect_entity_type(point), ("sensor", "diagnostic"), pid)
             self.assertFalse(is_writable_point(point["metadata"], pid), pid)
@@ -4804,7 +4809,9 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
     def test_the_list_is_exactly_the_documented_registers(self):
         from nibe_entity_detection import SAFETY_READ_ONLY_POINTS
 
-        expected = {55749, 55884, 4030, 3478, 257, 4908, 4909} | set(range(26817, 26841))
+        expected = {55749, 55884, 4030, 3478, 257, 4908, 4909, 3754, 22150, 1948} | set(
+            range(26817, 26841)
+        )
         self.assertEqual(set(SAFETY_READ_ONLY_POINTS), expected)
 
     def test_other_holding_registers_stay_writable(self):
@@ -4911,6 +4918,24 @@ class TestGroundSourceS1155Points(unittest.TestCase):
         self.assertEqual(detect_entity_type(point)[0], "select")
         self.assertEqual(get_entity_options(3752, ""), ["Intermittent", "Auto"])
         self.assertEqual(mapping_status(3752), "partial")
+
+    def test_holiday_status_is_a_read_only_status(self):
+        """1948 (menu 6.1) was a -100..100 number; it stays -1 with no holiday
+        and with a future one entered, so it is a read-only status."""
+        from nibe_entity_detection import (
+            detect_entity_type,
+            get_value_mapping,
+            is_writable_point,
+            mapping_status,
+        )
+
+        point = self._point(
+            1948, "Holiday function status", "MODBUS_HOLDING_REGISTER", "s8", -100, 100
+        )
+        self.assertEqual(detect_entity_type(point)[0], "sensor")
+        self.assertFalse(is_writable_point(point["metadata"], 1948))
+        self.assertEqual(get_value_mapping(1948, point), {-1: "No active holiday"})
+        self.assertEqual(mapping_status(1948), "partial")
 
     def test_shunt_operating_mode_labels_cover_all_climate_systems(self):
         """1762-1765 (climate systems 1-4) and 242-245 (5-8) share one code
@@ -5037,6 +5062,117 @@ class TestGroundSourceS1155Points(unittest.TestCase):
         self.assertTrue({1959, 1961, 1963, 1865} <= TOTAL_INCREASING_POINTS)
         self.assertIn(1959, UNITLESS_QUANTITY_POINTS)  # starts: no unit
         self.assertEqual(_lookup_manual_mapping(2527)[55], "S1155")
+
+    def test_heat_pump_type_options_name_each_label_once(self):
+        """2471 shows the series for several codes; an option list must not
+        repeat a label (a property test over all point ids caught this)."""
+        from nibe_entity_detection import get_entity_options
+
+        options = get_entity_options(2471, "")
+        self.assertEqual(len(options), len(set(options)))
+        self.assertIn("S2125-12", options)
+
+    def test_read_only_status_labels_from_the_firmware_value_list(self):
+        """2701 (ACS status) reads 0 with ACS switched off (SMO S40) and has
+        Off for 0/1/2/4/8, Passive for 3 and Active for 5 to 7; 55000
+        (Priority) also knows 71, Energy storage."""
+        from nibe_entity_detection import _lookup_manual_mapping
+
+        acs = _lookup_manual_mapping(2701)
+        self.assertEqual({v for v in acs if acs[v] == "Off"}, {0, 1, 2, 4, 8})
+        self.assertEqual(acs[3], "Passive")
+        self.assertEqual({v for v in acs if acs[v] == "Active"}, {5, 6, 7})
+        self.assertEqual(_lookup_manual_mapping(55000)[71], "Energy storage")
+
+    def test_input_only_labels_apply_only_to_unitless_input_points(self):
+        """INPUT_ONLY_LABELS (firmware 4.15 value lists for points not in the
+        reference dumps) label an input register without a unit, and nothing
+        else: a holding register would get text into a number or switch, a
+        unit would make HA reject the text state."""
+        from nibe_entity_detection import (
+            INPUT_ONLY_LABELS,
+            MAPPING_STATUS,
+            VALUE_MAPPINGS,
+            get_value_mapping,
+        )
+
+        taken = {pid for table in VALUE_MAPPINGS.values() for pid in table}
+        for pid, labels in INPUT_ONLY_LABELS.items():
+            with self.subTest(point=pid):
+                self.assertNotIn(pid, taken)
+                self.assertEqual(MAPPING_STATUS.get(pid), "confirmed")
+                self.assertGreater(len(set(labels)), 2)
+                input_point = {"metadata": {"modbusRegisterType": "MODBUS_INPUT_REGISTER"}}
+                self.assertEqual(get_value_mapping(pid, input_point), labels)
+                self.assertEqual(get_value_mapping(pid, {}), labels)
+                holding = {"metadata": {"modbusRegisterType": "MODBUS_HOLDING_REGISTER"}}
+                self.assertIsNone(get_value_mapping(pid, holding))
+                with_unit = {
+                    "metadata": {"modbusRegisterType": "MODBUS_INPUT_REGISTER", "unit": "%"}
+                }
+                self.assertIsNone(get_value_mapping(pid, with_unit))
+
+    def test_description_wins_over_input_only_labels(self):
+        """A description that lists values is the controller's own wording in
+        the requested language; INPUT_ONLY_LABELS only fills in where it lists
+        none."""
+        from nibe_entity_detection import INPUT_ONLY_LABELS, get_value_mapping
+
+        pid = 61575
+        meta = {"modbusRegisterType": "MODBUS_INPUT_REGISTER"}
+        described = {"description": "0 = Getrennt, 1 = Verbunden", "metadata": meta}
+        self.assertEqual(get_value_mapping(pid, described), {0: "Getrennt", 1: "Verbunden"})
+        for description in ("", "Free text, no values"):
+            point = {"description": description, "metadata": meta}
+            self.assertEqual(get_value_mapping(pid, point), INPUT_ONLY_LABELS[pid])
+
+    def test_input_only_labels_point_is_a_text_sensor_even_with_a_binary_shape(self):
+        """A u8 input point of 0 to 1 would auto-classify as a binary_sensor;
+        with a multi-state list it is a text sensor instead. Under a holding
+        register or with a unit the labels do not apply and nothing changes."""
+        from nibe_entity_detection import detect_entity_type
+
+        base = {
+            "modbusRegisterType": "MODBUS_INPUT_REGISTER",
+            "variableSize": "u8",
+            "minValue": 0,
+            "maxValue": 1,
+            "unit": "",
+        }
+        point = {"variableId": 61575, "title": "Status", "description": "", "metadata": base}
+        self.assertEqual(detect_entity_type(point), ("sensor", "diagnostic"))
+        point["metadata"] = {**base, "modbusRegisterType": "MODBUS_HOLDING_REGISTER"}
+        self.assertNotEqual(detect_entity_type(point)[0], "select")
+
+    def test_a_mapping_with_one_label_gives_no_select_options(self):
+        from nibe_entity_detection import get_entity_options
+
+        self.assertEqual(get_entity_options(1948, ""), [])
+
+    def test_compressor_status_23675_has_labels(self):
+        """23675 reads 3 on an S1155 (Running); the other states are the
+        firmware 4.15 value list."""
+        from nibe_entity_detection import _lookup_manual_mapping, mapping_status
+
+        labels = _lookup_manual_mapping(23675)
+        self.assertEqual(labels[3], "Running")
+        self.assertEqual(
+            set(labels.values()), {"Preheating", "Waiting", "Running", "Off", "Defrost"}
+        )
+        self.assertEqual(mapping_status(23675), "confirmed")
+
+    def test_labels_the_controller_menu_confirmed(self):
+        """Read on an SMO S40 on firmware 4.15: Slovene is 17 and Slovak 22 in
+        menu 4.9, the GP10 cooling pump (4778) offers Manual / Auto in menu
+        7.1.2.3, and the SPA status (3292) reads Inactive / Active."""
+        from nibe_entity_detection import LANGUAGES, _lookup_manual_mapping
+
+        self.assertEqual(LANGUAGES[17], "Slovenščina")
+        self.assertEqual(LANGUAGES[22], "Slovenčina")
+        self.assertEqual(_lookup_manual_mapping(4778), {0: "Manual", 1: "Auto"})
+        self.assertEqual(
+            _lookup_manual_mapping(3292), {10: "Inactive", 20: "No data", 30: "Active"}
+        )
 
 
 class TestMeaningfulDefault(unittest.TestCase):

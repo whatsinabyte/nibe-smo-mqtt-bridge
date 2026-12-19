@@ -166,29 +166,76 @@ configuration:
       verejnou certifikačnou autoritou. Nastavte, ak broker používa
       samopodpísaný alebo súkromne podpísaný certifikát. Príklad:
       /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Slovak installer manual (VVM S320 IHB SK 2327-1)
-# names; any other label stays English.
+# Labels that NIBE's Slovak installer manual (VVM S320 IHB SK 2327-1)
+# names, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
+  Activates: Aktivuje
+  Active: Aktívne
   Additional heat only: Len príd zdr tep
+  Alarm: Alarm
+  Alarms: Alarmy
   Auto: Auto
+  Blocked: Blokovaný
   Blocking: Blokovanie
+  Calibration: Kalibrácia
+  Cancelling: Zrušenie
+  Charging: Plnenie
+  Closed: Zatvorené
+  CO2: CO2
+  Compressor alarm: Porucha kompresora
+  Connected: Pripojené
   Cooling: Chladenie
+  Deactivates: Deaktivuje sa
+  Defrost: Odmrazovanie
+  Discharging: Vybíjanie
+  Energy storage: Zásoba energie
+  External power limiting: Externé obmedzenie výkonu
+  Filter replacement: Výmena filtra
+  Forced control: Núdzové riadenie
   Heating: Vykurovanie
+  High outdoor temperature: Vysoká vonkajšia teplota
   Hot water: Teplá voda
+  Inactive: Neaktívny
   Intermittent: Nepravidelný
   Large: Veľká
+  Limited connection: Obmedzené pripojenie
+  Low flow: Nízky prietok
+  Low outdoor temperature: Nízka vonkajšia teplota
   Low price: Nízka cena
   Manual: Manuálne
   Medium: Stredná
+  'No': Nie
+  No alarm: Žiadny alarm
+  No data: Žiadne údaje
+  None: Žiadny
   Normal: Normálny
   'Off': Vypnuté
   'On': Zapnuté
+  Not active: Neaktívne
+  Not carried out: Nevykonané
+  Not connected: Nepripojené
+  Open: Otvoriť
+  Operating mode: Prevádzkový režim
+  Other: Iné
   Overcapacity: Nadbytočná kapacita
   Pool: Bazén
+  Pool 2: Bazén 2
+  Preheating: Predhrievanie
   Price per kWh: Cena za kWh
   Radiator: Radiátor
   Radiator & Underfloor heating: Rad. a pod. vyk.
+  Running: Beží
+  Schedule / holiday: Plán / dovolenka
+  Scheduling: Plánovanie
   Small: Nízka
+  Smart control: Inteligentné ovládanie
+  Standby: Standby
+  Stopping: Zastavenie
+  Successful: Úspešné
+  Tariff: Tarif
+  Transfer: Prenos
+  Undefined: Nedefinované
   Underfloor heating: Podlah. kúrenie
   Holiday: Dovolenka
   Away mode: Rež. v Neprít.
@@ -204,3 +251,7 @@ value_mappings:
   Saving: Ukladanie
   Saving PLUS: Ukladanie PLUS
   Own setting: Vlast. nastav.
+  Unsuccessful: Neúspešné
+  Waiting: Čakanie
+  Waiting for compressor stop: Čakanie na zastavenie kompresora
+  Waiting for hot water: Čaká sa na teplú vodu

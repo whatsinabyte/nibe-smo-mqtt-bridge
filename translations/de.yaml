@@ -193,32 +193,61 @@ configuration:
 # nibe_entity_manager._load_value_mapping_translations. Bulk-generated,
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
+# Read-only status values added since 1.6.4 follow the controller's own
+# wording in this language where it is a full word.
 value_mappings:
+  Activates: Aktiviert
   Active: Aktiv
   Active alarm: Aktiver Alarm
   Additional heat only: Nur Zusatzheizung
+  Alarm: Alarm
+  Alarms: Alarme
   Auto: Auto
+  Blocked: Blockiert
+  Cancelling: Abbrechen
+  Charging: Ladung
   CO2: CO2
   Calibration: Kalibrierung
   Closed: Geschlossen
   Closed to pool: Geschlossen zum Pool
   Closing: Schließt
   Comfort: Komfort
+  Compressor alarm: Verdichteralarm
+  Connected: Angeschlossen
   Cooling: Kühlung
+  Deactivates: Deaktiviert
+  Defrost: Enteisung
+  Discharging: Entladung
+  Energy storage: Energiespeicher
   Ext. hot water: Ext. Brauchw.
+  External power limiting: Externe Leistungsbegrenzung
+  Filter replacement: Filterwechsel
+  Forced control: Zwangssteuerung
   Heating: Heizung
+  High outdoor temperature: Hohe Außentemperatur
   Hot water: Brauchwasser
   Hot water boost: Warmwasser-Boost
   Idle: Ruhend
   Inactive: Inaktiv
   Intermittent: Periodisch
+  Limited connection: Begrenzte Verbindung
+  Low flow: Niedriger Volumenstrom
+  Low outdoor temperature: Niedrige Außentemperatur
   Manual: Manuell
+  'No': Nein
   No alarm: Kein Alarm
   'Off': Aus
   'On': Ein
+  No data: Daten fehlen
+  None: Kein
+  Not active: Nicht aktiv
+  Not carried out: Nicht ausgeführt
+  Not connected: Nicht verbunden
   Open: Offen
   Open to pool: Offen zum Pool
   Opening: Öffnet
+  Operating mode: Betriebsmodus
+  Other: Sonstiges
   Own setting: Eigene Einstellung
   Passive: Passiv
   Pool: Pool
@@ -230,8 +259,15 @@ value_mappings:
   Running: Läuft
   Saving: Einsparung
   Saving PLUS: Einsparung PLUS
+  Schedule / holiday: Zeitprogramm / Urlaub
+  Scheduling: Zeitprogramm
+  Standby: Bereitschaft
   Starting: Startet
+  Stopping: Stoppt
+  Successful: Erfolgreich
+  Tariff: Tarif
   Transfer: Transfer
+  Undefined: Undefiniert
   Underfloor heating: Fußbodenheizung
   Blocking: Blockierung
   Low price: Niedriger Preis
@@ -251,3 +287,7 @@ value_mappings:
   HW circulation: BW-Zirkulation
   Ext. HM pump: Ext. HU-Pumpe
   Smart control: Smart Control
+  Unsuccessful: Fehlgeschlagen
+  Waiting: Wartet
+  Waiting for compressor stop: Wartet auf Verdichterstopp
+  Waiting for hot water: Warten auf Brauchwasser

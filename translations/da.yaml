@@ -179,32 +179,61 @@ configuration:
 # nibe_entity_manager._load_value_mapping_translations. Bulk-generated,
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
+# Read-only status values added since 1.6.4 follow the controller's own
+# wording in this language where it is a full word.
 value_mappings:
+  Activates: Aktiverer
   Active: Aktiv
   Active alarm: Aktiv alarm
   Additional heat only: Kun tilskud
+  Alarm: Alarm
+  Alarms: Alarmer
   Auto: Auto
+  Blocked: Blokeret
+  Cancelling: Afbryder
+  Charging: Ladning
   CO2: CO2
   Calibration: Kalibrering
   Closed: Lukket
   Closed to pool: Lukket til pool
   Closing: Lukker
   Comfort: Komfort
+  Compressor alarm: Kompressoralarm
+  Connected: Tilsluttet
   Cooling: Køling
+  Deactivates: Deaktiverer
+  Defrost: Afrimning
+  Discharging: Afladning
+  Energy storage: Energilagring
   Ext. hot water: Ekst. varmtvand
+  External power limiting: Ekstern effektbegrænsning
+  Filter replacement: Filterskift
+  Forced control: Tvangsstyring
   Heating: Varme
+  High outdoor temperature: Høj udetemperatur
   Hot water: Varmtvand
   Hot water boost: Varmtvandsboost
   Idle: Hvilende
   Inactive: Inaktiv
   Intermittent: Intermitterende
+  Limited connection: Begrænset opkobling
+  Low flow: Lav gennemstrømning
+  Low outdoor temperature: Lav udetemperatur
   Manual: Manuelt
+  'No': Nej
   No alarm: Ingen alarm
   'Off': Fra
   'On': Til
+  No data: Mangler data
+  None: Ingen
+  Not active: Ikke aktiv
+  Not carried out: Ikke udført
+  Not connected: Ikke tilsluttet
   Open: Åben
   Open to pool: Åben til pool
   Opening: Åbner
+  Operating mode: Driftsform
+  Other: Andet
   Own setting: Egen indstilling
   Passive: Passiv
   Pool: Pool
@@ -216,8 +245,15 @@ value_mappings:
   Running: Kører
   Saving: Besparelse
   Saving PLUS: Besparelse PLUS
+  Schedule / holiday: Skema / ferie
+  Scheduling: Planlægning
+  Standby: Standby
   Starting: Starter
+  Stopping: Standser
+  Successful: Lykkedes
+  Tariff: Tarif
   Transfer: Transfer
+  Undefined: Udefineret
   Underfloor heating: Gulvvarme
   Normal: Normal
   Blocking: Blokering
@@ -236,3 +272,7 @@ value_mappings:
   Cool. mode ind. w delay: Køledriftindik. m. forsink.
   Target temp: Måletemp
   Delta temp: Deltatemp
+  Unsuccessful: Mislykket
+  Waiting: Venter
+  Waiting for compressor stop: Venter på kompressorstop
+  Waiting for hot water: Venter på varmtvand

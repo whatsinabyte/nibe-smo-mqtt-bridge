@@ -1,0 +1,281 @@
+configuration:
+  nibe_host:
+    name: Endereço IP do controlador
+    description: >-
+      Endereço IP ou nome de anfitrião do controlador Nibe da série S na sua
+      rede local. Recomenda-se vivamente atribuir um IP estático através do
+      router.
+  nibe_port:
+    name: Porta da API do controlador
+    description: >-
+      Porta HTTPS da API REST local do controlador. O valor predefinido 8443
+      está correto para todos os produtos da série S e normalmente não precisa
+      de ser alterado.
+  nibe_username:
+    name: Nome de utilizador da API do controlador
+    description: >-
+      Nome de utilizador definido no menu Service do controlador (menu 7.5.15).
+      Tem de corresponder exatamente ao valor configurado no controlador.
+  nibe_password:
+    name: Palavra-passe da API do controlador
+    description: >-
+      Palavra-passe definida no menu Service do controlador (menu 7.5.15).
+      Distingue maiúsculas de minúsculas.
+  mqtt_host:
+    name: Nome de anfitrião do broker MQTT
+    description: >-
+      Nome de anfitrião ou endereço IP do seu broker MQTT. O valor predefinido
+      "core-mosquitto" funciona com o add-on Mosquitto oficial. Para qualquer
+      outro broker, utilize um endereço IP ou nome de anfitrião.
+  mqtt_port:
+    name: Porta do broker MQTT
+    description: >-
+      Porta TCP do seu broker MQTT. A predefinida 1883 é a porta MQTT padrão sem
+      encriptação. Se ativar "MQTT TLS" abaixo, altere-a para 8883 (a porta MQTT
+      encriptada padrão usada pelo Mosquitto).
+  mqtt_username:
+    name: Nome de utilizador MQTT
+    description: >-
+      Nome de utilizador para autenticação no broker MQTT. Deixe em branco se o
+      seu broker não exigir autenticação. Com o "core-mosquitto" predefinido, o
+      Supervisor fornece a conta do add-on Mosquitto, que tem precedência sobre
+      este campo.
+  mqtt_password:
+    name: Palavra-passe MQTT
+    description: >-
+      Palavra-passe para autenticação no broker MQTT. Deixe em branco se o seu
+      broker não exigir autenticação. Com o "core-mosquitto" predefinido, o
+      Supervisor fornece a conta do add-on Mosquitto, que tem precedência sobre
+      este campo.
+  device_name:
+    name: Nome do dispositivo
+    description: >-
+      Como o dispositivo do controlador aparece no Home Assistant. A
+      predefinição é "Nibe SMO S40", mas pode defini-lo para corresponder ao seu
+      equipamento real (p. ex. "Nibe S1155" ou "Nibe VVM S320").
+  language:
+    name: Idioma
+    description: >-
+      Idioma dos nomes/descrições das entidades devolvidos pela API REST do
+      controlador. "auto" (predefinição) segue o idioma configurado no próprio
+      Home Assistant; escolha um idioma específico para o substituir. Esta lista
+      reflete o menu "Idioma" do próprio controlador; só algumas entradas foram
+      confirmadas diretamente como funcionando através da API REST, mas escolher
+      um idioma não suportado é inofensivo: recorre silenciosamente ao inglês,
+      nunca a um erro. Não traduz o painel Nibe Menus, que é conteúdo fixo em
+      inglês. É necessário reiniciar após a alteração.
+  poll_interval:
+    name: Intervalo de consulta
+    description: >-
+      Com que frequência obter todos os pontos de dados do controlador, em
+      segundos. Recomendam-se 30 segundos. O controlador é um dispositivo
+      embebido; a sua API REST é secundária em relação à sua função principal de
+      gerir a bomba de calor. É necessário reiniciar após alterar esta
+      definição.
+  mode:
+    name: Modo de entidades
+    description: >-
+      Que conjunto de entidades a ponte expõe: "essential" abrange as
+      temperaturas principais, o estado da água quente, os totais de energia e
+      os pontos de referência básicos; um bom ponto de partida para qualquer
+      instalação. "monitoring" acrescenta as linhas de ida/retorno, o estado do
+      compressor e indicadores de eficiência. "advanced" acrescenta todo o
+      circuito frigorífico e os registos de ajuste. "menus" expõe todos os
+      pontos necessários ao painel Nibe Menus e constrói esse painel. "all"
+      expõe todos os pontos descobertos; "none" não expõe nada até ativar
+      entidades manualmente. Isto é aplicado no arranque: alterá-lo requer
+      reiniciar o add-on e mudar para outro modo desativa por predefinição as
+      entidades que não estão no novo conjunto; as entidades que ativou
+      manualmente através do cartão Entity Manager também são removidas quando o
+      modo muda, mas são preservadas em reinícios com o mesmo modo. Consulte
+      "Comportamento ao mudar de modo" abaixo para alterar isto. "essential" é o
+      ponto de partida recomendado.
+  mode_switch_behavior:
+    name: Comportamento ao mudar de modo
+    description: >-
+      O que acontece às entidades já ativadas quando muda para outro modo.
+      "replace" (predefinição) acerta o conjunto ativado exatamente com os
+      pontos do novo modo; tudo o que está ativado e não faz parte do novo modo,
+      incluindo entidades ativadas manualmente através do cartão Entity Manager,
+      é desativado. "merge" apenas acrescenta os pontos do novo modo ao que já
+      está ativado; nada é desativado por uma mudança de modo. Aplica-se a todas
+      as mudanças de modo. Não tem efeito numa instalação nova nem ao reiniciar
+      com o mesmo modo; só uma mudança de modo real o aciona.
+  log_level:
+    name: Nível de registo
+    description: >-
+      Detalhe apenas do registo do add-on; não afeta quais as entidades
+      apresentadas. "info" é recomendado para utilização normal. Utilize "debug"
+      para diagnosticar problemas de ligação ou de entidades; produz um grande
+      volume de saída e deve ser reposto em "info" depois. Para mostrar o botão
+      do conjunto de testes e o sensor de resultados, exclusivos da depuração,
+      utilize antes o "Modo de depuração" abaixo.
+  debug_mode:
+    name: Modo de depuração
+    description: >-
+      Ativa o botão do conjunto de testes, o botão de limpeza do mapa dinâmico e
+      o sensor de resultados no dispositivo Management. Independente do "Nível
+      de registo" acima; é a única definição que controla se estas entidades são
+      apresentadas. Produz efeito no próximo reinício do add-on: desativá-lo
+      também remove as entidades, não apenas deixa de adicionar novas.
+  api_failure_threshold:
+    name: Limite de falhas da API
+    description: >-
+      Número de consultas falhadas consecutivas antes de aparecer uma
+      notificação persistente no sino de notificações do HA. O valor predefinido
+      3 significa três falhas seguidas (90 segundos no intervalo predefinido)
+      antes de alertar. Aumente numa rede instável para evitar falsos alertas.
+  changelog_retention_days:
+    name: Retenção do registo de alterações (dias)
+    description: >-
+      Durante quantos dias as entradas do registo de alterações do Entity
+      Manager são mantidas antes de serem removidas. As entradas mais antigas
+      são removidas em cada reinício da ponte. Os 90 dias predefinidos servem a
+      maioria das instalações.
+  remove_frontend:
+    name: Remover a interface ao encerrar
+    description: >-
+      Defina como true antes de parar o add-on para remover automaticamente, no
+      próximo encerramento limpo, o painel Nibe Bridge, o registo do recurso
+      Lovelace, o ficheiro do cartão e todas as mensagens MQTT retidas. Utilize
+      apenas ao desinstalar. Os reinícios normais não são afetados. Consulte a
+      documentação para o procedimento de desinstalação completo.
+  nibe_ca_cert:
+    name: Caminho do certificado CA do controlador Nibe
+    description: >-
+      Opcional. Caminho absoluto para um ficheiro de certificado CA em formato
+      PEM usado para verificar o certificado HTTPS do controlador Nibe. Quando
+      definido, ficam ativadas a verificação completa da cadeia TLS e a
+      verificação do nome de anfitrião para todas as chamadas API ao
+      controlador. O próprio certificado autoassinado do controlador (guardado
+      com openssl s_client -showcerts) também funciona: indica apenas o número
+      de série do controlador, pelo que a ponte fixa esse certificado exato e
+      ignora a verificação do nome de anfitrião. Deixe em branco para aceitar o
+      certificado autoassinado integrado do controlador sem verificação; é a
+      predefinição e é aceitável numa rede doméstica fiável, mas significa que
+      um ataque man-in-the-middle na sua LAN poderia intercetar o tráfego do
+      controlador. Exemplo: /homeassistant/nibe-ca.pem
+  mqtt_tls:
+    name: MQTT TLS
+    description: >-
+      Ativa a encriptação TLS para todo o tráfego entre a ponte e o broker MQTT.
+      Protege as suas credenciais MQTT e todos os comandos das entidades de
+      serem lidos por outros dispositivos na rede local. Requer que o broker
+      esteja configurado para TLS; altere "Porta do broker MQTT" para 8883 se
+      utilizar o add-on Mosquitto. Desativado por predefinição.
+  mqtt_ca_cert:
+    name: Caminho do certificado CA do broker MQTT
+    description: >-
+      Opcional. Utilizado apenas quando "MQTT TLS" está ativado. Caminho
+      absoluto para um ficheiro de certificado CA em formato PEM usado para
+      verificar o certificado TLS do broker. Deixe em branco para usar o
+      repositório CA do sistema, o que é correto para brokers com certificado
+      assinado por uma CA pública. Defina-o se o seu broker usar um certificado
+      autoassinado ou assinado de forma privada. Exemplo:
+      /homeassistant/mqtt-ca.pem
+
+# Value mapping translations for nibe_entity_detection.py's hardcoded
+# VALUE_MAPPINGS labels (English is the canonical source) — see
+# nibe_entity_manager._load_value_mapping_translations.
+# The wording is the controller's own in this language (NIBE firmware 4.15
+# language catalogue), used where it is a full word; any other label stays
+# English. The configuration text above and the labels the catalogue does not
+# word as a full word are translated by hand, not by a native speaker: please
+# open a PR to fix any wrong wording, especially technical HVAC terms.
+value_mappings:
+  10 days cont.: 10 dias contínuos
+  Activates: Ativa
+  Active: Ativo
+  Active alarm: Alarme ativo
+  Additional heat only: Apenas aquecimento adicional
+  Alarm: Alarme
+  Alarms: Alarmes
+  Auto: Auto
+  Away mode: Modo ausente
+  Blocked: Bloqueado
+  Blocking: Bloqueio
+  Calibration: Calibração
+  Cancelling: A cancelar
+  Charging: A carregar
+  Closed: Fechado
+  Closed to pool: Fechado para a piscina
+  Closing: A fechar
+  CO2: CO2
+  Comfort: Conforto
+  Compressor alarm: Alarme do compressor
+  Connected: Ligado
+  Continuous: Contínuo
+  Cool. mode ind. w delay: Indicação do modo de arrefecimento com atraso
+  Cooling: Arrefecimento
+  Deactivates: desativa
+  Defrost: Descongelação
+  Delta temp: Diferença de temperatura
+  Discharging: A descarregar
+  Energy storage: Armazenamento de energia
+  Ext. HM pump: Bomba externa do meio de aquecimento
+  Ext. hot water: Água quente externa
+  External power limiting: Limite potência externa
+  Filter replacement: Substituição do filtro
+  Fixed delta: Diferença fixa
+  Forced control: Controlo forçado
+  Heating: Aquecimento
+  High outdoor temperature: Temperatura exterior alta
+  Holiday: Férias
+  Hot water: AQS
+  Hot water boost: Reforço AQS
+  HW circulation: Circulação de AQS
+  Idle: Em repouso
+  Inactive: Inativo
+  Intermittent: Intermitente
+  Large: Grande
+  Limited connection: Ligação limitada
+  Low flow: Caudal baixo
+  Low outdoor temperature: Temperatura exterior baixa
+  Low price: Preço baixo
+  Manual: Manual
+  Medium: Médio
+  'No': Não
+  No alarm: Sem alarme
+  No data: Sem dados
+  None: Nenhuma
+  Normal: Normal
+  Not active: Não ativo
+  Not carried out: Não efetuado
+  Not connected: Não ligado
+  Not used: Não utilizado
+  'Off': Desativado
+  'On': Ativado
+  Open: Abrir
+  Open to pool: Aberto para a piscina
+  Opening: A abrir
+  Operating mode: Modo de funcionamento
+  Other: Outro
+  Overcapacity: Excesso de capacidade
+  Own setting: Definição própria
+  Passive: Passiva
+  Pool: Piscina
+  Pool 2: Piscina 2
+  Preheating: Pré-aquecimento
+  Price per kWh: Prec por kwh
+  Radiator: Radiador
+  Radiator & Underfloor heating: Radiadores e piso radiante
+  Running: Em função
+  Saving: Poupança
+  Saving PLUS: Poupança PLUS
+  Schedule / holiday: Programação / férias
+  Scheduling: Programação
+  Small: Pequeno
+  Smart control: Controlo inteligente
+  Standby: Espera
+  Starting: Iniciando
+  Stopping: A parar
+  Successful: Satisfatório
+  Target temp: Temperatura alvo
+  Tariff: Tarificação
+  Transfer: Transferência
+  Undefined: Não definido
+  Underfloor heating: Piso radiante
+  Unsuccessful: Incorreta
+  Waiting: A aguardar
+  Waiting for compressor stop: A aguardar a paragem do compressor
+  Waiting for hot water: A aguardar AQS

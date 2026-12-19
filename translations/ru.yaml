@@ -169,30 +169,73 @@ configuration:
       это подходит для брокеров с сертификатом, подписанным публичным центром
       сертификации. Укажите его, если брокер использует самоподписанный или
       частно подписанный сертификат. Пример: /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Russian installer manuals (VVM S320 IHB RU 2327-1,
-# SMO S40 IHB RU 2515-3) name; any other label stays English.
+# Labels that NIBE's Russian installer manuals (VVM S320 IHB RU 2327-1,
+# SMO S40 IHB RU 2515-3) name, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
+  Activates: Активируется
+  Active: Активно
   Additional heat only: Тол. доп. от.
+  Alarm: Тревога
+  Alarms: Аварии
   Auto: Авто
+  Blocked: Заблокировано
   Blocking: Блокировка
+  Calibration: Калибровка
+  Cancelling: Отмена
+  Charging: Зарядка
   Closed: Закрыт
+  CO2: CO2
+  Compressor alarm: Авария компрессора
+  Connected: Подключено
   Cooling: Охлаждение
+  Deactivates: Деактивируется
+  Defrost: Оттайка
+  Discharging: Разрядка
+  Energy storage: Накопление энергии
+  External power limiting: Внешнее ограничение мощности
+  Filter replacement: Замена фильтра
+  Forced control: Принудительное управление
   Heating: Отопление
+  High outdoor temperature: Высокая наружная температура
   Hot water: Горячая вода
+  Inactive: Неактивно
   Intermittent: Непостоянный
   Large: Большой
+  Limited connection: Ограниченное соединение
+  Low flow: Малый расход
+  Low outdoor temperature: Низкая наружная температура
   Low price: Низкие цены
   Manual: Вручную
   Medium: Средняя
+  'No': Нет
+  No data: Нет данных
+  None: Отсутствует
   Normal: Нормальный
   'Off': Выкл.
   'On': Вкл.
+  Not active: Не активно сейчас
+  Not carried out: Не проводится
+  Not connected: Не подключено
   Open: Открыт
+  Operating mode: Режим работы
+  Other: Другое
   Overcapacity: Избыточная мощность
   Pool: Бассейн
+  Pool 2: Бассейн 2
+  Preheating: Предварительный нагрев
   Price per kWh: Цена за кВт·ч
   Radiator: Радиатор
+  Running: Работает
+  Schedule / holiday: Расписание / отпуск
+  Scheduling: Планирование
   Small: Малая
+  Standby: Ожидание режима
+  Stopping: Остановка
+  Successful: Успешно
+  Tariff: Тариф
+  Transfer: Передача
+  Undefined: Не определено
   Underfloor heating: Подогр. пола
   Holiday: Отпуск
   Away mode: Реж. отсут.
@@ -204,3 +247,7 @@ value_mappings:
   Ext. HM pump: Вн.нас.тепл.
   Own setting: Соб.
   Radiator & Underfloor heating: Р.+под.пол.
+  Unsuccessful: Не выполнено
+  Waiting: Ожидается
+  Waiting for compressor stop: Ожидание остановки компрессора
+  Waiting for hot water: Ожидание горячей воды

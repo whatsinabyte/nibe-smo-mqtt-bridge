@@ -188,12 +188,12 @@ LANGUAGES: dict[int, str] = {
     14: "Russkiy",
     15: "Italiano",
     16: "Magyar",
-    17: "Slovenčina",
+    17: "Slovenščina",
     18: "Türkçe",
     19: "Hrvatski",
     20: "Română",
     21: "Íslenska",
-    22: "Slovenščina",
+    22: "Slovenčina",
     23: "Ukrayinska",
     24: "Bǔlgarski",
     25: "Srpski",
@@ -294,8 +294,10 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # GitHub issue #35 reported 10 with SPA confirmed off (point 4789 read
         # 0), and a separate installation with SPA confirmed active (point
         # 4789 read 1) observed 30. See GitHub issue #35 and #29 for the same
-        # multiple-of-ten encoding on a different register (1021/579).
-        3292: {10: "Off", 30: "On"},
+        # multiple-of-ten encoding on a different register (1021/579). The
+        # controller's menu 4.2.5 words them Inactive / Active; 20 reads
+        # "No data" there, not observed.
+        3292: {10: "Inactive", 20: "No data", 30: "Active"},
         # Frost protection heat exchanger, heat pumps 1-8 — no firmware
         # description. Mapping inferred by analogy with this same
         # manufacturer's outdoor-unit "Defrost" registers (e.g. modbus
@@ -311,13 +313,28 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         637: {0: "Off", 1: "Active", 2: "Passive"},
         638: {0: "Off", 1: "Active", 2: "Passive"},
         2804: {0: "Off", 1: "Active", 2: "Passive"},
-        # Protection mode (EB101) — no firmware description. Labels as the
-        # outdoor unit's defrost registers (3098 for EB101) have them, and as
-        # a closed yozik04/nibe PR (#231) proposed for this register; not
-        # observed (the reference installation reads 0).
-        3097: {0: "Off", 1: "Active", 2: "Passive"},
-        # ACS (Active Cooling System) — no firmware description
-        2701: {3: "Passive", 7: "Active"},
+        # Protection mode (EB101) — no firmware description. 0 = Off is shown
+        # by the controller's menu 3.1.8.1; 1 = Active is borrowed from the
+        # outdoor unit's defrost registers (3098 for EB101) and not observed
+        # (the reference installation reads 0). There is no value 2: the
+        # menu offers two states.
+        3097: {0: "Off", 1: "Active"},
+        # ACS (Active Cooling System): 3 is Passive, 5 to 7 are Active and
+        # every other value up to 8 is Off (value list of firmware 4.15; an
+        # SMO S40 with ACS switched off reads 0).
+        2701: {
+            0: "Off",
+            1: "Off",
+            2: "Off",
+            3: "Passive",
+            4: "Off",
+            5: "Active",
+            6: "Active",
+            7: "Active",
+            8: "Off",
+        },
+        # Status (compressor) — an S1155 reads 3, Running
+        23675: {1: "Preheating", 2: "Waiting", 3: "Running", 4: "Off", 5: "Defrost", 6: "Off"},
         2702: {10: "Off", 20: "Opening", 30: "Closing"},
         2703: {10: "Off", 20: "Opening", 30: "Closing"},
         # On/Off status — no firmware description
@@ -382,6 +399,7 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
             41: "Pool 2",
             50: "Transfer",
             60: "Cooling",
+            71: "Energy storage",  # firmware 4.15 value list
         },  # Priority
         10897: {-1: "Calibration", 0: "Off", 1: "On"},  # Charge pump (EB101-GP12)
         14952: {
@@ -411,7 +429,7 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         4651: {0: "Intermittent", 1: "Auto"},
         4821: {0: "Intermittent", 1: "Auto"},
         4729: {0: "Intermittent", 1: "Auto"},
-        4778: {0: "Intermittent", 1: "Auto"},
+        4778: {0: "Manual", 1: "Auto"},
         # No firmware description for these either: options as the
         # controller's own menu lists them (language English), in that order,
         # verified on a live controller. Without a mapping they showed as bare
@@ -432,6 +450,11 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # 10 Intermittent / 20 Continuous / 30 Economy / 40 Auto; the S1155's
         # menu shows neither 20 nor 30. It was a 10-40 number.
         3752: {10: "Intermittent", 40: "Auto"},
+        # Holiday function status (menu 6.1): -1 with no holiday entered, and
+        # still -1 with a future holiday entered and turned on (S1155,
+        # 02.12.2026) — so it reports a holiday active now. Values while one
+        # is active not yet seen.
+        1948: {-1: "No active holiday"},
         3753: {
             10: "Intermittent",
             20: "Continuous",
@@ -463,33 +486,126 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # (Overcapacity).
         10614: {0: "Blocking", 1: "Normal", 2: "Low price", 3: "Overcapacity"},
         # Point 3260, the read-only SG Ready status: see the "input" table.
-        # Heat pump type codes (best-effort, not officially documented)
+        # Heat pump type (point 2471): the code carries the size. Sizes are
+        # confirmed for 17 (S2125-12, read on a live system) and 21 (F2050-6,
+        # two user reports); the other codes show the series only.
         2471: {
+            16: "S2125",
             17: "S2125-12",
-            16: "S2125-8",
-            18: "S2125-16",
-            30: "F2040-6",
-            31: "F2040-8",
-            32: "F2040-12",
-            33: "F2040-16",
-            40: "SMO S40",
+            18: "S2125",
+            21: "F2050-6",
+            30: "F2040",
+            31: "F2040",
+            32: "F2040",
+            33: "F2040",
         },
+        # Controller type (point 2527): the series, never the size. 40 is read
+        # on a live system, 55 on an S1155's own module; 32 (VVM S320), 60
+        # (S1156), 61 (S1256) and 76 (S735) come from user reports. The heat
+        # pump codes of 2471 are not controller codes.
         2527: {
-            17: "S2125-12",
-            16: "S2125-8",
-            18: "S2125-16",
-            30: "F2040-6",
-            31: "F2040-8",
-            32: "F2040-12",
-            33: "F2040-16",
+            32: "VVM S320",
             40: "SMO S40",
             55: "S1155",
+            60: "S1156",
+            61: "S1256",
+            76: "S735",
         },
         4790: {0: "Off", 1: "Comfort", 2: "Saving", 3: "Saving PLUS"},
         # Smart Energy Source control method
         5269: {0: "Price per kWh", 1: "CO2"},
         # Time format
     },
+}
+
+# Labels for points whose register type and unit are not known here (they
+# are not in the reference dumps), taken from the firmware 4.15 value list.
+# Unlike VALUE_MAPPINGS they apply only where the controller reports an input
+# register without a unit: a holding register would get text published into a
+# number or switch entity, and a unit or state class on a text sensor makes
+# Home Assistant reject every update. Anywhere else the point stays as it was,
+# and a REST description that lists values is used before any of these
+# labels. See _input_only_labels and get_value_mapping.
+_BLOCKED_BY = {
+    1: "Operating mode",
+    2: "Tariff",
+    4: "Schedule / holiday",
+    255: "Other",
+}
+INPUT_ONLY_LABELS: dict[int, dict[int, str]] = {
+    # Status compressor / operating priority (EP15), as 14952 and 55000
+    14953: {
+        0: "Off",
+        1: "Heating",
+        2: "Cooling",
+        3: "Hot water",
+        4: "Pool",
+        5: "Pool 2",
+        6: "Preheating",
+        7: "Energy storage",
+    },
+    14954: {
+        0: "Off",
+        1: "Heating",
+        2: "Cooling",
+        3: "Hot water",
+        4: "Pool",
+        5: "Pool 2",
+        6: "Preheating",
+        7: "Energy storage",
+        8: "Hot water",
+    },
+    # Status points; the same wording as the points above where it is the same
+    # word. 6719 is left out: its two last states are abbreviated in the firmware.
+    23677: {1: "Preheating", 2: "Waiting", 3: "Running", 4: "Off", 6: "Off"},
+    25047: {0: "Inactive", 1: "Active", 2: "Blocked"},
+    25364: {0: "Off", 1: "Blocked", 2: "Alarm", 3: "Active"},
+    55027: {0: "Alarm", 1: "Alarm", 2: "Active", 3: "Off", 4: "Blocked", 5: "Off", 6: "Active"},
+    28599: {0: "Undefined", 1: "Standby", 2: "Charging", 3: "Discharging"},
+    1772: {10: "Off", 20: "Off", 30: "Passive", 40: "Off", 50: "Active", 60: "Off", 80: "Off"},
+    1045: {0: "Inactive", 1: "Activates", 2: "Active", 3: "Deactivates", 4: "Forced control"},
+    1944: {0: "Not active", 10: "Not active", 20: "Active", 30: "Active"},
+    29670: {
+        0: "None",
+        10: "EEBUS",
+        20: "AUX",
+        30: "Scheduling",
+        40: "Holiday",
+        50: "REST API",
+        60: "Solar PV",
+    },
+    4954: {0: "--", 1: "L1", 2: "L2", 3: "L3"},
+    10732: {10: "Off", 20: "Hot water", 30: "Heating", 40: "Pool", 41: "Pool 2"},
+    56688: {10: "Off", 20: "Hot water", 25: "Hot water", 30: "Heating", 40: "Pool", 41: "Pool 2"},
+    21058: {0: "Off", 1: "Stopping", 2: "Active", 3: "Low flow", 4: "Cancelling"},
+    23835: {
+        1: "Preheating",
+        2: "Waiting",
+        3: "Running",
+        4: "Off",
+        5: "Defrost",
+        6: "Compressor alarm",
+    },
+    21004: _BLOCKED_BY,
+    21005: {**_BLOCKED_BY, 5: "Filter replacement", 6: "External power limiting"},
+    22416: {
+        **_BLOCKED_BY,
+        0: "No",
+        3: "Alarms",
+        5: "Filter replacement",
+        6: "External power limiting",
+    },
+    22446: {0: "No", 1: "Low outdoor temperature", 2: "High outdoor temperature"},
+    4551: {
+        0: "Not carried out",
+        1: "Successful",
+        2: "Waiting for hot water",
+        3: "Active",
+        4: "Waiting for compressor stop",
+        5: "Unsuccessful",
+    },
+    33482: {0: "Not carried out", 1: "Successful", 2: "Unsuccessful", 3: "Active"},
+    61575: {0: "Not connected", 1: "Connected", 2: "Limited connection"},
 }
 
 # How far a VALUE_MAPPINGS entry has been checked, published as the static
@@ -514,8 +630,34 @@ MAPPING_STATUS: dict[int, str] = {
     23142: "confirmed",
     23143: "confirmed",
     23144: "confirmed",
-    # Both values observed on hardware: 3292 on two installations (issue #35).
-    3292: "confirmed",
+    23675: "confirmed",  # firmware 4.15 value list; 3 (Running) seen on an S1155
+    # INPUT_ONLY_LABELS: the firmware 4.15 value lists, none seen live yet.
+    4551: "confirmed",
+    1045: "confirmed",
+    1772: "confirmed",
+    1944: "confirmed",
+    4954: "confirmed",
+    10732: "confirmed",
+    23677: "confirmed",
+    25047: "confirmed",
+    25364: "confirmed",
+    28599: "confirmed",
+    29670: "confirmed",
+    55027: "confirmed",
+    56688: "confirmed",
+    14953: "confirmed",
+    14954: "confirmed",
+    21004: "confirmed",
+    21005: "confirmed",
+    21058: "confirmed",
+    22416: "confirmed",
+    22446: "confirmed",
+    23835: "confirmed",
+    33482: "confirmed",
+    61575: "confirmed",
+    # 10 and 30 observed on hardware: 3292 on two installations (issue #35);
+    # 20 (No data) is not observed.
+    3292: "partial",
     # SG Ready request: the 0-3 order tested on real hardware (issue #35).
     10614: "confirmed",
     # The firmware's own description gives the order (0 = price).
@@ -531,6 +673,8 @@ MAPPING_STATUS: dict[int, str] = {
     # 40 = Auto read on an S1155's display; 10 = Intermittent kept when
     # written, its label from the older models' identical register.
     3752: "partial",
+    # -1 seen with no holiday and with a future one; the active values not yet.
+    1948: "partial",
     # Read off menu 2.1 on an S1155; 3 and 6 also written and kept.
     4564: "confirmed",
     3753: "confirmed",
@@ -559,9 +703,9 @@ MAPPING_STATUS: dict[int, str] = {
     # SG Ready status: all four states switched through on an S1155
     # (issue #82; issue #40 had measured 10 and 30).
     3260: "confirmed",
-    # Heat pump types: 17 (S2125-12) and 40 (SMO S40) read on a live
-    # controller, 55 on an S1155's own module EB100 (GitHub issue #82);
-    # the other model codes are best-effort.
+    # Type codes: 2471 = 17 (S2125-12) and 2527 = 40 (SMO S40) read on a live
+    # controller, 2527 = 55 on an S1155's own module EB100 (GitHub issue #82);
+    # 21, 32, 60, 61 and 76 come from user reports, the rest is best-effort.
     2471: "partial",
     2527: "partial",
     # Priority: Off (10), Heating (30) and Cooling (60) confirmed against
@@ -589,7 +733,8 @@ MAPPING_STATUS: dict[int, str] = {
     # Settings read on a live controller, HA and the controller's menu
     # agreeing. Two-option ones are confirmed by one value: 4651 = 1 = Auto
     # and 4821 = 0 = Intermittent, the same Intermittent/Auto mapping as
-    # 4729/4778. The manual lists "Auto, Intermittent",
+    # 4729 (4778 shows Manual / Auto in menu 7.1.2.3, checked on an SMO S40
+    # on firmware 4.15). The manual lists "Auto, Intermittent",
     # the reverse of the values — a manual's listing order is not the
     # value order.
     4651: "confirmed",
@@ -615,7 +760,7 @@ MAPPING_STATUS: dict[int, str] = {
     244: "inferred",
     245: "inferred",
     1766: "inferred",
-    2701: "inferred",
+    2701: "confirmed",  # the firmware 4.15 value list covers 0 to 8
     2702: "inferred",
     2703: "inferred",
 }
@@ -786,7 +931,6 @@ ENTITY_TYPE_OVERRIDES: dict[int, str] = {
     12393: "switch",  # Show indoor temperature — 0/1 but auto-detects as number
     3706: "switch",  # Periodic increase activated — persistent on/off, not a number
     8982: "switch",  # Away mode — max=0 in metadata (firmware quirk) so auto-detects as number
-    3754: "switch",  # Activate forced control — same firmware quirk
     8060: "switch",  # Defrost requested (EB101) — 0–1 holding register, but s8, so auto-detects as number
     # Block freq 1 / 2 activated (holding registers 943 / 942): the internal
     # compressor's blocked-frequency bands on an S1155 (menu 7.1.3.1); 0–1,
@@ -1404,18 +1548,43 @@ def _lookup_manual_mapping(point_id: int) -> dict | None:
     return None
 
 
+def _input_only_labels(point_id: int, point_data: dict) -> dict[int, str] | None:
+    """INPUT_ONLY_LABELS[point_id] where it is safe to use, else None.
+
+    Safe means the metadata does not say holding register and gives no unit.
+    Metadata that is missing altogether (a first poll, a caller without the
+    point) counts as safe: it is the same as for the other tables, and a
+    later full poll never needs to undo a label.
+    """
+    labels = INPUT_ONLY_LABELS.get(point_id)
+    if not labels:
+        return None
+    metadata = point_data.get("metadata") or {}
+    if metadata.get("modbusRegisterType") == "MODBUS_HOLDING_REGISTER" or metadata.get("unit"):
+        return None
+    return labels
+
+
 def get_value_mapping(point_id: int, point_data: dict) -> dict[int, str] | None:
     """Return a {raw_int: label_str} mapping for a point, or None.
 
     Lookup order:
       1. _lookup_manual_mapping(point_id) — manual table (takes precedence).
       2. parse_description_mapping(point_data['description']) — firmware-provided enum.
+      3. INPUT_ONLY_LABELS — only for an input register without a unit.
     """
     manual = _lookup_manual_mapping(point_id)
     if manual:
         return manual
 
-    return parse_description_mapping(point_data.get("description"))
+    # The controller's own description lists the values in the language it was
+    # asked for, which a table of ours cannot; INPUT_ONLY_LABELS is the
+    # fallback for a point whose description lists none.
+    described = parse_description_mapping(point_data.get("description"))
+    if described:
+        return described
+
+    return _input_only_labels(point_id, point_data)
 
 
 def get_entity_options(
@@ -1429,7 +1598,11 @@ def get_entity_options(
     mapping = _lookup_manual_mapping(point_id)
 
     if mapping:
-        return [text for _, text in sorted(mapping.items())]
+        # A label may stand for several values (2471 shows the series for
+        # codes whose size is unconfirmed); an option list names each once.
+        labels = list(dict.fromkeys(text for _, text in sorted(mapping.items())))
+        # One label (1948 knows only "No active holiday") is no dropdown.
+        return labels if len(labels) >= 2 else []
 
     # Pairs separated by commas, each "value = label" or "value: label" (see
     # _split_mapping_part for why both); fewer than two is no option list.
@@ -1475,6 +1648,16 @@ SAFETY_READ_ONLY_POINTS: frozenset[int] = frozenset(
         257,
         4908,
         4909,
+        # Activate forced control and Heat pump test silent mode (EB101), menu
+        # 7.5.1.1 Test mode — service functions that run components regardless
+        # of demand; misuse can damage the heat pump, so they stay on the
+        # display (S1155 owner's call, 30.11.2026). 3754 was a switch.
+        3754,
+        22150,
+        # Holiday function status — a status, not a setting: holidays (mode,
+        # dates, name, on/off) are entered in menu 6.1 and none of that is an
+        # API point (S1155, 02.12.2026). It was a -100..100 number.
+        1948,
         # Set point value power — a direct compressor power request with no
         # firmware timeout, kept across power cycles.
         55884,
@@ -1690,7 +1873,9 @@ def _is_auto_binary_sensor(point: dict, metadata: dict) -> bool:
     # 2701 ACS status, 3 = Passive / 7 = Active) — published as a
     # binary_sensor, its first real value would only get it reclassified.
     if point_id is not None:
-        mapping = VALUE_MAPPINGS["input"].get(point_id)
+        mapping = VALUE_MAPPINGS["input"].get(point_id) or _input_only_labels(
+            point_id, {"metadata": metadata}
+        )
         if mapping is not None and set(mapping) != {0, 1}:
             return False
 

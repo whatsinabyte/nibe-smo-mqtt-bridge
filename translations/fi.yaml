@@ -184,32 +184,61 @@ configuration:
 # nibe_entity_manager._load_value_mapping_translations. Bulk-generated,
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
+# Read-only status values added since 1.6.4 follow the controller's own
+# wording in this language where it is a full word.
 value_mappings:
+  Activates: Otetaan käyt
   Active: Aktiivinen
   Active alarm: Aktiivinen hälytys
   Additional heat only: Vain lisälämpö
+  Alarm: Hälytys
+  Alarms: Hälytykset
   Auto: Auto
+  Blocked: Estetty
+  Cancelling: Keskeytetään
+  Charging: Lataus
   CO2: CO2
   Calibration: Kalibrointi
   Closed: Suljettu
   Closed to pool: Suljettu altaaseen
   Closing: Sulkeutuu
   Comfort: Mukavuus
+  Compressor alarm: Kompressorin hälytys
+  Connected: Liitetty
   Cooling: Jäähdytys
+  Deactivates: Poistetaan käyt
+  Defrost: Sulatus
+  Discharging: Purkaus
+  Energy storage: Energiavarasto
   Ext. hot water: Ulk. lämminvesi
+  External power limiting: Ulkoinen tehonrajoitus
+  Filter replacement: Suodattimen vaihto
+  Forced control: Pakko-ohjaus
   Heating: Lämmitys
+  High outdoor temperature: Korkea ulkolämpötila
   Hot water: Käyttövesi
   Hot water boost: Lämpimän veden tehostus
   Idle: Lepotilassa
   Inactive: Ei aktiivinen
   Intermittent: Ajoittainen
+  Limited connection: Rajoitettu liitettävyys
+  Low flow: Pieni ilmavirta
+  Low outdoor temperature: Matala ulkolämpötila
   Manual: Manuaalinen
+  'No': Ei
   No alarm: Ei hälytystä
   'Off': Pois
   'On': Päällä
+  No data: Dataa puuttuu
+  None: Ei mitään
+  Not active: Ei käytössä
+  Not carried out: Ei tehty
+  Not connected: Ei yhdistetty
   Open: Auki
   Open to pool: Auki altaaseen
   Opening: Avautuu
+  Operating mode: Käyttötila
+  Other: Muu
   Own setting: Oma asetus
   Passive: Passiivinen
   Pool: Allas
@@ -221,8 +250,15 @@ value_mappings:
   Running: Käynnissä
   Saving: Säästö
   Saving PLUS: Säästö PLUS
+  Schedule / holiday: Aikataulu / loma
+  Scheduling: Aikataulutus
+  Standby: Valmiustila
   Starting: Käynnistyy
+  Stopping: Pysähtyy
+  Successful: Onnistui
+  Tariff: Tariffi
   Transfer: Siirto
+  Undefined: Määrittämät
   Underfloor heating: Lattialämmitys
   Normal: Normaali
   Blocking: Esto
@@ -241,3 +277,7 @@ value_mappings:
   HW circulation: Käyttövesikierto
   Ext. HM pump: Ulk. kv-pumppu
   Cool. mode ind. w delay: Jäähd.tilan ilm. viiveellä
+  Unsuccessful: Epäonnistunut
+  Waiting: Odottaa
+  Waiting for compressor stop: Odottaa kompressorin pysähtymistä
+  Waiting for hot water: Odottaa käyttövettä

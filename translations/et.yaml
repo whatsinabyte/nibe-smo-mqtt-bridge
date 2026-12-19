@@ -166,30 +166,79 @@ configuration:
       allkirjastatud sertifikaadiga maakleritele. Määrake see, kui maakler
       kasutab iseallkirjastatud või privaatselt allkirjastatud sertifikaati.
       Näide: /homeassistant/mqtt-ca.pem
-# Only labels NIBE's Estonian installer manuals (VVM S320 IHB ET 2327-1,
-# SMO S40 IHB ET 2515-3) name; any other label stays English.
+# Labels that NIBE's Estonian installer manuals (VVM S320 IHB ET 2327-1,
+# SMO S40 IHB ET 2515-3) name, and for read-only status values the controller's own
+# wording in this language; any other label stays English.
 value_mappings:
+  10 days cont.: Pidev 10 päeva
+  Activates: Aktiveerub
+  Active: Aktiivne
   Additional heat only: Ainult lisaküte
+  Alarm: Häiresignaal
+  Alarms: Häired
   Auto: Automaatrežiim
+  Blocked: Blokeeritud
   Blocking: Blokeerida
+  Calibration: Kalibreerimine
+  Cancelling: Katkestamine
+  Charging: Laadimine
   Closed: Suletud
+  CO2: CO2
+  Compressor alarm: Kompressori alarm
+  Connected: Ühendatud
+  Continuous: Pidev
   Cooling: Jahutus
+  Deactivates: Deaktiveerub
+  Defrost: Sulatus
+  Discharging: Tühjakslaadimine
+  Energy storage: Energia salvestamine
+  External power limiting: Väline võimsuse piiramine
+  Filter replacement: Filtri vahetus
+  Forced control: Sundreguleerimine
   Heating: Küte
+  High outdoor temperature: Kõrge välistemperatuur
   Hot water: Soe tarbevesi
+  Inactive: Mitteaktiivne
   Intermittent: Vahelduv
   Large: Suur
+  Limited connection: Piiratud ühendus
+  Low flow: Väike vooluhulk
+  Low outdoor temperature: Madal välistemperatuur
   Low price: Madala hinna režiim
   Manual: Käsirežiim
   Medium: Keskmine
+  'No': Ei
+  No alarm: Häireid pole
+  No data: Andmed puudu
+  None: Puudub
   Normal: Tavarežiim
   'Off': Väljas
   'On': Sees
+  Not active: Ei ole aktiivne
+  Not carried out: Ei teostatud
+  Not connected: Pole ühendatud
   Open: Avatud
+  Operating mode: Töörežiim
+  Other: Muu
   Overcapacity: Liigse tootmisvõimsuse režiim
+  Passive: Passiivne
   Pool: Bassein
+  Pool 2: Bassein 2
+  Preheating: Eelsoojendus
   Price per kWh: Hind kWh kohta
   Radiator: Radiaator
+  Running: Töötab
+  Saving PLUS: Säästmine PLUS
+  Schedule / holiday: Ajakava / puhkus
+  Scheduling: Ajastamine
   Small: Väike
+  Smart control: Nutikas reguleerimine
+  Standby: Ooterežiim
+  Stopping: Seiskub
+  Successful: Edukas
+  Tariff: Tariif
+  Transfer: Ülekanne
+  Undefined: Määramata
   Underfloor heating: Põrandaküte
   Holiday: Puhkus
   Away mode: Eemaloleku rež.
@@ -200,3 +249,7 @@ value_mappings:
   Saving: Säästmine
   Target temp: Lõpptemp.
   Delta temp: Delta temp.
+  Unsuccessful: Ebaõnnestus
+  Waiting: Ootamine
+  Waiting for compressor stop: Kompressori seiskamine ootamine
+  Waiting for hot water: Sooja tarbevee ootamine
