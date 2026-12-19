@@ -6,6 +6,7 @@
 // implementation in node:stream/web, so we polyfill it onto the jsdom
 // global here rather than skipping gzip coverage.
 import { CompressionStream, DecompressionStream } from 'node:stream/web';
+import { beforeEach, onTestFailed } from 'vitest';
 
 if (typeof globalThis.DecompressionStream === 'undefined') {
   globalThis.DecompressionStream = DecompressionStream;
@@ -41,3 +42,25 @@ document.createElement = (tagName, options) => {
   }
   return el;
 };
+
+// Hold back console.error / console.warn during a test and write them only if
+// that test fails. A passing test then never sends console output from the
+// worker to the main process: with vitest 4 a call still in flight when the run
+// ended raised "Closing rpc while onUserConsoleLog was pending" and failed CI
+// with every test green. A test that spies on console itself still works: its
+// spy wraps this function and records the call as before.
+const realConsole = { error: console.error, warn: console.warn };
+beforeEach(() => {
+  const held = [];
+  console.error = (...args) => held.push(['error', args]);
+  console.warn = (...args) => held.push(['warn', args]);
+  onTestFailed(() => {
+    console.error = realConsole.error;
+    console.warn = realConsole.warn;
+    for (const [level, args] of held) realConsole[level](...args);
+  });
+  return () => {
+    console.error = realConsole.error;
+    console.warn = realConsole.warn;
+  };
+});
