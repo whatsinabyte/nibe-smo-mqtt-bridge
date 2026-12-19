@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   S735). On the heat pump point, only 17 (S2125-12) and 21 (F2050-6) show a
   size; the other codes show the series (S2125, F2040), since their sizes were
   never confirmed. The Menus dashboard's family is unchanged.
+- **Menu note for "Last defrost heat pump 1" (22268) described the wrong
+  value.** It said minutes since the last defrost; the point is a result
+  code: Successful, or why the defrost was interrupted, as the REST API's own
+  description says. The note now says that.
 
 - **Three labels follow what the controller shows (SMO S40, firmware 4.15).**
   Language (3745): 17 is Slovene (Slovenščina) and 22 is Slovak (Slovenčina);

@@ -1610,7 +1610,7 @@ menus:
       - label: Last defrost heat pump 1
         range: Read-only
         point_id: 22268
-        note: Time elapsed since the last completed defrost cycle, in minutes.
+        note: 'Result of the last defrost: Successful (0), or why it was interrupted - low supply (1), low return (2), low flow (3), low LP (4) or max time (5); 255 means not accessible.'
       - label: Superheat reference EEV (EB101)
         range: °C
         point_id: 842
