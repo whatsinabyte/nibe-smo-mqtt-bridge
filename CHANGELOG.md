@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Protection mode (EB101) (3097) no longer has a "Passive" label.** The
+  controller's menu offers two states, so the value 2 that was labelled from
+  the defrost registers does not exist. 0 reads "Off"; 1 stays "Active",
+  inferred and not yet observed. Any other value shows as the number.
+- **Menus mode, menu 3.1.8: "Fan speed (EB101-EP14)" (3354) is a fan step,
+  not a speed in rpm.** 0 is off and higher numbers are higher steps.
+
+### Changed
+
 - **Menus mode, menu 3.1.8: the note of "Protection mode (EB101)" (3097)
   states only what is known.** It no longer lists causes for protection
   being active: 0 reads "Off", and the other values have not been observed.

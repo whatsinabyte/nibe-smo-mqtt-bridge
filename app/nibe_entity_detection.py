@@ -311,11 +311,12 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         637: {0: "Off", 1: "Active", 2: "Passive"},
         638: {0: "Off", 1: "Active", 2: "Passive"},
         2804: {0: "Off", 1: "Active", 2: "Passive"},
-        # Protection mode (EB101) — no firmware description. Labels as the
-        # outdoor unit's defrost registers (3098 for EB101) have them, and as
-        # a closed yozik04/nibe PR (#231) proposed for this register; not
-        # observed (the reference installation reads 0).
-        3097: {0: "Off", 1: "Active", 2: "Passive"},
+        # Protection mode (EB101) — no firmware description. 0 = Off is shown
+        # by the controller's menu 3.1.8.1; 1 = Active is borrowed from the
+        # outdoor unit's defrost registers (3098 for EB101) and not observed
+        # (the reference installation reads 0). There is no value 2: the
+        # menu offers two states.
+        3097: {0: "Off", 1: "Active"},
         # ACS (Active Cooling System) — no firmware description
         2701: {3: "Passive", 7: "Active"},
         2702: {10: "Off", 20: "Opening", 30: "Closing"},

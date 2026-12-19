@@ -731,16 +731,19 @@ class TestProcessAndPublishState(unittest.TestCase):
         self.assertEqual(mapping_status(1021), "partial")
 
     def test_point_3097_protection_mode_labels(self):
-        """3097 (Protection mode EB101): the defrost family's labels,
-        inferred — shown, with the card's report link."""
+        """3097 (Protection mode EB101): 0 reads Off on the controller; 1 is
+        inferred from the defrost family. There is no value 2."""
         from nibe_entity_detection import mapping_status
 
         em = _make_em()
         info = self._entity_info(point_id=3097, entity_type="sensor")
-        for raw, shown in ((0, "Off"), (1, "Active"), (2, "Passive")):
+        for raw, shown in ((0, "Off"), (1, "Active")):
             em.mqtt.publish.reset_mock()
             em._process_and_publish_state(info, raw, "", self._metadata(), force=True)
             em.mqtt.publish.assert_any_call("nibe/state/3097", shown, retain=True)
+        em.mqtt.publish.reset_mock()
+        em._process_and_publish_state(info, 2, "", self._metadata(), force=True)
+        em.mqtt.publish.assert_any_call("nibe/state/3097", "2", retain=True)
         self.assertEqual(mapping_status(3097), "inferred")
 
     def test_point_3260_sg_ready_status_labels(self):
