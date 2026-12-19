@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Menus mode, menu 3.1.8: the note of "Protection mode (EB101)" (3097)
+  states only what is known.** It no longer lists causes for protection
+  being active: 0 reads "Off", and the other values have not been observed.
+
 ---
 
 ## [1.6.3] — 2026-12-19

@@ -1636,9 +1636,8 @@ menus:
       - label: Protection mode (EB101)
         range: Status
         point_id: 3097
-        note: Indicates whether the compressor is being throttled or blocked by a protective limit. 0 = normal operation.
-          1 = protection active — the compressor is being limited due to high discharge temperature, high pressure, or low
-          pressure conditions. Check discharge temp (2495) and pressures (993, 3095).
+        note: Shown as "Protection mode" in menu 3.1.8.1; 0 reads "Off" (S2125-12). The firmware release notes list a
+          protection status added to menu 3.1.8 of the F2120 and S2125. The other values have not been observed.
       - label: Inverter speed reducing (EB101, read-only)
         range: off/on
         point_id: 1495
