@@ -22,6 +22,10 @@ export default defineConfig({
     // met its thresholds. Timing-dependent, so it reproduced in CI but not
     // locally.
     silent: 'passed-only',
+    // 'passed-only' filters in the main process, so every console call is still
+    // sent over RPC first and the race above remained. The card's own console
+    // output is therefore held back in tests-js/support/setup.js and only
+    // written, in the worker, for a test that fails.
     coverage: {
       provider: 'v8',
       reporter: ['text', 'html'],
