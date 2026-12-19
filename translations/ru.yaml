@@ -212,7 +212,7 @@ value_mappings:
   'Off': Выкл.
   'On': Вкл.
   Not active: Не активно сейчас
-  Not carried out: Не выполнено
+  Not carried out: Не проводится
   Not connected: Не подключено
   Open: Открыт
   Operating mode: Режим работы
@@ -243,7 +243,7 @@ value_mappings:
   Ext. HM pump: Вн.нас.тепл.
   Own setting: Соб.
   Radiator & Underfloor heating: Р.+под.пол.
-  Unsuccessful: Неудачно
-  Waiting: Ожидание
+  Unsuccessful: Не выполнено
+  Waiting: Ожидается
   Waiting for compressor stop: Ожидание остановки компрессора
   Waiting for hot water: Ожидание горячей воды

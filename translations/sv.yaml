@@ -178,7 +178,7 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
-  Activates: Aktiveras
+  Activates: Aktiverar
   Active: Aktiv
   Active alarm: Aktivt larm
   Additional heat only: Endast tillsats
@@ -187,7 +187,7 @@ value_mappings:
   Auto: Auto
   Blocked: Blockerad
   Cancelling: Avbryter
-  Charging: Laddar
+  Charging: Laddning
   CO2: CO2
   Calibration: Kalibrering
   Closed: Stängd
@@ -197,9 +197,9 @@ value_mappings:
   Compressor alarm: Kompressorlarm
   Connected: Ansluten
   Cooling: Kyla
-  Deactivates: Avaktiveras
+  Deactivates: Inaktiverar
   Defrost: Avfrostning
-  Discharging: Laddar ur
+  Discharging: Urladdning
   Energy storage: Energilagring
   Ext. hot water: Ext. varmvatten
   External power limiting: Extern effektbegränsning
@@ -212,7 +212,7 @@ value_mappings:
   Idle: Vilande
   Inactive: Inaktiv
   Intermittent: Intermittent
-  Limited connection: Begränsad anslutning
+  Limited connection: Begränsad uppkoppling
   Low flow: Lågt flöde
   Low outdoor temperature: Låg utetemperatur
   Manual: Manuellt
@@ -220,16 +220,16 @@ value_mappings:
   No alarm: Inget larm
   'Off': Från
   'On': Till
-  No data: Inga data
+  No data: Saknar data
   None: Ingen
   Not active: Ej aktiv
-  Not carried out: Ej genomförd
+  Not carried out: Ej utförd
   Not connected: Ej ansluten
   Open: Öppen
   Open to pool: Öppen mot pool
   Opening: Öppnar
   Operating mode: Driftläge
-  Other: Övrigt
+  Other: Annat
   Own setting: Egen inställning
   Passive: Passiv
   Pool: Pool
@@ -245,8 +245,8 @@ value_mappings:
   Scheduling: Schemaläggning
   Standby: Standby
   Starting: Startar
-  Stopping: Stoppar
-  Successful: Lyckades
+  Stopping: Stannar
+  Successful: Lyckad
   Tariff: Tariff
   Transfer: Transfer
   Undefined: Odefinierad
@@ -265,7 +265,7 @@ value_mappings:
   Fixed delta: Fast delta
   Holiday: Semester
   Away mode: Bortaläge
-  Unsuccessful: Misslyckades
+  Unsuccessful: Misslyckad
   Waiting: Väntar
-  Waiting for compressor stop: Väntar på kompressorstopp
+  Waiting for compressor stop: Väntar på att kompressorn ska stanna
   Waiting for hot water: Väntar på varmvatten

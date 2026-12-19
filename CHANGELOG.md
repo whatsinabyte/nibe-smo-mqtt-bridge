@@ -58,6 +58,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The labels are the firmware's value lists, translated, and are used only
   where the controller reports an input register without a unit. On any other
   controller the point stays as it was.
+  Where the controller's own translation of a label is a full word and ours
+  differed, the new and recently added labels use the controller's wording in
+  each language.
 - **Four more system type codes are recognised**, reported by users through
   the unknown-code notification: heat pump type 21 (F2050-6, air/water) and
   controller types 60 (S1156), 61 (S1256) and 76 (S735), which have the

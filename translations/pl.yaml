@@ -184,14 +184,14 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
-  Activates: Aktywowanie
+  Activates: Aktywuje
   Active: Aktywny
   Active alarm: Aktywny alarm
   Additional heat only: Tylko pod. pom.
   Alarm: Alarm
   Alarms: Alarmy
   Auto: Auto
-  Blocked: Zablokowane
+  Blocked: Zablokowany
   Cancelling: Anulowanie
   Charging: Ładowanie
   CO2: CO2
@@ -203,7 +203,7 @@ value_mappings:
   Compressor alarm: Alarm sprężarki
   Connected: Połączono
   Cooling: Chłodzenie
-  Deactivates: Dezaktywowanie
+  Deactivates: Dezaktywuje
   Defrost: Odszranianie
   Discharging: Rozładowanie
   Energy storage: Magazyn energii
@@ -218,7 +218,7 @@ value_mappings:
   Idle: W spoczynku
   Inactive: Nieaktywny
   Intermittent: Przerywana
-  Limited connection: Ograniczone połączenie
+  Limited connection: Połączenie ograniczone
   Low flow: Niski przepływ
   Low outdoor temperature: Niska temperatura zewnętrzna
   Manual: Ręczny
@@ -229,7 +229,7 @@ value_mappings:
   No data: Brak danych
   None: Brak
   Not active: Nieaktywne
-  Not carried out: Nie wykonano
+  Not carried out: Nie przeprowadzono
   Not connected: Brak połączenia
   Open: Otwarte
   Open to pool: Otwarte do basenu
@@ -249,13 +249,13 @@ value_mappings:
   Saving PLUS: Oszczędzanie PLUS
   Schedule / holiday: Harmonogram / urlop
   Scheduling: Harmonogramowanie
-  Standby: Czuwanie
+  Standby: Tryb gotowości
   Starting: Uruchamianie
-  Stopping: Zatrzymywanie
-  Successful: Udane
+  Stopping: Wyłączanie
+  Successful: Sukces
   Tariff: Taryfa
   Transfer: Wymiana
-  Undefined: Niezdefiniowane
+  Undefined: Nieokreślony
   Underfloor heating: Ogrzew. podłog.
   Normal: Normalny
   Blocking: Blokowanie
@@ -273,7 +273,7 @@ value_mappings:
   Cool. mode ind. w delay: Sygn. trybu chł. z opóźn.
   HW circulation: Cyrkulac. c.w.u.
   Ext. HM pump: Zewn.pom.cz.grz.
-  Unsuccessful: Nieudane
+  Unsuccessful: Niepowodzenie
   Waiting: Oczekiwanie
   Waiting for compressor stop: Oczekiwanie na zatrzymanie sprężarki
   Waiting for hot water: Oczekiwanie na ciepłą wodę

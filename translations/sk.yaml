@@ -169,30 +169,30 @@ configuration:
 # Only labels NIBE's Slovak installer manual (VVM S320 IHB SK 2327-1)
 # names; any other label stays English.
 value_mappings:
-  Activates: Aktivuje sa
+  Activates: Aktivuje
   Active: Aktívne
   Additional heat only: Len príd zdr tep
   Alarm: Alarm
   Alarms: Alarmy
   Auto: Auto
-  Blocked: Blokované
+  Blocked: Blokovaný
   Blocking: Blokovanie
-  Cancelling: Rušenie
-  Charging: Nabíjanie
+  Cancelling: Zrušenie
+  Charging: Plnenie
   Compressor alarm: Porucha kompresora
   Connected: Pripojené
   Cooling: Chladenie
   Deactivates: Deaktivuje sa
   Defrost: Odmrazovanie
   Discharging: Vybíjanie
-  Energy storage: Akumulácia energie
+  Energy storage: Zásoba energie
   External power limiting: Externé obmedzenie výkonu
   Filter replacement: Výmena filtra
   Forced control: Núdzové riadenie
   Heating: Vykurovanie
   High outdoor temperature: Vysoká vonkajšia teplota
   Hot water: Teplá voda
-  Inactive: Neaktívne
+  Inactive: Neaktívny
   Intermittent: Nepravidelný
   Large: Veľká
   Limited connection: Obmedzené pripojenie
@@ -207,7 +207,7 @@ value_mappings:
   Normal: Normálny
   'Off': Vypnuté
   'On': Zapnuté
-  Not active: Neaktívny stav
+  Not active: Neaktívne
   Not carried out: Nevykonané
   Not connected: Nepripojené
   Operating mode: Prevádzkový režim
@@ -215,7 +215,7 @@ value_mappings:
   Overcapacity: Nadbytočná kapacita
   Pool: Bazén
   Pool 2: Bazén 2
-  Preheating: Predhrev
+  Preheating: Predhrievanie
   Price per kWh: Cena za kWh
   Radiator: Radiátor
   Radiator & Underfloor heating: Rad. a pod. vyk.
@@ -223,10 +223,10 @@ value_mappings:
   Schedule / holiday: Plán / dovolenka
   Scheduling: Plánovanie
   Small: Nízka
-  Standby: Pohotovosť
-  Stopping: Zastavovanie
+  Standby: Standby
+  Stopping: Zastavenie
   Successful: Úspešné
-  Tariff: Tarifa
+  Tariff: Tarif
   Undefined: Nedefinované
   Underfloor heating: Podlah. kúrenie
   Holiday: Dovolenka
@@ -246,4 +246,4 @@ value_mappings:
   Unsuccessful: Neúspešné
   Waiting: Čakanie
   Waiting for compressor stop: Čakanie na zastavenie kompresora
-  Waiting for hot water: Čakanie na teplú vodu
+  Waiting for hot water: Čaká sa na teplú vodu

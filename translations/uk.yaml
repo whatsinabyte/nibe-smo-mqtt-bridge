@@ -171,11 +171,11 @@ configuration:
 # Only labels NIBE's Ukrainian installer manual (SMO S40 IHB UK 2515-2)
 # names; any other label stays English.
 value_mappings:
-  Activates: Активується
-  Active: Активно
+  Activates: Активує
+  Active: Активний
   Additional heat only: Дод. тіль. теп.
-  Alarm: Тривога
-  Alarms: Аварії
+  Alarm: Сигнал
+  Alarms: Сигнали
   Auto: Авто
   Blocked: Заблоковано
   Blocking: Блокування
@@ -183,9 +183,9 @@ value_mappings:
   Charging: Заряджання
   Closed: Закритий
   Compressor alarm: Аварія компресора
-  Connected: Підключено
+  Connected: Під'єднано
   Cooling: Охолодження
-  Deactivates: Деактивується
+  Deactivates: Деактивує
   Defrost: Розморожування
   Discharging: Розряджання
   Energy storage: Накопичення енергії
@@ -199,7 +199,7 @@ value_mappings:
   Intermittent: Переривчастий
   Large: Великий
   Limited connection: Обмежене з'єднання
-  Low flow: Малий потік
+  Low flow: Низька витрата
   Low outdoor temperature: Низька зовнішня температура
   Low price: Низька ціна
   Manual: Ручний
@@ -211,7 +211,7 @@ value_mappings:
   'Off': Вимкнено
   'On': Увімкнено
   Not active: Не активно зараз
-  Not carried out: Не виконано
+  Not carried out: Не проведено
   Not connected: Не підключено
   Open: Відкритий
   Operating mode: Режим роботи
@@ -219,17 +219,17 @@ value_mappings:
   Overcapacity: Надлишкова потужність
   Pool: Басейн
   Pool 2: Басейн 2
-  Preheating: Попереднє нагрівання
+  Preheating: Попередній нагрів
   Radiator: Радіатор
   Running: Працює
   Schedule / holiday: Розклад / відпустка
   Scheduling: Планування
   Small: Маленький
   Standby: Очікування режиму
-  Stopping: Зупинка
-  Successful: Успішно
+  Stopping: Зупинення
+  Successful: Успішний
   Tariff: Тариф
-  Undefined: Не визначено
+  Undefined: Невизначено
   Underfloor heating: Тепла підлога
   Holiday: Свято
   Away mode: Ре. «Не вдо.»
@@ -243,7 +243,7 @@ value_mappings:
   Own setting: Вла.
   Radiator & Underfloor heating: Ра. + теп. пі.
   Smart control: Розумний
-  Unsuccessful: Невдало
+  Unsuccessful: Невдалий
   Waiting: Очікування
   Waiting for compressor stop: Очікування зупинки компресора
   Waiting for hot water: Очікування гарячої води

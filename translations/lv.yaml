@@ -170,23 +170,23 @@ configuration:
 # Only labels NIBE's Latvian installer manual (SMO S40 IHB LV 2515-3) names;
 # any other label stays English.
 value_mappings:
-  Activates: Aktivizējas
+  Activates: Aktivizē
   Active: Aktīvs
   Alarm: Trauksme
   Alarms: Trauksmes
   Blocked: Bloķēts
   Blocking: Bloķēšana
   Cancelling: Atcelšana
-  Charging: Uzlāde
+  Charging: Uzpilda
   Closed: Aizvērts
   Comfort: Komforts
   Compressor alarm: Kompresora trauksme
   Connected: Savienots
   Cooling: Dzesēšana
-  Deactivates: Deaktivizējas
-  Defrost: Atkausēšana
-  Discharging: Izlāde
-  Energy storage: Enerģijas uzkrāšana
+  Deactivates: Deaktivizē
+  Defrost: Atkausēt
+  Discharging: Izvada
+  Energy storage: Enerģijas krātuve
   External power limiting: Ārēja jaudas ierobežošana
   Filter replacement: Filtra maiņa
   Forced control: Piespiedu vadība
@@ -196,7 +196,7 @@ value_mappings:
   Inactive: Neaktīvs
   Large: Liels
   Limited connection: Ierobežots savienojums
-  Low flow: Zema caurplūde
+  Low flow: Vāja plūsma
   Low outdoor temperature: Zema āra temperatūra
   Low price: Zemu izmaksu režīms
   Manual: Manuāls
@@ -234,12 +234,12 @@ value_mappings:
   Smart control: Viedā vadība
   Standby: Gaidstāve
   Stopping: Apturēšana
-  Successful: Veiksmīgi
+  Successful: Sekmīgi
   Target temp: Mērķa temp.
   Delta temp: Delta temp.
   Radiator: Radiators
   Tariff: Tarifs
-  Undefined: Nedefinēts
+  Undefined: Nav definēts
   Underfloor heating: Siltās grīdas
   Radiator & Underfloor heating: Rad+s.gr.
   Own setting: Savs iestatīj.

@@ -178,34 +178,34 @@ configuration:
 # Only labels NIBE's Hungarian installer manual (VVM S320 IHB HU 2327-1)
 # names; any other label stays English.
 value_mappings:
-  Activates: Aktiválódik
+  Activates: Bekapcsol
   Active: Aktív
   Additional heat only: Csak kieg. fűtés
   Alarm: Riasztás
   Alarms: Riasztások
   Auto: Auto
-  Blocked: Blokkolva
+  Blocked: Tiltva
   Blocking: Letiltás
-  Cancelling: Megszakítás
+  Cancelling: Érvénytelenítés
   Charging: Töltés
   Closed: Zárt
   Compressor alarm: Kompresszorriasztás
-  Connected: Csatlakoztatva
+  Connected: Kapcsolódva
   Cooling: Hűtés
-  Deactivates: Deaktiválódik
+  Deactivates: Kikapcsol
   Defrost: Leolvasztás
-  Discharging: Kisütés
-  Energy storage: Energiatárolás
+  Discharging: Folyadékág
+  Energy storage: Energiatároló
   External power limiting: Külső teljesítménykorlátozás
   Filter replacement: Szűrőcsere
-  Forced control: Kényszervezérlés
+  Forced control: Tesztüzemmód
   Heating: Fűtés
   High outdoor temperature: Magas kültéri hőmérséklet
   Hot water: Melegvíz
   Inactive: Inaktív
   Intermittent: Szakaszos
   Large: Magas
-  Limited connection: Korlátozott kapcsolat
+  Limited connection: Korlátozott csatlakozás
   Low flow: Alacsony térfogatáram
   Low outdoor temperature: Alacsony kültéri hőmérséklet
   Low price: Olcsó
@@ -218,7 +218,7 @@ value_mappings:
   'Off': Ki
   'On': Be
   Not active: Nem aktív
-  Not carried out: Nem történt meg
+  Not carried out: Nincs végrehajtva
   Not connected: Nincs csatlakoztatva
   Open: Nyitott
   Operating mode: Üzemmód
@@ -227,7 +227,7 @@ value_mappings:
   Own setting: Saját beállítás
   Pool: Medence
   Pool 2: Medence 2
-  Preheating: Előmelegítés
+  Preheating: Karterfűtés
   Price per kWh: Ár/kWh
   Radiator: Radiátor
   Radiator & Underfloor heating: Rad + padlóf.
@@ -244,6 +244,6 @@ value_mappings:
   Holiday: Vakáció
   Away mode: Távol mód
   Unsuccessful: Sikertelen
-  Waiting: Várakozás
+  Waiting: Várakozik
   Waiting for compressor stop: Várakozás a kompresszor leállására
-  Waiting for hot water: Várakozás melegvízre
+  Waiting for hot water: Várakozás a meleg vízre

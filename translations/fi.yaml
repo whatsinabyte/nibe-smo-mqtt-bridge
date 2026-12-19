@@ -185,7 +185,7 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
-  Activates: Aktivoituu
+  Activates: Otetaan käyt
   Active: Aktiivinen
   Active alarm: Aktiivinen hälytys
   Additional heat only: Vain lisälämpö
@@ -193,7 +193,7 @@ value_mappings:
   Alarms: Hälytykset
   Auto: Auto
   Blocked: Estetty
-  Cancelling: Perutaan
+  Cancelling: Keskeytetään
   Charging: Lataus
   CO2: CO2
   Calibration: Kalibrointi
@@ -202,11 +202,11 @@ value_mappings:
   Closing: Sulkeutuu
   Comfort: Mukavuus
   Compressor alarm: Kompressorin hälytys
-  Connected: Yhdistetty
+  Connected: Liitetty
   Cooling: Jäähdytys
-  Deactivates: Deaktivoituu
+  Deactivates: Poistetaan käyt
   Defrost: Sulatus
-  Discharging: Purku
+  Discharging: Purkaus
   Energy storage: Energiavarasto
   Ext. hot water: Ulk. lämminvesi
   External power limiting: Ulkoinen tehonrajoitus
@@ -219,18 +219,18 @@ value_mappings:
   Idle: Lepotilassa
   Inactive: Ei aktiivinen
   Intermittent: Ajoittainen
-  Limited connection: Rajoitettu yhteys
-  Low flow: Pieni virtaus
+  Limited connection: Rajoitettu liitettävyys
+  Low flow: Pieni ilmavirta
   Low outdoor temperature: Matala ulkolämpötila
   Manual: Manuaalinen
   'No': Ei
   No alarm: Ei hälytystä
   'Off': Pois
   'On': Päällä
-  No data: Ei tietoja
+  No data: Dataa puuttuu
   None: Ei mitään
   Not active: Ei käytössä
-  Not carried out: Ei suoritettu
+  Not carried out: Ei tehty
   Not connected: Ei yhdistetty
   Open: Auki
   Open to pool: Auki altaaseen
@@ -249,14 +249,14 @@ value_mappings:
   Saving: Säästö
   Saving PLUS: Säästö PLUS
   Schedule / holiday: Aikataulu / loma
-  Scheduling: Ajastus
+  Scheduling: Aikataulutus
   Standby: Valmiustila
   Starting: Käynnistyy
-  Stopping: Pysäytetään
+  Stopping: Pysähtyy
   Successful: Onnistui
   Tariff: Tariffi
   Transfer: Siirto
-  Undefined: Määrittelemätön
+  Undefined: Määrittämät
   Underfloor heating: Lattialämmitys
   Normal: Normaali
   Blocking: Esto
@@ -275,7 +275,7 @@ value_mappings:
   HW circulation: Käyttövesikierto
   Ext. HM pump: Ulk. kv-pumppu
   Cool. mode ind. w delay: Jäähd.tilan ilm. viiveellä
-  Unsuccessful: Epäonnistui
+  Unsuccessful: Epäonnistunut
   Waiting: Odottaa
   Waiting for compressor stop: Odottaa kompressorin pysähtymistä
-  Waiting for hot water: Odottaa lämmintä käyttövettä
+  Waiting for hot water: Odottaa käyttövettä

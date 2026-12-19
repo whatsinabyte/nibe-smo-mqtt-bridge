@@ -172,12 +172,12 @@ value_mappings:
   Activates: Aktiveerub
   Active: Aktiivne
   Additional heat only: Ainult lisaküte
-  Alarm: Alarm
-  Alarms: Alarmid
+  Alarm: Häiresignaal
+  Alarms: Häired
   Auto: Automaatrežiim
   Blocked: Blokeeritud
   Blocking: Blokeerida
-  Cancelling: Tühistamine
+  Cancelling: Katkestamine
   Charging: Laadimine
   Closed: Suletud
   Compressor alarm: Kompressori alarm
@@ -185,11 +185,11 @@ value_mappings:
   Cooling: Jahutus
   Deactivates: Deaktiveerub
   Defrost: Sulatus
-  Discharging: Tühjenemine
-  Energy storage: Energiasalvestus
+  Discharging: Tühjakslaadimine
+  Energy storage: Energia salvestamine
   External power limiting: Väline võimsuse piiramine
   Filter replacement: Filtri vahetus
-  Forced control: Sundjuhtimine
+  Forced control: Sundreguleerimine
   Heating: Küte
   High outdoor temperature: Kõrge välistemperatuur
   Hot water: Soe tarbevesi
@@ -203,13 +203,13 @@ value_mappings:
   Manual: Käsirežiim
   Medium: Keskmine
   'No': Ei
-  No data: Andmed puuduvad
+  No data: Andmed puudu
   None: Puudub
   Normal: Tavarežiim
   'Off': Väljas
   'On': Sees
-  Not active: Pole aktiivne
-  Not carried out: Pole tehtud
+  Not active: Ei ole aktiivne
+  Not carried out: Ei teostatud
   Not connected: Pole ühendatud
   Open: Avatud
   Operating mode: Töörežiim
@@ -225,10 +225,10 @@ value_mappings:
   Scheduling: Ajastamine
   Small: Väike
   Standby: Ooterežiim
-  Stopping: Peatumine
-  Successful: Õnnestus
+  Stopping: Seiskub
+  Successful: Edukas
   Tariff: Tariif
-  Undefined: Määratlemata
+  Undefined: Määramata
   Underfloor heating: Põrandaküte
   Holiday: Puhkus
   Away mode: Eemaloleku rež.
@@ -240,6 +240,6 @@ value_mappings:
   Target temp: Lõpptemp.
   Delta temp: Delta temp.
   Unsuccessful: Ebaõnnestus
-  Waiting: Ootel
-  Waiting for compressor stop: Ootab kompressori peatumist
-  Waiting for hot water: Ootab sooja vett
+  Waiting: Ootamine
+  Waiting for compressor stop: Kompressori seiskamine ootamine
+  Waiting for hot water: Sooja tarbevee ootamine

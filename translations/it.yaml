@@ -189,7 +189,7 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
-  Activates: Si attiva
+  Activates: Attiva
   Active: Attivo
   Active alarm: Allarme attivo
   Additional heat only: Solo risc. suppl.
@@ -198,7 +198,7 @@ value_mappings:
   Auto: Auto
   Blocked: Bloccato
   Cancelling: Annullamento
-  Charging: Carica
+  Charging: Carico
   CO2: CO2
   Calibration: Calibrazione
   Closed: Chiuso
@@ -206,11 +206,11 @@ value_mappings:
   Closing: Chiusura
   Comfort: Comfort
   Compressor alarm: Allarme compressore
-  Connected: Connesso
+  Connected: Collegato
   Cooling: Raffrescamento
-  Deactivates: Si disattiva
+  Deactivates: Disattiva
   Defrost: Sbrinamento
-  Discharging: Scarica
+  Discharging: Scarico
   Energy storage: Accumulo di energia
   Ext. hot water: Acqua calda est.
   External power limiting: Limitazione esterna della potenza
@@ -223,24 +223,24 @@ value_mappings:
   Idle: A riposo
   Inactive: Inattivo
   Intermittent: Intermittente
-  Limited connection: Connessione limitata
-  Low flow: Portata bassa
+  Limited connection: Collegamento limitato
+  Low flow: Bassa portata
   Low outdoor temperature: Temperatura esterna bassa
   Manual: Manuale
-  'No': No
+  'No': 'No'
   No alarm: Nessun allarme
   'Off': 'Off'
   'On': 'On'
   No data: Nessun dato
   None: Nessuno
   Not active: Non attivo
-  Not carried out: Non eseguito
+  Not carried out: Non effettuato
   Not connected: Non connesso
   Open: Aperto
   Open to pool: Aperto verso la piscina
   Opening: Apertura
   Operating mode: Modalità di funzionamento
-  Other: Altro
+  Other: Varie
   Own setting: Imp. personal.
   Passive: Passivo
   Pool: Piscina
@@ -282,4 +282,4 @@ value_mappings:
   Unsuccessful: Non riuscito
   Waiting: In attesa
   Waiting for compressor stop: In attesa dell'arresto del compressore
-  Waiting for hot water: In attesa di acqua calda
+  Waiting for hot water: In attesa dell’acqua calda

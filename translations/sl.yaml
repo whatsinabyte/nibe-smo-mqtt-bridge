@@ -168,29 +168,29 @@ configuration:
 # Only labels NIBE's Slovenian installer manual (SMO S40 IHB SL 2515-3)
 # names; any other label stays English.
 value_mappings:
-  Activates: Se aktivira
+  Activates: Aktivira
   Active: Aktivno
   Alarm: Alarm
   Alarms: Alarmi
   Auto: Samod.
   Blocked: Blokirano
   Blocking: Blokada
-  Cancelling: Preklic
+  Cancelling: Preklic v teku
   Charging: Polnjenje
   Compressor alarm: Alarm kompresorja
-  Connected: Povezano
+  Connected: Priključen
   Cooling: Hlajenje
-  Deactivates: Se deaktivira
+  Deactivates: Deaktivira
   Defrost: Odmrzovanje
   Discharging: Praznjenje
   Energy storage: Shranjevanje energije
   External power limiting: Zunanja omejitev moči
   Filter replacement: Zamenjava filtra
-  Forced control: Prisilno krmiljenje
+  Forced control: Prisiljeno krmiljenje
   Heating: Ogrevanje
   High outdoor temperature: Visoka zunanja temperatura
   Hot water: Topla voda
-  Inactive: Neaktivno
+  Inactive: Neaktiven
   Intermittent: Občasno
   Large: Velika
   Limited connection: Omejena povezava
@@ -200,12 +200,12 @@ value_mappings:
   Manual: Ročno
   Medium: Srednja
   'No': Ne
-  No data: Ni podatkov
+  No data: Ni podatka
   None: Brez
   Normal: Normalni
   'Off': Izklop
   'On': Vklop
-  Not active: Ni aktivno zdaj
+  Not active: Ni aktivno
   Not carried out: Ni izvedeno
   Not connected: Ni povezano
   Operating mode: Način delovanja
@@ -213,11 +213,11 @@ value_mappings:
   Overcapacity: Presežna zmogljivost
   Pool: Bazen
   Pool 2: Bazen 2
-  Preheating: Predgrevanje
+  Preheating: Predgretje
   Price per kWh: Cena na kWh
-  Running: Deluje
+  Running: V teku
   Schedule / holiday: Urnik / dopust
-  Scheduling: Načrtovanje
+  Scheduling: V razporejanju
   Small: Majhna
   Holiday: Praznik
   Away mode: Režim Zdoma

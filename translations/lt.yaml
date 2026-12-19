@@ -173,23 +173,23 @@ configuration:
 # Only labels NIBE's Lithuanian installer manual (VVM S320 IHB LT 2327-1)
 # names; any other label stays English.
 value_mappings:
-  Activates: Aktyvuojama
-  Active: Aktyvus
+  Activates: Aktyvinama
+  Active: Aktyvinta
   Additional heat only: Tik pap. šil. sist.
   Alarm: Aliarmas
   Alarms: Aliarmai
   Auto: Automatinis
-  Blocked: Užblokuota
+  Blocked: Blokuota
   Blocking: Blokavimas
   Cancelling: Atšaukiama
-  Charging: Įkrovimas
+  Charging: Įkrauna
   Closed: Uždaras
   Compressor alarm: Kompresoriaus aliarmas
-  Connected: Prijungta
+  Connected: Sujungta
   Cooling: Vėsinimas
-  Deactivates: Deaktyvuojama
+  Deactivates: Išjungiama
   Defrost: Atitirpdymas
-  Discharging: Iškrovimas
+  Discharging: Iškrauna
   Energy storage: Energijos kaupimas
   External power limiting: Išorinis galios ribojimas
   Filter replacement: Filtro keitimas
@@ -199,8 +199,8 @@ value_mappings:
   Hot water: Karštas vanduo
   Inactive: Neaktyvus
   Large: Didelis
-  Limited connection: Ribotas ryšys
-  Low flow: Mažas srautas
+  Limited connection: Ribota jungtis
+  Low flow: Silpnas srautas
   Low outdoor temperature: Žema lauko temperatūra
   Low price: Maža kaina
   Manual: Rankinis
@@ -219,7 +219,7 @@ value_mappings:
   Other: Kita
   Overcapacity: Pertekliniai pajėgumai
   Pool: Baseinas
-  Pool 2: Baseinas 2
+  Pool 2: 2 baseinas
   Preheating: Pašildymas
   Price per kWh: Kaina už kWh
   Radiator: Radiatorius
@@ -230,7 +230,7 @@ value_mappings:
   Small: Mažas
   Standby: Budėjimo režimas
   Stopping: Stabdoma
-  Successful: Sėkminga
+  Successful: Pavyko
   Tariff: Tarifas
   Undefined: Neapibrėžta
   Underfloor heating: Grind. šildymas
@@ -243,7 +243,7 @@ value_mappings:
   Continuous: Nepertraukiam.
   10 days cont.: 10 dienų
   Own setting: Sav. nust.
-  Unsuccessful: Nesėkminga
-  Waiting: Laukiama
+  Unsuccessful: Nepavyko
+  Waiting: Laukimas
   Waiting for compressor stop: Laukiama kompresoriaus sustojimo
   Waiting for hot water: Laukiama karšto vandens

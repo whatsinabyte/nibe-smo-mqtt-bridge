@@ -196,7 +196,7 @@ value_mappings:
   Alarm: Alarma
   Alarms: Alarmas
   Auto: Auto
-  Blocked: Bloqueado
+  Blocked: bloqueado
   Cancelling: Cancelando
   Charging: Cargando
   CO2: CO2
@@ -208,10 +208,10 @@ value_mappings:
   Compressor alarm: Alarma del compresor
   Connected: Conectado
   Cooling: Refrigeración
-  Deactivates: Desactivándose
-  Defrost: Desescarche
+  Deactivates: Desactiva
+  Defrost: Descarche
   Discharging: Descargando
-  Energy storage: Almacén de energía
+  Energy storage: Almac energía
   Ext. hot water: ACS ext
   External power limiting: Limitación externa de potencia
   Filter replacement: Cambio de filtro
@@ -227,12 +227,12 @@ value_mappings:
   Low flow: Caudal bajo
   Low outdoor temperature: Temperatura exterior baja
   Manual: Manual
-  'No': No
+  'No': 'No'
   No alarm: Sin alarma
   'Off': Apagado
   'On': Encendido
   No data: Sin datos
-  None: Ninguno
+  None: Ninguna
   Not active: No activo
   Not carried out: No realizado
   Not connected: No conectado
@@ -254,13 +254,13 @@ value_mappings:
   Saving PLUS: Ahorro PLUS
   Schedule / holiday: Programación / vacaciones
   Scheduling: Programación
-  Standby: Reposo
+  Standby: Espera
   Starting: Iniciando
   Stopping: Parando
-  Successful: Correcto
-  Tariff: Tarifa
+  Successful: Satisfactorio
+  Tariff: Tarificación
   Transfer: Transfer.
-  Undefined: Sin definir
+  Undefined: No definido
   Underfloor heating: Cal. suelo rad.
   Small: Baja
   Medium: Media
@@ -278,7 +278,7 @@ value_mappings:
   Away mode: Modo Fuera
   Cool. mode ind. w delay: Ind. modo refr. con retraso
   Smart control: Control inteligente
-  Unsuccessful: Fallido
-  Waiting: En espera
-  Waiting for compressor stop: Esperando parada del compresor
+  Unsuccessful: Incorrecta
+  Waiting: Esperando
+  Waiting for compressor stop: Esperando parada compresor
   Waiting for hot water: Esperando agua caliente

@@ -194,7 +194,7 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
-  Activates: Activation
+  Activates: Active
   Active: Actif
   Active alarm: Alarme active
   Additional heat only: Appt uniq.
@@ -213,14 +213,14 @@ value_mappings:
   Compressor alarm: Alarme compresseur
   Connected: Connecté
   Cooling: Refroidissement
-  Deactivates: Désactivation
+  Deactivates: Désactive
   Defrost: Dégivrage
   Discharging: Décharge
-  Energy storage: Stockage d'énergie
+  Energy storage: Stockage énergie
   Ext. hot water: Eau chaude ext.
   External power limiting: Limitation externe de puissance
   Filter replacement: Remplacement du filtre
-  Forced control: Commande forcée
+  Forced control: Cde forcée
   Heating: Chauffage
   High outdoor temperature: Température extérieure élevée
   Hot water: Eau chaude
@@ -236,10 +236,10 @@ value_mappings:
   No alarm: Aucune alarme
   'Off': Arrêt
   'On': Marche
-  No data: Aucune donnée
-  None: Aucun
+  No data: Pas de données
+  None: Personne
   Not active: Non actif
-  Not carried out: Non effectué
+  Not carried out: Non réalisé
   Not connected: Non connecté
   Open: Ouvert
   Open to pool: Ouvert vers la piscine
@@ -262,7 +262,7 @@ value_mappings:
   Standby: Veille
   Starting: Démarrage
   Stopping: Arrêt en cours
-  Successful: Réussi
+  Successful: Réussite
   Tariff: Tarif
   Transfer: Transfert
   Undefined: Non défini
@@ -287,5 +287,5 @@ value_mappings:
   Smart control: Commande intelligente
   Unsuccessful: Échec
   Waiting: En attente
-  Waiting for compressor stop: Attente de l'arrêt du compresseur
-  Waiting for hot water: Attente d'eau chaude
+  Waiting for compressor stop: Attente arrêt compresseur
+  Waiting for hot water: Attente eau chaude

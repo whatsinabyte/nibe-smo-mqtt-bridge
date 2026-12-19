@@ -175,7 +175,7 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
-  Activates: Aktivuje se
+  Activates: Aktivuje
   Active: Aktivní
   Active alarm: Aktivní alarm
   Additional heat only: Pouze příd. zdr.
@@ -184,7 +184,7 @@ value_mappings:
   Auto: Automat.
   Blocked: Blokováno
   Cancelling: Rušení
-  Charging: Nabíjení
+  Charging: Plnění
   CO2: CO2
   Calibration: Kalibrace
   Closed: Zavřeno
@@ -194,14 +194,14 @@ value_mappings:
   Compressor alarm: Porucha kompresoru
   Connected: Připojeno
   Cooling: Chlazení
-  Deactivates: Deaktivuje se
+  Deactivates: Deaktivuje
   Defrost: Odmrazování
-  Discharging: Vybíjení
+  Discharging: Vypouštění
   Energy storage: Akumulace energie
   Ext. hot water: Ext. teplá voda
   External power limiting: Externí omezení výkonu
   Filter replacement: Výměna filtru
-  Forced control: Nucené řízení
+  Forced control: Vynucené řízení
   Heating: Vytápění
   High outdoor temperature: Vysoká venkovní teplota
   Hot water: Teplá voda
@@ -217,10 +217,10 @@ value_mappings:
   No alarm: Žádný alarm
   'Off': Vypnuto
   'On': Zapnuto
-  No data: Žádná data
-  None: Žádný
+  No data: Žádné údaje
+  None: Žádné
   Not active: Neaktivní stav
-  Not carried out: Neprovedeno
+  Not carried out: Neprovedena
   Not connected: Nepřipojeno
   Open: Otevřeno
   Open to pool: Otevřeno do bazénu
@@ -243,7 +243,7 @@ value_mappings:
   Standby: Pohotovost
   Starting: Spouštění
   Stopping: Zastavování
-  Successful: Úspěšné
+  Successful: Úspěšná
   Tariff: Tarif
   Transfer: Přenos
   Undefined: Nedefinováno
@@ -264,7 +264,7 @@ value_mappings:
   10 days cont.: 10 dnů nepřetrž.
   Fixed delta: Pevná delta
   Smart control: Režim Smart
-  Unsuccessful: Neúspěšné
-  Waiting: Čekání
-  Waiting for compressor stop: Čekání na zastavení kompresoru
-  Waiting for hot water: Čekání na teplou vodu
+  Unsuccessful: Neúspěšná
+  Waiting: Čeká se
+  Waiting for compressor stop: Čeká se na zastavení kompresoru
+  Waiting for hot water: Čeká se na teplou vodu

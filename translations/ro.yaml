@@ -179,7 +179,7 @@ configuration:
 # Only labels NIBE's Romanian installer manuals (SMO S40 IHB RO 2016-1,
 # VVM S320 IHB RO 2327-1) name; any other label stays English.
 value_mappings:
-  Activates: Se activează
+  Activates: Activare
   Active: Activ
   Additional heat only: Doar înc. aux.
   Alarm: Alarmă
@@ -188,15 +188,15 @@ value_mappings:
   Blocked: Blocat
   Blocking: Blocare
   Cancelling: Anulare
-  Charging: Încărcare
+  Charging: Se încarcă
   Closed: Închis
   Compressor alarm: Alarmă compresor
   Connected: Conectat
   Cooling: Răcire
-  Deactivates: Se dezactivează
+  Deactivates: Dezactivare
   Defrost: Dezghețare
   Delta temp: Delta Temp.
-  Discharging: Descărcare
+  Discharging: Se evacuează
   Energy storage: Stocare energie
   External power limiting: Limitare externă a puterii
   Filter replacement: Înlocuire filtru
@@ -214,12 +214,12 @@ value_mappings:
   Manual: Manual
   Medium: Mediu
   'No': Nu
-  No data: Fără date
+  No data: Nu există date
   None: Niciunul
   Normal: Normal
   'Off': Oprit
   'On': Pornit
-  Not active: Neactiv acum
+  Not active: Nu este activ
   Not carried out: Neefectuat
   Not connected: Neconectat
   Open: Deschis
@@ -232,7 +232,7 @@ value_mappings:
   Preheating: Preîncălzire
   Radiator: Radiator
   Radiator & Underfloor heating: Rad + înc.pard.
-  Running: În funcțiune
+  Running: În funcționare
   Schedule / holiday: Program / concediu
   Scheduling: Programare
   Small: Scăzut
@@ -256,7 +256,7 @@ value_mappings:
   Saving: Economisire
   Saving PLUS: Econ. PLUS
   Smart control: Control inteligent
-  Unsuccessful: Eșuat
+  Unsuccessful: Nereușit
   Waiting: Așteptare
-  Waiting for compressor stop: Se așteaptă oprirea compresorului
-  Waiting for hot water: Se așteaptă apă caldă
+  Waiting for compressor stop: Așteptare oprire compresor
+  Waiting for hot water: Așteptare apă caldă

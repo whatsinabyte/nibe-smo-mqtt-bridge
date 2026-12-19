@@ -190,11 +190,11 @@ value_mappings:
   Active alarm: Actief alarm
   Additional heat only: Alleen bijverw
   Alarm: Alarm
-  Alarms: Alarmen
+  Alarms: Alarmmeldingen
   Auto: Auto
   Blocked: Geblokkeerd
   Blocking: Blokkering
-  Cancelling: Annuleren
+  Cancelling: Bezig met annuleren
   Charging: Laden
   CO2: CO2
   Calibration: Kalibratie
@@ -203,7 +203,7 @@ value_mappings:
   Closing: Sluiten
   Comfort: Comfort
   Compressor alarm: Compressoralarm
-  Connected: Verbonden
+  Connected: Aangesloten
   Cooling: Koeling
   Deactivates: Wordt gedeactiveerd
   Defrost: Ontdooien
@@ -220,14 +220,14 @@ value_mappings:
   Idle: In rust
   Inactive: Inactief
   Intermittent: Intermitterend
-  Limited connection: Beperkte verbinding
+  Limited connection: Beperkte aansluiting
   Low flow: Laag debiet
   Low outdoor temperature: Lage buitentemperatuur
   Low price: Lage prijs
   Manual: Handmatig
   'No': Nee
   No alarm: Geen alarm
-  No data: Geen gegevens
+  No data: Geen data
   None: Geen
   Normal: Normaal
   Not active: Niet actief
@@ -254,14 +254,14 @@ value_mappings:
   Saving: Opslaan
   Saving PLUS: Opslaan PLUS
   Schedule / holiday: Schema / vakantie
-  Scheduling: Planning
+  Scheduling: Programmeren
   Standby: Stand-by
   Starting: Starten
-  Stopping: Stoppen
-  Successful: Geslaagd
+  Stopping: Bezig met stoppen
+  Successful: Succesvol
   Tariff: Tarief
   Transfer: Overdracht
-  Undefined: Niet gedefinieerd
+  Undefined: Ongedefinieerd
   Underfloor heating: Vloerverwarm.
   Small: Klein
   Medium: Gemiddeld
@@ -279,5 +279,5 @@ value_mappings:
   Smart control: Smart Control
   Unsuccessful: Mislukt
   Waiting: Wachten
-  Waiting for compressor stop: Wachten op compressorstop
-  Waiting for hot water: Wachten op warm water
+  Waiting for compressor stop: Wacht op compressorstop
+  Waiting for hot water: Wacht op warmtapwater

@@ -180,7 +180,7 @@ configuration:
 # not sourced from native speakers — please open a PR to fix any wrong
 # wording, especially technical HVAC terms.
 value_mappings:
-  Activates: Aktiveres
+  Activates: Aktiverer
   Active: Aktiv
   Active alarm: Aktiv alarm
   Additional heat only: Kun tilskud
@@ -188,8 +188,8 @@ value_mappings:
   Alarms: Alarmer
   Auto: Auto
   Blocked: Blokeret
-  Cancelling: Annullerer
-  Charging: Lader
+  Cancelling: Afbryder
+  Charging: Ladning
   CO2: CO2
   Calibration: Kalibrering
   Closed: Lukket
@@ -199,10 +199,10 @@ value_mappings:
   Compressor alarm: Kompressoralarm
   Connected: Tilsluttet
   Cooling: Køling
-  Deactivates: Deaktiveres
+  Deactivates: Deaktiverer
   Defrost: Afrimning
-  Discharging: Aflader
-  Energy storage: Energilager
+  Discharging: Afladning
+  Energy storage: Energilagring
   Ext. hot water: Ekst. varmtvand
   External power limiting: Ekstern effektbegrænsning
   Filter replacement: Filterskift
@@ -214,7 +214,7 @@ value_mappings:
   Idle: Hvilende
   Inactive: Inaktiv
   Intermittent: Intermitterende
-  Limited connection: Begrænset forbindelse
+  Limited connection: Begrænset opkobling
   Low flow: Lav gennemstrømning
   Low outdoor temperature: Lav udetemperatur
   Manual: Manuelt
@@ -222,7 +222,7 @@ value_mappings:
   No alarm: Ingen alarm
   'Off': Fra
   'On': Til
-  No data: Ingen data
+  No data: Mangler data
   None: Ingen
   Not active: Ikke aktiv
   Not carried out: Ikke udført
@@ -247,8 +247,8 @@ value_mappings:
   Scheduling: Planlægning
   Standby: Standby
   Starting: Starter
-  Stopping: Stopper
-  Successful: Vellykket
+  Stopping: Standser
+  Successful: Lykkedes
   Tariff: Tarif
   Transfer: Transfer
   Undefined: Udefineret
@@ -273,4 +273,4 @@ value_mappings:
   Unsuccessful: Mislykket
   Waiting: Venter
   Waiting for compressor stop: Venter på kompressorstop
-  Waiting for hot water: Venter på varmt vand
+  Waiting for hot water: Venter på varmtvand
