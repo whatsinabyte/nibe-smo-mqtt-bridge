@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.6.4] — 2026-12-19
+
+Many read-only status points now show words instead of numbers, and a few
+value labels follow what the controllers display. The labels are translated
+into every language.
+
 ### Added
 
 - **Many read-only status points show words instead of numbers**, for
