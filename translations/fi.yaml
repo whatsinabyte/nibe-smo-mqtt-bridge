@@ -207,6 +207,7 @@ value_mappings:
   No alarm: Ei hälytystä
   'Off': Pois
   'On': Päällä
+  No data: Ei tietoja
   Open: Auki
   Open to pool: Auki altaaseen
   Opening: Avautuu

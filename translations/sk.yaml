@@ -169,17 +169,20 @@ configuration:
 # Only labels NIBE's Slovak installer manual (VVM S320 IHB SK 2327-1)
 # names; any other label stays English.
 value_mappings:
+  Active: Aktívne
   Additional heat only: Len príd zdr tep
   Auto: Auto
   Blocking: Blokovanie
   Cooling: Chladenie
   Heating: Vykurovanie
   Hot water: Teplá voda
+  Inactive: Neaktívne
   Intermittent: Nepravidelný
   Large: Veľká
   Low price: Nízka cena
   Manual: Manuálne
   Medium: Stredná
+  No data: Žiadne údaje
   Normal: Normálny
   'Off': Vypnuté
   'On': Zapnuté

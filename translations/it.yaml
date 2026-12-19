@@ -211,6 +211,7 @@ value_mappings:
   No alarm: Nessun allarme
   'Off': 'Off'
   'On': 'On'
+  No data: Nessun dato
   Open: Aperto
   Open to pool: Aperto verso la piscina
   Opening: Apertura

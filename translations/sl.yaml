@@ -168,16 +168,19 @@ configuration:
 # Only labels NIBE's Slovenian installer manual (SMO S40 IHB SL 2515-3)
 # names; any other label stays English.
 value_mappings:
+  Active: Aktivno
   Auto: Samod.
   Blocking: Blokada
   Cooling: Hlajenje
   Heating: Ogrevanje
   Hot water: Topla voda
+  Inactive: Neaktivno
   Intermittent: Občasno
   Large: Velika
   Low price: Nizkocenovni
   Manual: Ročno
   Medium: Srednja
+  No data: Ni podatkov
   Normal: Normalni
   'Off': Izklop
   'On': Vklop

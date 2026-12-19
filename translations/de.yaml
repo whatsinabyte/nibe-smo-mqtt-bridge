@@ -216,6 +216,7 @@ value_mappings:
   No alarm: Kein Alarm
   'Off': Aus
   'On': Ein
+  No data: Keine Daten
   Open: Offen
   Open to pool: Offen zum Pool
   Opening: Öffnet

@@ -172,6 +172,7 @@ configuration:
 # Only labels NIBE's Russian installer manuals (VVM S320 IHB RU 2327-1,
 # SMO S40 IHB RU 2515-3) name; any other label stays English.
 value_mappings:
+  Active: Активно
   Additional heat only: Тол. доп. от.
   Auto: Авто
   Blocking: Блокировка
@@ -179,11 +180,13 @@ value_mappings:
   Cooling: Охлаждение
   Heating: Отопление
   Hot water: Горячая вода
+  Inactive: Неактивно
   Intermittent: Непостоянный
   Large: Большой
   Low price: Низкие цены
   Manual: Вручную
   Medium: Средняя
+  No data: Нет данных
   Normal: Нормальный
   'Off': Выкл.
   'On': Вкл.

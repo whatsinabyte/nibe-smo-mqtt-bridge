@@ -179,6 +179,7 @@ configuration:
 # Only labels NIBE's Romanian installer manuals (SMO S40 IHB RO 2016-1,
 # VVM S320 IHB RO 2327-1) name; any other label stays English.
 value_mappings:
+  Active: Activ
   Additional heat only: Doar înc. aux.
   Auto: Automat
   Blocking: Blocare
@@ -187,11 +188,13 @@ value_mappings:
   Delta temp: Delta Temp.
   Heating: Încălzire
   Hot water: Apă caldă
+  Inactive: Inactiv
   Intermittent: Intermitent
   Large: Ridicat
   Low price: Preț scăzut
   Manual: Manual
   Medium: Mediu
+  No data: Fără date
   Normal: Normal
   'Off': Oprit
   'On': Pornit

@@ -170,16 +170,19 @@ configuration:
 # Only labels NIBE's Latvian installer manual (SMO S40 IHB LV 2515-3) names;
 # any other label stays English.
 value_mappings:
+  Active: Aktīvs
   Blocking: Bloķēšana
   Closed: Aizvērts
   Comfort: Komforts
   Cooling: Dzesēšana
   Heating: Apkure
   Hot water: Karstais ūdens
+  Inactive: Neaktīvs
   Large: Liels
   Low price: Zemu izmaksu režīms
   Manual: Manuāls
   Medium: Vidējs
+  No data: Nav datu
   Normal: Standarta režīms
   'Off': Izslēgts
   'On': Ieslēgts

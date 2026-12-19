@@ -38,6 +38,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the same order. Operating mode circulation pump GP10 cooling (4778): 0 is
   "Manual", not "Intermittent". Operating mode Smart Price Adaption (3292):
   10 reads "Inactive" and 30 "Active"; 20 is "No data", not yet observed.
+  The three labels "Active", "Inactive" and "No data" are translated in the
+  languages that lacked them ("No data" in all, the other two in ten).
 
 ---
 

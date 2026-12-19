@@ -169,6 +169,7 @@ configuration:
 # Only labels NIBE's Estonian installer manuals (VVM S320 IHB ET 2327-1,
 # SMO S40 IHB ET 2515-3) name; any other label stays English.
 value_mappings:
+  Active: Aktiivne
   Additional heat only: Ainult lisaküte
   Auto: Automaatrežiim
   Blocking: Blokeerida
@@ -176,11 +177,13 @@ value_mappings:
   Cooling: Jahutus
   Heating: Küte
   Hot water: Soe tarbevesi
+  Inactive: Mitteaktiivne
   Intermittent: Vahelduv
   Large: Suur
   Low price: Madala hinna režiim
   Manual: Käsirežiim
   Medium: Keskmine
+  No data: Andmed puuduvad
   Normal: Tavarežiim
   'Off': Väljas
   'On': Sees

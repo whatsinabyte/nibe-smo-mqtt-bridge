@@ -178,6 +178,7 @@ configuration:
 # Only labels NIBE's Hungarian installer manual (VVM S320 IHB HU 2327-1)
 # names; any other label stays English.
 value_mappings:
+  Active: Aktív
   Additional heat only: Csak kieg. fűtés
   Auto: Auto
   Blocking: Letiltás
@@ -185,11 +186,13 @@ value_mappings:
   Cooling: Hűtés
   Heating: Fűtés
   Hot water: Melegvíz
+  Inactive: Inaktív
   Intermittent: Szakaszos
   Large: Magas
   Low price: Olcsó
   Manual: Manuális
   Medium: Közepes
+  No data: Nincs adat
   Normal: Normál
   'Off': Ki
   'On': Be

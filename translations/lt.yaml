@@ -173,6 +173,7 @@ configuration:
 # Only labels NIBE's Lithuanian installer manual (VVM S320 IHB LT 2327-1)
 # names; any other label stays English.
 value_mappings:
+  Active: Aktyvus
   Additional heat only: Tik pap. šil. sist.
   Auto: Automatinis
   Blocking: Blokavimas
@@ -180,10 +181,12 @@ value_mappings:
   Cooling: Vėsinimas
   Heating: Šildymas
   Hot water: Karštas vanduo
+  Inactive: Neaktyvus
   Large: Didelis
   Low price: Maža kaina
   Manual: Rankinis
   Medium: Vidutinis
+  No data: Nėra duomenų
   Normal: Normalus
   'Off': Išjungta
   'On': Įjungta

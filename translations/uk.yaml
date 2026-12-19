@@ -171,6 +171,7 @@ configuration:
 # Only labels NIBE's Ukrainian installer manual (SMO S40 IHB UK 2515-2)
 # names; any other label stays English.
 value_mappings:
+  Active: Активно
   Additional heat only: Дод. тіль. теп.
   Auto: Авто
   Blocking: Блокування
@@ -178,11 +179,13 @@ value_mappings:
   Cooling: Охолодження
   Heating: Опалення
   Hot water: Гаряча вода
+  Inactive: Неактивно
   Intermittent: Переривчастий
   Large: Великий
   Low price: Низька ціна
   Manual: Ручний
   Medium: Середній
+  No data: Немає даних
   Normal: Нормальний
   'Off': Вимкнено
   'On': Увімкнено

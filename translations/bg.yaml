@@ -176,6 +176,7 @@ configuration:
 # Only labels NIBE's Bulgarian installer manual (SMO S40 IHB BG 2633-1)
 # names; any other label stays English.
 value_mappings:
+  Active: Активен
   Auto: Автоматичен
   Blocking: Блокиране
   Closed: Затворен
@@ -183,11 +184,13 @@ value_mappings:
   Cooling: Охлаждане
   Heating: Отопление
   Hot water: Топла вода
+  Inactive: Неактивен
   Intermittent: Периодичен
   Large: Голям
   Low price: Ниска цена
   Manual: Ръчно
   Medium: Среден
+  No data: Няма данни
   Normal: Нормален
   'Off': Изключване
   'On': Включване
