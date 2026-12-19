@@ -3346,7 +3346,8 @@ menus:
     - label: Holiday function status
       range: Active/inactive
       point_id: 1948
-      note: 'Configure holiday periods directly on the controller display
+      note: 'Configure holiday periods directly on the controller display. Read-only in the bridge: -1 = no holiday active
+        now (also with a future holiday entered).
 
         '
   - id: '6.2'
@@ -6027,11 +6028,11 @@ menus:
         - label: Heat pump test — silent mode (EB101)
           range: off/on
           point_id: 22150
-          note: Runs the heat pump in silent/low-noise test mode
+          note: Runs the heat pump in silent/low-noise test mode. Read-only in the bridge — set it on the display.
         - label: Activate forced control
           range: off/on
           point_id: 3754
-          note: Forces components to run regardless of demand.
+          note: Forces components to run regardless of demand. Read-only in the bridge — set it on the display.
           warning: Only for troubleshooting.
     - id: 7.5.2
       title: Underfloor drying function
