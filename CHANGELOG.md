@@ -18,11 +18,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Menus mode, menu 3.1.8: "Fan speed (EB101-EP14)" (3354) is a fan step,
   not a speed in rpm.** 0 is off and higher numbers are higher steps.
 
-### Changed
-
 - **Menus mode, menu 3.1.8: the note of "Protection mode (EB101)" (3097)
   states only what is known.** It no longer lists causes for protection
   being active: 0 reads "Off", and the other values have not been observed.
+
+### Fixed
+
+- **Detected System no longer shows a heat pump model for the controller.**
+  A VVM S320 reads 32 on the controller point, which was labelled F2040-12,
+  the heat pump meaning of 32. The controller point now has its own list of
+  controller names (series only: VVM S320, SMO S40, S1155, S1156, S1256,
+  S735). On the heat pump point, only 17 (S2125-12) and 21 (F2050-6) show a
+  size; the other codes show the series (S2125, F2040), since their sizes were
+  never confirmed. The Menus dashboard's family is unchanged.
 
 ---
 

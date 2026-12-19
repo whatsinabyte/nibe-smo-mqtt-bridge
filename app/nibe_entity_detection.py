@@ -469,27 +469,25 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # (Overcapacity).
         10614: {0: "Blocking", 1: "Normal", 2: "Low price", 3: "Overcapacity"},
         # Point 3260, the read-only SG Ready status: see the "input" table.
-        # Heat pump type codes (best-effort, not officially documented)
+        # Heat pump type (point 2471): the code carries the size. Sizes are
+        # confirmed for 17 (S2125-12, read on a live system) and 21 (F2050-6,
+        # two user reports); the other codes show the series only.
         2471: {
+            16: "S2125",
             17: "S2125-12",
-            16: "S2125-8",
-            18: "S2125-16",
-            30: "F2040-6",
-            31: "F2040-8",
-            32: "F2040-12",
-            33: "F2040-16",
+            18: "S2125",
             21: "F2050-6",
-            40: "SMO S40",
+            30: "F2040",
+            31: "F2040",
+            32: "F2040",
+            33: "F2040",
         },
+        # Controller type (point 2527): the series, never the size. 40 is read
+        # on a live system, 55 on an S1155's own module; 32 (VVM S320), 60
+        # (S1156), 61 (S1256) and 76 (S735) come from user reports. The heat
+        # pump codes of 2471 are not controller codes.
         2527: {
-            17: "S2125-12",
-            16: "S2125-8",
-            18: "S2125-16",
-            30: "F2040-6",
-            31: "F2040-8",
-            32: "F2040-12",
-            33: "F2040-16",
-            21: "F2050-6",
+            32: "VVM S320",
             40: "SMO S40",
             55: "S1155",
             60: "S1156",
@@ -572,9 +570,9 @@ MAPPING_STATUS: dict[int, str] = {
     # SG Ready status: all four states switched through on an S1155
     # (issue #82; issue #40 had measured 10 and 30).
     3260: "confirmed",
-    # Heat pump types: 17 (S2125-12) and 40 (SMO S40) read on a live
-    # controller, 55 on an S1155's own module EB100 (GitHub issue #82);
-    # the other model codes are best-effort.
+    # Type codes: 2471 = 17 (S2125-12) and 2527 = 40 (SMO S40) read on a live
+    # controller, 2527 = 55 on an S1155's own module EB100 (GitHub issue #82);
+    # 21, 32, 60, 61 and 76 come from user reports, the rest is best-effort.
     2471: "partial",
     2527: "partial",
     # Priority: Off (10), Heating (30) and Cooling (60) confirmed against
