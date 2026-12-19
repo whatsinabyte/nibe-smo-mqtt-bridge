@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.6.6] — 2026-12-19
+
+The Reset alarm register no longer shows a button that can't work.
+
 ### Changed
 
 - **Reset alarm (3478) is a read-only sensor.** The controller answers a
