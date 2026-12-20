@@ -18,6 +18,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **SPA area (4797) is a read-only sensor** that shows the area by name and code,
+  such as "NL (120)". The controller offers only the areas of one market, which a
+  dropdown in Home Assistant can't follow. It was a number; Home Assistant creates a
+  new entity and the number goes away. Only NL (120) has been read on a controller;
+  the other names come from the firmware 4.15 list.
 - **SPA cooling influence (4796) is a dropdown:** Off, Comfort, Saving and Saving PLUS,
   the same choices as in menu 4.2.5. It was a number; Home Assistant creates a new
   entity and the number goes away.

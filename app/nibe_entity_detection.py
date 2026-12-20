@@ -522,6 +522,42 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # four choices as 4790 under other values. Every option selected on a
         # live controller (S40, 20.12.2026) and read back.
         4796: {0: "Off", 2: "Comfort", 6: "Saving", 8: "Saving PLUS"},
+        # Smart Price Adaption "Area" (menu 4.2.5): the controller offers only
+        # the choices of one market at a time, so no dropdown can mirror it
+        # (a sensor, see ENTITY_TYPE_OVERRIDES). The code is part of the label
+        # because the firmware names three of them twice. NL = 120 read on an
+        # SMO S40; the rest is the firmware 4.15 list.
+        4797: {
+            10: "NO1 (10)",
+            11: "NO2 (11)",
+            12: "NO3 (12)",
+            13: "NO4 (13)",
+            14: "NO5 (14)",
+            20: "SE1 (20)",
+            21: "SE2 (21)",
+            22: "SE3 (22)",
+            23: "SE4 (23)",
+            30: "FI (30)",
+            40: "DK1 (40)",
+            41: "DK2 (41)",
+            50: "EE (50)",
+            60: "LV (60)",
+            70: "LT (70)",
+            80: "AWAT1 (80)",
+            81: "EAG1 (81)",
+            82: "LINZ1 (82)",
+            85: "AW1-DE (85)",
+            110: "BE (110)",
+            120: "NL (120)",
+            122: "AT (122)",
+            123: "FR (123)",
+            124: "PL (124)",
+            125: "GER (125)",
+            126: "DE-LU (126)",
+            127: "SE3 (127)",
+            128: "PL (128)",
+            129: "GER (129)",
+        },
         # Smart Energy Source control method
         5269: {0: "Price per kWh", 1: "CO2"},
         # Time format
@@ -758,6 +794,9 @@ MAPPING_STATUS: dict[int, str] = {
     # mode (menu 4.1) and Flow setting climate system (menu 7.1.6.2).
     4790: "confirmed",
     4796: "confirmed",
+    # Area: NL (120) read on an SMO S40, the other values from the firmware
+    # 4.15 list.
+    4797: "partial",
     3751: "confirmed",
     3976: "confirmed",
     # Protection mode (EB101): defrost-family labels, unobserved.
@@ -957,6 +996,10 @@ ENTITY_TYPE_OVERRIDES: dict[int, str] = {
     4798: "switch",  # ... hot water
     4799: "switch",  # ... heating
     4800: "switch",  # ... pool
+    # Smart Price Adaption area (menu 4.2.5): which areas the controller
+    # offers depends on the market, so a fixed dropdown would offer values it
+    # does not. Shown by name, not written.
+    4797: "sensor",
     # ── MODBUS_NO_REGISTER — would fall through to sensor/diagnostic without override ──
     32824: "switch",  # Power limitation activation
     32825: "number",  # Power limitation value — shown while 32824 is on
