@@ -2527,9 +2527,9 @@ menus:
 
           '
       - label: Area
-        range: 0 – 255
+        range: Read-only
         point_id: 4797
-        note: 'The controller shows the area as a country code, and the point holds a number: 120 is shown as NL (reported by a user on an SMO S40). Electricity price-zone selector, per Nibe''s VVM 320 manual (its own section 4.1.6, "area" field alongside the affect-heating/cooling/pool/hot-water
+        note: 'The controller shows the area as a country code, and the point holds a number: 120 is shown as NL (read on an SMO S40, which offers no other area). Shown here by name with its code, such as "NL (120)", and not changeable from Home Assistant: the areas the controller offers depend on the market. Electricity price-zone selector, per Nibe''s VVM 320 manual (its own section 4.1.6, "area" field alongside the affect-heating/cooling/pool/hot-water
           settings above). Identifies which electricity market zone SPA should use for price data — set via myUplink rather
           than this register in normal use.
 

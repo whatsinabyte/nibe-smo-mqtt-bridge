@@ -4845,6 +4845,32 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
         self.assertTrue(is_writable_point(self._holding(4970)["metadata"], 4970))
         self.assertTrue(is_writable_point(self._holding(4064)["metadata"], 4064))
 
+    def test_area_is_a_sensor_named_with_its_code(self):
+        """4797 "Area": the controller offers only one market's areas (an S40
+        offers NL, 120), so a dropdown would offer values it doesn't. A sensor
+        with the code in each label, since the firmware names SE3, GER and PL
+        under two values each."""
+        from nibe_entity_detection import (
+            SAFETY_READ_ONLY_POINTS,
+            detect_entity_type,
+            get_value_mapping,
+            mapping_status,
+        )
+
+        point = self._holding(4797)
+        self.assertEqual(detect_entity_type(point), ("sensor", "diagnostic"))
+        self.assertNotIn(4797, SAFETY_READ_ONLY_POINTS)
+        mapping = get_value_mapping(4797, point)
+        assert mapping is not None
+        self.assertEqual(mapping[120], "NL (120)")
+        self.assertEqual((mapping[22], mapping[127]), ("SE3 (22)", "SE3 (127)"))
+        self.assertEqual(len(mapping), 29)
+        self.assertEqual(len(set(mapping.values())), len(mapping))
+        for value, label in mapping.items():
+            self.assertTrue(label.endswith(f"({value})"), (value, label))
+        self.assertNotIn(255, mapping)  # the factory default shows as the number
+        self.assertEqual(mapping_status(4797), "partial")
+
     def test_reset_alarm_is_not_a_button(self):
         """3478 "Reset alarm": the controller answers a write with HTTP 400
         (S1155, 18.12.2026), so it is a read-only sensor, not a button whose

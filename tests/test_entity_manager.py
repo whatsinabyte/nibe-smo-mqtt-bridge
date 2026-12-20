@@ -357,12 +357,18 @@ class TestCrossConstantConsistencyProperties(unittest.TestCase):
         """VALUE_MAPPINGS holding entries and ENTITY_TYPE_OVERRIDES must be disjoint.
 
         A holding register with value mappings routes to 'select' automatically.
-        An override on the same point is unreachable dead code.
+        An override on the same point is unreachable dead code — except an
+        override to 'sensor', which takes the point out of the writable
+        types and keeps the mapping as the sensor's labels (4797).
         """
         from nibe_entity_detection import ENTITY_TYPE_OVERRIDES, VALUE_MAPPINGS
 
         vm_holding = set(VALUE_MAPPINGS.get("holding", {}).keys())
-        overlap = vm_holding & set(ENTITY_TYPE_OVERRIDES.keys())
+        overlap = {
+            p
+            for p in vm_holding & set(ENTITY_TYPE_OVERRIDES)
+            if ENTITY_TYPE_OVERRIDES[p] != "sensor"
+        }
         self.assertEqual(
             overlap,
             set(),

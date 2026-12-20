@@ -742,6 +742,10 @@ Service functions from menu 7.5.1.1 Test mode: forced control runs components re
 
 The controller's own maximum additional heat step: menu 3.1.9 shows it as an info row that can't be changed, and the firmware has no setting for it. It reads 3 on an S40. Shown as a read-only sensor; it was a number before.
 
+### Register 4797 — SPA area
+
+The area for Smart Price Adaption, shown by name with its code, such as "NL (120)". It is a read-only sensor, because the controller offers only the areas of one market: an SMO S40 has been seen offering NL and nothing else, so a dropdown with every area would offer values the controller doesn't. Only NL (120) has been read on a controller; the other names are from the firmware 4.15 list. SE3, GER and PL each occur under two values there (22 and 127, 125 and 129, 124 and 128), and the code in the label tells them apart. A value without a name shows as the number; 255 is the factory default. It was a number before.
+
 ### Register 1948 — Holiday function status
 
 A status, not a setting. Holidays are entered in menu 6.1 (a predefined heating and/or hot water mode, dates, a name, on/off), and none of that is an API point. 1948 reads -1 ("No active holiday") with no holiday and with a future holiday entered and turned on (S1155); its values while a holiday is active haven't been seen yet and show as numbers. Shown as a read-only sensor.
