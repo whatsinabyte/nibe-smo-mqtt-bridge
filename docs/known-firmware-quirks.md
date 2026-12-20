@@ -507,10 +507,12 @@ not the same on every system. The firmware 4.15 value list has 29 values, from
 with all of them would offer values the controller doesn't, and show the same
 name twice.
 
-**Workaround:** 4797 is a read-only sensor (`ENTITY_TYPE_OVERRIDES`) whose labels
-carry the code: "NL (120)", "SE3 (22)", "SE3 (127)". A value without a label shows
-as the number (255 is the factory default). The labels other than NL are from
-the firmware list and unconfirmed on a controller.
+**Workaround:** 4797 is a read-only sensor (`ENTITY_TYPE_OVERRIDES`) that shows the
+area by name: "NL", "BE", "SE1". The six values with a shared name carry their
+code ("SE3 (22)", "SE3 (127)"), and every label has the number in its `raw_value`
+attribute. A value without a label shows as the number (255 is the factory
+default). The labels other than NL are from the firmware list and unconfirmed on a
+controller.
 
 ## Hot water status on a ground-source unit (S1155)
 

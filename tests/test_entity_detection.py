@@ -4862,12 +4862,14 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
         self.assertNotIn(4797, SAFETY_READ_ONLY_POINTS)
         mapping = get_value_mapping(4797, point)
         assert mapping is not None
-        self.assertEqual(mapping[120], "NL (120)")
-        self.assertEqual((mapping[22], mapping[127]), ("SE3 (22)", "SE3 (127)"))
         self.assertEqual(len(mapping), 29)
         self.assertEqual(len(set(mapping.values())), len(mapping))
+        self.assertEqual(mapping[120], "NL")
+        self.assertEqual((mapping[22], mapping[127]), ("SE3 (22)", "SE3 (127)"))
+        # The code is in a label exactly where two values have the same name.
+        shared = {22, 127, 124, 128, 125, 129}
         for value, label in mapping.items():
-            self.assertTrue(label.endswith(f"({value})"), (value, label))
+            self.assertEqual(label.endswith(f"({value})"), value in shared, (value, label))
         self.assertNotIn(255, mapping)  # the factory default shows as the number
         self.assertEqual(mapping_status(4797), "partial")
 

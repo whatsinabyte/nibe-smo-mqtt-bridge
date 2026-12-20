@@ -752,7 +752,7 @@ The controller's own maximum additional heat step: menu 3.1.9 shows it as an inf
 
 ### Register 4797 — SPA area
 
-The area for Smart Price Adaption, shown by name with its code, such as "NL (120)". It is a read-only sensor, because the controller offers only the areas of one market: an SMO S40 has been seen offering NL and nothing else, so a dropdown with every area would offer values the controller doesn't. Only NL (120) has been read on a controller; the other names are from the firmware 4.15 list. SE3, GER and PL each occur under two values there (22 and 127, 125 and 129, 124 and 128), and the code in the label tells them apart. A value without a name shows as the number; 255 is the factory default. It was a number before.
+The area for Smart Price Adaption, shown by name, such as "NL". It is a read-only sensor, because the controller offers only the areas of one market: an SMO S40 has been seen offering NL and nothing else, so a dropdown with every area would offer values the controller doesn't. Only NL (120) has been read on a controller; the other names are from the firmware 4.15 list. SE3, GER and PL each occur under two values there (22 and 127, 125 and 129, 124 and 128), so those six carry the code in the label ("SE3 (22)", "SE3 (127)"). The number is also in the `raw_value` attribute. A value without a name shows as the number; 255 is the factory default. It was a number before.
 
 ### Register 1948 — Holiday function status
 
