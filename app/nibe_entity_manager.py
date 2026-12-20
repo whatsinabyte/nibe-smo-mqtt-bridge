@@ -361,6 +361,15 @@ def decide_startup_action(
 # ============================================================================
 
 
+def _state_shows_label(entity_type: str, point_id: int, mapping: dict | None) -> bool:
+    """Whether an entity's state is a label (or text built from the value)
+    rather than the number, so the number goes in a raw_value attribute: a
+    select, a sensor with a value mapping, and the status bitfield 2022."""
+    return entity_type == "select" or (
+        entity_type == "sensor" and (bool(mapping) or point_id == 2022)
+    )
+
+
 def _format_version(point_id: int, raw_value: object) -> str:
     """A version register's raw value as its version string.
 
@@ -2531,6 +2540,11 @@ class EntityManager:
             with self._em_lock:
                 self.last_states[point_id] = state_value
                 self._state_sent.add(point_id)
+
+        # Right after the state, and apart from its change check: two values
+        # can share a label, so the number can change under an unchanged state.
+        if _state_shows_label(entity_type, point_id, entity_info.get("value_mapping")):
+            self._pub.update_raw_value(point_id, raw_value)
 
     def _reclassify_binary_sensor(self, point_id: int, entity_info: dict, raw_value: int) -> str:
         """Reclassify a binary_sensor point to sensor after observing a raw

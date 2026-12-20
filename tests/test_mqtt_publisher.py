@@ -611,6 +611,38 @@ class TestDiscoveryConfigSnapshots(unittest.TestCase):
         pub.update_default_status(200, False)
         self.assertEqual(sent(), ["✏️ default: 20 °C", "default"])
 
+    def test_raw_value_attribute_follows_the_number(self):
+        """A select's raw_value attribute is published when the number
+        changes, not again for the same number, and a discovery rebuild keeps
+        it."""
+        pub, mqtt = self._pub()
+        select = self._point(301, "select")
+        select["description"] = "0 = Off, 2 = Comfort, 6 = Saving"
+        select["is_writable"] = True
+        select["metadata"].update(
+            {"isWritable": True, "modbusRegisterType": "MODBUS_HOLDING_REGISTER"}
+        )
+        pub.publish_entity_discovery(select, {})
+        topic = "homeassistant/select/nibe_301/attributes"
+
+        def sent():
+            calls = [c for c in mqtt.publish.call_args_list if c.args[0] == topic]
+            return [json.loads(c.args[1]).get("raw_value") for c in calls]
+
+        mqtt.publish.reset_mock()
+        pub.update_raw_value(301, 2)
+        pub.update_raw_value(301, 2)
+        pub.update_raw_value(301, 6)
+        self.assertEqual(sent(), [2, 6])
+        # A later rebuild of the static attributes carries the number on.
+        mqtt.publish.reset_mock()
+        select["description"] = "0 = Off, 2 = Comfort, 6 = Saving, 8 = Saving PLUS"
+        pub.publish_entity_discovery(select, {})
+        self.assertEqual(sent(), [6])
+        # Before discovery there is nothing to republish; the number is kept.
+        pub.update_raw_value(999, 4)
+        self.assertEqual(pub._raw_values[999], 4)
+
     def test_switch_and_select_defaults_read_as_their_state_does(self):
         """default_status names a switch's default on/off and a select's by
         its option label, translated like their states."""
@@ -4687,6 +4719,7 @@ class TestBuildPointMetadataDict(unittest.TestCase):
         pub._default_changed = {}
         pub._static_attributes = {}
         pub._default_text = {}
+        pub._raw_values = {}
         if not hasattr(pub, "_value_translations"):
             pub._value_translations = {}
         return pub
@@ -4764,6 +4797,7 @@ class TestPublishPointMetadataConsolidation(unittest.TestCase):
         pub._default_changed = {}
         pub._static_attributes = {}
         pub._default_text = {}
+        pub._raw_values = {}
         if not hasattr(pub, "_value_translations"):
             pub._value_translations = {}
         return pub
@@ -4946,6 +4980,7 @@ class TestPublishEntityDiscoveryUnitWarningIntegration(unittest.TestCase):
         pub._default_changed = {}
         pub._static_attributes = {}
         pub._default_text = {}
+        pub._raw_values = {}
         if not hasattr(pub, "_value_translations"):
             pub._value_translations = {}
         return pub
@@ -8519,6 +8554,7 @@ class TestBuildPointMetadataDictKeys(unittest.TestCase):
         pub._default_changed = {}
         pub._static_attributes = {}
         pub._default_text = {}
+        pub._raw_values = {}
         if not hasattr(pub, "_value_translations"):
             pub._value_translations = {}
         return pub
@@ -8932,6 +8968,7 @@ class TestPublishStaticAttributesPayloadKeys(unittest.TestCase):
         pub._default_changed = {}
         pub._static_attributes = {}
         pub._default_text = {}
+        pub._raw_values = {}
         if not hasattr(pub, "_value_translations"):
             pub._value_translations = {}
         return pub
@@ -9123,6 +9160,7 @@ class TestBuildSensorConfigPayloadContent(unittest.TestCase):
         pub._default_changed = {}
         pub._static_attributes = {}
         pub._default_text = {}
+        pub._raw_values = {}
         if not hasattr(pub, "_value_translations"):
             pub._value_translations = {}
         return pub
@@ -9279,6 +9317,7 @@ class TestBuildSelectConfigPayloadKeys(unittest.TestCase):
         pub._default_changed = {}
         pub._static_attributes = {}
         pub._default_text = {}
+        pub._raw_values = {}
         if not hasattr(pub, "_value_translations"):
             pub._value_translations = {}
         return pub
@@ -10044,6 +10083,7 @@ class TestBuildPointMetadataDictDefaults(unittest.TestCase):
         pub._default_changed = {}
         pub._static_attributes = {}
         pub._default_text = {}
+        pub._raw_values = {}
         if not hasattr(pub, "_value_translations"):
             pub._value_translations = {}
         return pub

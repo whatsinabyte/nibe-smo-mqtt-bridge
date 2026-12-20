@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A `raw_value` attribute on selects and on sensors that show a label** (modes,
+  statuses, the status sensor 2022): the number the controller reports. A template
+  or automation can read it instead of comparing labels, which change with the
+  language. See DOCS.md, "Reading entity attributes in templates".
+
 ### Changed
 
 - **SPA cooling influence (4796) is a dropdown:** Off, Comfort, Saving and Saving PLUS,

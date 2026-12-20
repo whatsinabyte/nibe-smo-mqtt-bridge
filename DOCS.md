@@ -354,6 +354,7 @@ Every entity exposes static attributes from the firmware metadata, visible in th
 |---|---|
 | `default_value` | Factory default value in display units — e.g. `20 °C`. Useful for restoring after experimentation. |
 | `default_status` | Number, select and switch settings with a factory default only: `default` while the value equals it, and once it differs `✏️ default: 20 °C` — on/off for a switch, the option for a select, in your language. Follows the value live; the Nibe Menus tiles show it next to the value. |
+| `raw_value` | Selects, sensors whose states are labels (modes, statuses) and the status sensor 2022 only: the number the controller reports, as the state shows its label or text. Use it in templates and automations, since the labels change with your language. Follows the state; it may arrive a moment after it. |
 | `point_id` | The numeric register ID used internally by the bridge and the REST API. |
 | `modbus_register` | The Modbus register address — for cross-referencing with installer documentation. |
 | `modbus_register_type` | `input` or `holding`. Input and holding registers are numbered separately and some numbers exist in both, so a register is identified by the two together. With the Modbus integration (nibe_heatpump), input register *n* is its entity `…_3xxxx` with 30001 + *n*, holding register *n* `…_4xxxx` with 40001 + *n*. Absent for points without a Modbus register. |
@@ -478,6 +479,13 @@ Every entity exposes `point_id`, `modbus_register`, `modbus_register_type`, `wri
 # Show current heating curve offset vs factory default
 {{ states('number.nibe_curve_offset') }}
 (default: {{ state_attr('number.nibe_curve_offset', 'default_value') }})
+```
+
+A select or a status sensor shows a label in your language, so a template that needs the number reads `raw_value` instead of comparing labels:
+
+```yaml
+# 0 = Off, 2 = Comfort, 6 = Saving, 8 = Saving PLUS, whatever the language
+{{ state_attr('select.nibe_smo_s40_spa_cooling_influence', 'raw_value') }}
 ```
 
 ---

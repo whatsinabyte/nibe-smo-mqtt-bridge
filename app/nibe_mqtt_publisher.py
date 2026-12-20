@@ -426,6 +426,8 @@ class MqttDiscoveryPublisher:
         self._default_changed: dict[int, bool] = {}
         self._default_text: dict[int, str] = {}
         self._static_attributes: dict[int, tuple[str, dict]] = {}
+        # The raw number behind a state that shows a label (update_raw_value).
+        self._raw_values: dict[int, int] = {}
 
         # (point_id, old_domain, new_domain, title) for every entity type
         # change publish_entity_discovery clears an old domain for — a new
@@ -855,6 +857,9 @@ class MqttDiscoveryPublisher:
             changed = self._default_changed.get(point_id)
             if changed is not None:
                 attributes["default_status"] = _default_status_text(changed, default_text)
+        raw_value = self._raw_values.get(point_id)
+        if raw_value is not None:
+            attributes["raw_value"] = raw_value
         self._static_attributes[point_id] = (attributes_topic, attributes)
 
         attributes_json = json.dumps(attributes)
@@ -901,6 +906,28 @@ class MqttDiscoveryPublisher:
             return
         topic, attributes = stored
         attributes = {**attributes, "default_status": _default_status_text(changed, default_text)}
+        self._static_attributes[point_id] = (topic, attributes)
+        attributes_json = json.dumps(attributes)
+        if self.mqtt.publish(topic, attributes_json, retain=True).rc == 0:
+            # pragma: no mutate start
+            self._attributes_hashes[point_id] = hashlib.md5(
+                attributes_json.encode(), usedforsecurity=False
+            ).hexdigest()
+            # pragma: no mutate end
+
+    def update_raw_value(self, point_id: int, raw_value: int) -> None:
+        """Set the raw_value attribute of an entity whose state shows a label
+        (a select, a mapped sensor), so a template or automation can read the
+        number whatever the language. Republished only when the number
+        changes; a discovery rebuild keeps it (_publish_static_attributes)."""
+        if self._raw_values.get(point_id) == raw_value:
+            return
+        self._raw_values[point_id] = raw_value
+        stored = self._static_attributes.get(point_id)
+        if stored is None:
+            return
+        topic, attributes = stored
+        attributes = {**attributes, "raw_value": raw_value}
         self._static_attributes[point_id] = (topic, attributes)
         attributes_json = json.dumps(attributes)
         if self.mqtt.publish(topic, attributes_json, retain=True).rc == 0:

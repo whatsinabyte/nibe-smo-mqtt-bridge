@@ -1062,6 +1062,38 @@ class TestProcessAndPublishStateProperties(unittest.TestCase):
         m.update(kw)
         return m
 
+    def test_a_label_state_also_reports_its_raw_number(self):
+        """A select, a mapped sensor and the status bitfield 2022 show a
+        label, so the publisher is told the number behind it — on every poll,
+        also when two values share a label and the state doesn't change. A
+        number, a switch, a binary sensor or an unmapped sensor shows the
+        number already and isn't."""
+        em = self._em()
+        meta = self._metadata(modbusRegisterType="MODBUS_HOLDING_REGISTER", maxValue=10)
+        select = self._entity_info(entity_type="select")
+        select["value_mapping"] = {0: "Off", 2: "Comfort", 3: "Comfort"}
+        em._process_and_publish_state(select, 2, "", meta)
+        em._process_and_publish_state(select, 3, "", meta)
+        self.assertEqual(
+            [c.args for c in em._pub.update_raw_value.call_args_list],
+            [(100, 2), (100, 3)],
+        )
+        em._pub.update_raw_value.reset_mock()
+        mapped = self._entity_info(entity_type="sensor")
+        mapped["value_mapping"] = {10: "Off", 30: "Active"}
+        em._process_and_publish_state(mapped, 30, "", self._metadata())
+        self.assertEqual(em._pub.update_raw_value.call_args.args, (100, 30))
+        em._pub.update_raw_value.reset_mock()
+        em._process_and_publish_state(
+            self._entity_info(point_id=2022), 1 << 12, "", self._metadata(maxValue=2**30)
+        )
+        self.assertEqual(em._pub.update_raw_value.call_args.args, (2022, 1 << 12))
+        em._pub.update_raw_value.reset_mock()
+        for kind in ("number", "switch", "binary_sensor"):
+            em._process_and_publish_state(self._entity_info(entity_type=kind), 1, "", meta)
+        em._process_and_publish_state(self._entity_info(), 1, "", self._metadata())
+        em._pub.update_raw_value.assert_not_called()
+
     def test_number_reports_whether_it_differs_from_its_default(self):
         """Every value of a number setting with a meaningful default tells
         the publisher whether it differs from it (the tile's live
