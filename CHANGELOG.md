@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Blocking actions for ERS 3–8 (7022, 7023, 23141–23144) had Off and Level
+  monitor the wrong way round.** 0 is Off and 2 is Level monitor, which is also
+  the factory default. The dropdown lists them in that order now.
 - **Brine pump dT, current value (3294) and set point (3295) show °C.**
   The firmware reports no unit for them. The set point is the brine in/out
   difference (BT10 - BT11) the brine pump aims for, and the current value is

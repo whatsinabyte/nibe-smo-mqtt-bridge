@@ -470,12 +470,18 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # API and kept. Only outside hot water demand Large: there the menu is
         # locked and a write is accepted but dropped (known-firmware-quirks).
         4564: {0: "Off", 3: "3 h", 6: "6 h", 12: "12 h", 24: "24 h", 48: "48 h"},
-        7022: {0: "Level monitor", 1: "Blocked", 2: "Off"},  # Blocking actions (ERS 3)
-        7023: {0: "Level monitor", 1: "Blocked", 2: "Off"},  # Blocking actions (ERS 4)
-        23141: {0: "Level monitor", 1: "Blocked", 2: "Off"},  # Blocking actions (ERS 5)
-        23142: {0: "Level monitor", 1: "Blocked", 2: "Off"},  # Blocking actions (ERS 6)
-        23143: {0: "Level monitor", 1: "Blocked", 2: "Off"},  # Blocking actions (ERS 7)
-        23144: {0: "Level monitor", 1: "Blocked", 2: "Off"},  # Blocking actions (ERS 8)
+        # Blocking actions, ERS 3-8: the firmware 4.15 value list gives 0 Off,
+        # 1 Blocked, 2 Level monitor. The ERS installer manuals give the same
+        # order for the unit's own menu (5.3.12) and level monitor as the
+        # default; the REST default of all six points is 2. The order of the
+        # 7.2.11 range text ("Level monitor / Blocked / Off") is not the value
+        # order.
+        7022: {0: "Off", 1: "Blocked", 2: "Level monitor"},  # Blocking actions (ERS 3)
+        7023: {0: "Off", 1: "Blocked", 2: "Level monitor"},  # Blocking actions (ERS 4)
+        23141: {0: "Off", 1: "Blocked", 2: "Level monitor"},  # Blocking actions (ERS 5)
+        23142: {0: "Off", 1: "Blocked", 2: "Level monitor"},  # Blocking actions (ERS 6)
+        23143: {0: "Off", 1: "Blocked", 2: "Level monitor"},  # Blocking actions (ERS 7)
+        23144: {0: "Off", 1: "Blocked", 2: "Level monitor"},  # Blocking actions (ERS 8)
         # Requested operating mode (SG Ready) — no firmware description; it
         # exists only while "Activate SG Ready via API" (10613) is on. It
         # requests one of the four states the SG Ready A/B contacts select,
@@ -624,13 +630,15 @@ MAPPING_STATUSES = ("confirmed", "inferred", "partial")
 MAPPING_STATUS: dict[int, str] = {
     # Options read off a live controller's own menu (language English).
     4692: "confirmed",
+    23675: "confirmed",  # firmware 4.15 value list; 3 (Running) seen on an S1155
+    # Blocking actions ERS 3-8: firmware 4.15 value list, the ERS manuals'
+    # setting range and the REST default (2 = level monitor) agree.
     7022: "confirmed",
     7023: "confirmed",
     23141: "confirmed",
     23142: "confirmed",
     23143: "confirmed",
     23144: "confirmed",
-    23675: "confirmed",  # firmware 4.15 value list; 3 (Running) seen on an S1155
     # INPUT_ONLY_LABELS: the firmware 4.15 value lists, none seen live yet.
     4551: "confirmed",
     1045: "confirmed",

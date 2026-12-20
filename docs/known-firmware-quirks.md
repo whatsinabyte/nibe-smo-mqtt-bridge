@@ -399,8 +399,11 @@ language, so the firmware never says what their values mean. They show a
 bare number until the options are hard-coded in `VALUE_MAPPINGS`, as a
 live controller shows them: from its own menu (language English), or for a
 status, observed alongside its other status entities:
-- 7022, 7023 and 23141–23144, blocking actions (ERS 3–8): Level monitor /
-  Blocked / Off.
+- 7022, 7023 and 23141–23144, blocking actions (ERS 3–8): Off / Blocked /
+  Level monitor (0 / 1 / 2; the default is 2). Not read off a controller: the
+  firmware 4.15 value list and the ERS manuals' setting range give this order,
+  and the REST default is 2. The labels for 0 and 2 used to be swapped,
+  after the order of the range text in menu 7.2.11.
 - 5482, operating mode: Intermittent / Continuous / 10 days cont.
 - 4692, charging method: Target temp / Delta temp.
 - 4085, internal additional heat stepping mode: Linear / Binary.

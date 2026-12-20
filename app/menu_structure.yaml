@@ -5539,22 +5539,22 @@ menus:
         range: 0 – 10 °C
         point_id: 23140
       - label: Blocking action (ERS 3)
-        range: Level monitor / Blocked / Off
+        range: Off / Blocked / Level monitor
         point_id: 7022
       - label: Blocking action (ERS 4)
-        range: Level monitor / Blocked / Off
+        range: Off / Blocked / Level monitor
         point_id: 7023
       - label: Blocking action (ERS 5)
-        range: Level monitor / Blocked / Off
+        range: Off / Blocked / Level monitor
         point_id: 23141
       - label: Blocking action (ERS 6)
-        range: Level monitor / Blocked / Off
+        range: Off / Blocked / Level monitor
         point_id: 23142
       - label: Blocking action (ERS 7)
-        range: Level monitor / Blocked / Off
+        range: Off / Blocked / Level monitor
         point_id: 23143
       - label: Blocking action (ERS 8)
-        range: Level monitor / Blocked / Off
+        range: Off / Blocked / Level monitor
         point_id: 23144
     - id: 7.2.13
       title: Exhaust Air Module (S135)

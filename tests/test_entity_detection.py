@@ -4665,8 +4665,8 @@ class TestControllerVerifiedOptionLists(unittest.TestCase):
 
         expected = {
             4692: ["Target temp", "Delta temp"],
-            7022: ["Level monitor", "Blocked", "Off"],
-            23144: ["Level monitor", "Blocked", "Off"],
+            7022: ["Off", "Blocked", "Level monitor"],
+            23144: ["Off", "Blocked", "Level monitor"],
         }
         for pid, options in expected.items():
             point = self._point(pid, "HOLDING", len(options) - 1)
