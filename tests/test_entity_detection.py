@@ -4811,7 +4811,21 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
     def test_listed_points_are_read_only_sensors(self):
         from nibe_entity_detection import detect_entity_type, is_writable_point
 
-        for pid in (55749, 55884, 4030, 3478, 257, 4908, 4909, 3754, 22150, 1948, 26817, 26840):
+        for pid in (
+            55749,
+            55884,
+            4030,
+            3478,
+            257,
+            4908,
+            4909,
+            3754,
+            22150,
+            1948,
+            4084,
+            26817,
+            26840,
+        ):
             point = self._holding(pid)
             self.assertEqual(detect_entity_type(point), ("sensor", "diagnostic"), pid)
             self.assertFalse(is_writable_point(point["metadata"], pid), pid)
@@ -4819,7 +4833,7 @@ class TestSafetyReadOnlyPoints(unittest.TestCase):
     def test_the_list_is_exactly_the_documented_registers(self):
         from nibe_entity_detection import SAFETY_READ_ONLY_POINTS
 
-        expected = {55749, 55884, 4030, 3478, 257, 4908, 4909, 3754, 22150, 1948} | set(
+        expected = {55749, 55884, 4030, 3478, 257, 4908, 4909, 3754, 22150, 1948, 4084} | set(
             range(26817, 26841)
         )
         self.assertEqual(set(SAFETY_READ_ONLY_POINTS), expected)

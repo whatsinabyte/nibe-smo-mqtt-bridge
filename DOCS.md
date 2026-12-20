@@ -738,6 +738,10 @@ Trigger registers for the compressor's inverter. The firmware declares no range 
 
 Service functions from menu 7.5.1.1 Test mode: forced control runs components regardless of demand, and the test mode runs the heat pump outside its normal control. Used wrongly they can damage the heat pump, and they are only needed for troubleshooting at the unit. Shown as read-only sensors; set them on the display.
 
+### Register 4084 — Max step internal additional heat
+
+The controller's own maximum additional heat step: menu 3.1.9 shows it as an info row that can't be changed, and the firmware has no setting for it. It reads 3 on an S40. Shown as a read-only sensor; it was a number before.
+
 ### Register 1948 — Holiday function status
 
 A status, not a setting. Holidays are entered in menu 6.1 (a predefined heating and/or hot water mode, dates, a name, on/off), and none of that is an API point. 1948 reads -1 ("No active holiday") with no holiday and with a future holiday entered and turned on (S1155); its values while a holiday is active haven't been seen yet and show as numbers. Shown as a read-only sensor.

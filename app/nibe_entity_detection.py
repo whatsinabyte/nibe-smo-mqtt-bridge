@@ -1675,6 +1675,11 @@ SAFETY_READ_ONLY_POINTS: frozenset[int] = frozenset(
         # dates, name, on/off) are entered in menu 6.1 and none of that is an
         # API point (S1155, 02.12.2026). It was a -100..100 number.
         1948,
+        # Max step internal additional heat — the controller's own maximum
+        # step, shown as an info row in menu 3.1.9 that can't be changed (S40,
+        # 20.12.2026, reads 3 as the API does); no setting for it in the firmware
+        # menus.
+        4084,
         # Set point value power — a direct compressor power request with no
         # firmware timeout, kept across power cycles.
         55884,

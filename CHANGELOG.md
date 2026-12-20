@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **Max step internal additional heat (4084) is a read-only sensor.** Menu 3.1.9 shows
+  it as a value you can't change, and the firmware has no setting for it. It was
+  a number; Home Assistant creates a new entity and the number goes away.
 - **The menu note for "Cooling dump status" (2703) says what was seen on a
   system without ACS or cooling:** the value 20 (Opening) all the time, with
   its meaning there not known.

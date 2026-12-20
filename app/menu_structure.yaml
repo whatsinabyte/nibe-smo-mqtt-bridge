@@ -1802,10 +1802,8 @@ menus:
       - label: Max step internal additional heat
         range: steps
         point_id: 4084
-        note: 'Maximum additional heat step currently active or permitted. 0 = no additional heat, 7 = all steps available.
-          Writable — reduce to limit electricity consumption. The value you set here is an upper ceiling: the firmware may
-          operate below this limit if the load monitor or fuse size restricts power, and may overwrite the value here within
-          seconds.
+        note: 'The maximum additional heat step the controller currently allows. 0 = no additional heat, 7 = all steps
+          available. A read-only value: the controller keeps it itself and the menu does not let you change it.
 
           '
       - label: Fuse size
@@ -3033,10 +3031,8 @@ menus:
       - label: Max step internal additional heat
         range: 0 – 7
         point_id: 4084
-        note: 'Maximum number of immersion heater steps permitted. Set to match actual installed capacity or reduce to limit
-          electricity consumption during high-price periods. The value you set here is an upper ceiling: the firmware may
-          operate below this limit if the load monitor or fuse size restricts power, and may overwrite the value here within
-          seconds.
+        note: 'The maximum number of immersion heater steps the controller currently allows. A read-only value: it is shown
+          in menu 3.1.9 and cannot be changed there.
 
           '
       - label: High tariff price
