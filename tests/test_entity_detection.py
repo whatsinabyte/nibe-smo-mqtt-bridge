@@ -4665,6 +4665,7 @@ class TestControllerVerifiedOptionLists(unittest.TestCase):
 
         expected = {
             4692: ["Target temp", "Delta temp"],
+            4796: ["Off", "Comfort", "Saving", "Saving PLUS"],
             7022: ["Off", "Blocked", "Level monitor"],
             23144: ["Off", "Blocked", "Level monitor"],
         }

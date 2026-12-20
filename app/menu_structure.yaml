@@ -2508,10 +2508,13 @@ menus:
         point_id: 4795
         note: Whether Smart Price Adaption is allowed to shift cooling operation to cheaper electricity periods, the same
           way it does for heating above.
-      - label: Cooling influence
-        range: Steps
+      - label: Affect room temp cooling
+        range: Off, Comfort, Saving, Saving PLUS
         point_id: 4796
-        note: How strongly electricity price influences cooling.
+        note: 'How strongly electricity price influences cooling: 0=Off, 2=Comfort, 6=Saving, 8=Saving PLUS.
+
+          '
+
       - label: Cooling offset (SPA, read-only)
         range: °C
         point_id: 3283

@@ -518,6 +518,11 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
             76: "S735",
         },
         4790: {0: "Off", 1: "Comfort", 2: "Saving", 3: "Saving PLUS"},
+        # Smart Price Adaption "Affect room temp cooling" (menu 4.2.5): the same
+        # four choices as 4790 under other values. 2, 6 and 8 selected on a live
+        # controller (S40, 20.12.2026) and read back; 0 comes from the firmware 4.15
+        # value list.
+        4796: {0: "Off", 2: "Comfort", 6: "Saving", 8: "Saving PLUS"},
         # Smart Energy Source control method
         5269: {0: "Price per kWh", 1: "CO2"},
         # Time format
@@ -753,6 +758,8 @@ MAPPING_STATUS: dict[int, str] = {
     # "Affect heating" (menu 4.2.5), Operating mode (menu 4.1) and Flow
     # setting climate system (menu 7.1.6.2).
     4790: "confirmed",
+    # 2, 6 and 8 selected on a live controller; 0 (Off) not tried.
+    4796: "partial",
     3751: "confirmed",
     3976: "confirmed",
     # Protection mode (EB101): defrost-family labels, unobserved.

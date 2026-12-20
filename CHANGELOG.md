@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **SPA cooling influence (4796) is a dropdown:** Off, Comfort, Saving and Saving PLUS,
+  the same choices as in menu 4.2.5. It was a number; Home Assistant creates a new
+  entity and the number goes away.
 - **Max step internal additional heat (4084) is a read-only sensor.** Menu 3.1.9 shows
   it as a value you can't change, and the firmware has no setting for it. It was
   a number; Home Assistant creates a new entity and the number goes away.
