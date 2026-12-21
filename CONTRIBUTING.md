@@ -215,7 +215,7 @@ Each source module has a corresponding test file:
 | `nibe_discovery_config.py` | `test_discovery_config.py`, `test_mqtt_publisher.py` |
 | `nibe_dynamic_map.py` | `test_dynamic_map.py` |
 | `nibe_entity_detection.py` | `test_entity_detection.py` |
-| `nibe_entity_manager.py` | `test_entity_manager.py`, `test_entity_manager_snapshots.py`, `test_entity_manager_changelog.py`, `test_entity_manager_dynamic.py`, `test_entity_manager_polling.py`, `test_entity_manager_commands.py`, `test_entity_manager_lifecycle.py`, `test_entity_manager_state.py`, `test_entity_manager_discovery.py` |
+| `nibe_entity_manager.py` | `test_entity_manager.py`, `test_entity_manager_snapshots.py`, `test_entity_manager_changelog.py`, `test_entity_manager_dynamic.py`, `test_entity_manager_polling.py`, `test_entity_manager_commands.py`, `test_entity_manager_lifecycle.py`, `test_entity_manager_state.py`, `test_entity_manager_discovery.py`, `test_entity_manager_dynamic_parts.py`, `test_entity_manager_controller_side.py`, `test_entity_manager_running_totals.py` |
 | `nibe_mqtt_publisher.py` | `test_mqtt_publisher.py` |
 | `nibe_ha_integration.py` | `test_ha_integration.py` |
 | `nibe_lovelace.py` | `test_lovelace.py` |
