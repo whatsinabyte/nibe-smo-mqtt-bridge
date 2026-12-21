@@ -742,93 +742,89 @@ out to be sufficient. See [dev/e2e/README.md](dev/e2e/README.md).
 
 ---
 
-## 6a. Backlog — planned, not yet started
+## 6a. The e2e harness: what we learned
 
-- **`dev/e2e/` harness hardening — largely done, see below for what is
-  left.** This entry originally recorded three bugs that surfaced *in the
-  harness* while adding a single scenario, none in the feature under test,
-  and concluded it was "more brittle than its small test count suggests".
-  A later pass — upgrading the pinned Home Assistant from 2024.10.1 to
-  2026.9.1, having let it go two years stale — confirmed that generously,
-  turning up six more, again all in the harness:
+This section originally recorded three bugs that surfaced *in the harness*
+while adding a single scenario, none in the feature under test, and
+concluded it was "more brittle than its small test count suggests". A later
+pass — upgrading the pinned Home Assistant from 2024.10.1 to
+2026.9.1, having let it go two years stale — confirmed that generously,
+turning up six more, again all in the harness:
 
-  - Three services were brought up without `--build` (`mock-nibe-api`,
-    `ha-seed`, and originally `bridge`), so an edit to any of their
-    COPYed sources was silently ignored and every run tested a stale
-    image. Each was found the same way: debugging a file that had
-    already been fixed.
-  - HA's MQTT config flow grew a required `other_settings` section, and
-    `grant_type=password` on `/auth/token` stopped working (it was never
-    a documented API). `seed_ha.py` now drives the real login flow and
-    prints the config-flow schema HA hands it, so the next such change
-    is one log line rather than probing the API by hand.
-  - HA's login form lost its accessible field labels, breaking all
-    thirteen specs at once with a locator timeout that named nothing
-    relevant. The login sequence lived duplicated in every spec; it is
-    now `tests/support/ha-login.ts`, addressing fields by form `name`
-    and retrying the whole attempt.
-  - HA accepts TCP connections well before it is ready, and the harness
-    gated on "the port answers" plus a fixed sleep. That was enough for
-    2024.10 and not for 2026.9: the first four specs failed with three
-    different errors while the fifth onward passed, reading as four
-    unrelated bugs rather than one slow startup. `run.sh` now polls
-    `/api/config` for `"state": "RUNNING"`.
+- Three services were brought up without `--build` (`mock-nibe-api`,
+  `ha-seed`, and originally `bridge`), so an edit to any of their
+  COPYed sources was silently ignored and every run tested a stale
+  image. Each was found the same way: debugging a file that had
+  already been fixed.
+- HA's MQTT config flow grew a required `other_settings` section, and
+  `grant_type=password` on `/auth/token` stopped working (it was never
+  a documented API). `seed_ha.py` now drives the real login flow and
+  prints the config-flow schema HA hands it, so the next such change
+  is one log line rather than probing the API by hand.
+- HA's login form lost its accessible field labels, breaking all
+  thirteen specs at once with a locator timeout that named nothing
+  relevant. The login sequence lived duplicated in every spec; it is
+  now `tests/support/ha-login.ts`, addressing fields by form `name`
+  and retrying the whole attempt.
+- HA accepts TCP connections well before it is ready, and the harness
+  gated on "the port answers" plus a fixed sleep. That was enough for
+  2024.10 and not for 2026.9: the first four specs failed with three
+  different errors while the fifth onward passed, reading as four
+  unrelated bugs rather than one slow startup. `run.sh` now polls
+  `/api/config` for `"state": "RUNNING"`.
 
-  **Deliberately not wired into CI.** The harness replays
-  `reference-dumps/all_points_en.json`, which is gitignored developer-local
-  data: it carries no serial number, IP or other identifier, but it does
-  describe a real installation's accessory configuration, setpoints and a
-  snapshot of its sensor readings. Running it in CI would mean committing
-  that to a public repository, uploading it as a large hand-maintained
-  secret, or sanitising it — and sanitising is the worst of the three,
-  because several specs pick their candidate points *by value* (sentinel
-  readings, `isOk` flags, binary_sensor-shaped registers), so neutralised
-  values would quietly make CI exercise a different candidate set than a
-  local run does. The harness therefore stays manual and on-demand. The
-  cost is real and worth stating: it only runs when someone remembers to
-  run it, and the last time anyone did it found seven harness bugs.
+**Deliberately not wired into CI.** The harness replays
+`reference-dumps/all_points_en.json`, which is gitignored developer-local
+data: it carries no serial number, IP or other identifier, but it does
+describe a real installation's accessory configuration, setpoints and a
+snapshot of its sensor readings. Running it in CI would mean committing
+that to a public repository, uploading it as a large hand-maintained
+secret, or sanitising it — and sanitising is the worst of the three,
+because several specs pick their candidate points *by value* (sentinel
+readings, `isOk` flags, binary_sensor-shaped registers), so neutralised
+values would quietly make CI exercise a different candidate set than a
+local run does. The harness therefore stays manual and on-demand. The
+cost is real and worth stating: it only runs when someone remembers to
+run it, and the last time anyone did it found seven harness bugs.
 
-  Restarting **any** container also reloads every open Home Assistant page in
-  the browser — the frontend's connection drops and it reloads (verified by
-  restarting the unrelated mock API mid-spec). A spec therefore cannot keep UI
-  state such as an open modal or a card instance across a container restart:
-  assert on what the bridge publishes instead, or deliver the triggering
-  message without a restart. `changelog-seq-restart.spec.ts` once claimed to
-  keep a card open across a bridge restart and passed vacuously because of it.
+Restarting **any** container also reloads every open Home Assistant page in
+the browser — the frontend's connection drops and it reloads (verified by
+restarting the unrelated mock API mid-spec). A spec therefore cannot keep UI
+state such as an open modal or a card instance across a container restart:
+assert on what the bridge publishes instead, or deliver the triggering
+message without a restart. `changelog-seq-restart.spec.ts` once claimed to
+keep a card open across a bridge restart and passed vacuously because of it.
 
-  Also accepted rather than solved: Colima re-syncs published port forwards
-  whenever a container starts or stops, so a spec that stops one can break
-  the *next* spec's first navigation. The login helper and the two
-  container-stopping specs retry through it. This is a macOS/Colima
-  artifact and would not affect a native-Docker host.
+Also accepted rather than solved: Colima re-syncs published port forwards
+whenever a container starts or stops, so a spec that stops one can break
+the *next* spec's first navigation. The login helper and the two
+container-stopping specs retry through it. This is a macOS/Colima
+artifact and would not affect a native-Docker host.
 
-  **Parallel stacks.** The specs share one stack's state, so one stack runs
-  them one at a time — the suite had grown to ~26 minutes that way.
-  `dev/e2e/stacks.sh` brings up identical stacks next to run.sh's (own
-  compose project, ports 10000 apart, own seed directory) and Playwright
-  runs one worker per stack (`E2E_STACKS`), each pinned to its stack by
-  `TEST_PARALLEL_INDEX` (`tests/support/stacks.ts`). Specs run newest-edited
-  first, then longest first from recorded durations; the bridge mounts
-  `app/` (`BRIDGE_APP_DIR`) so code changes and negative controls need no
-  image rebuild. Three stacks ran the full suite in ~14 minutes. Running in
-  a new order also surfaced specs that depended on what an earlier spec
-  happened to leave behind (`sg-ready-dynamic-discovery.spec.ts` assumed
-  point 10613 was disabled): each spec has to set up its own preconditions.
-  Details in `dev/e2e/README.md`.
+**Parallel stacks.** The specs share one stack's state, so one stack runs
+them one at a time — the suite had grown to ~26 minutes that way.
+`dev/e2e/stacks.sh` brings up identical stacks next to run.sh's (own
+compose project, ports 10000 apart, own seed directory) and Playwright
+runs one worker per stack (`E2E_STACKS`), each pinned to its stack by
+`TEST_PARALLEL_INDEX` (`tests/support/stacks.ts`). Specs run newest-edited
+first, then longest first from recorded durations; the bridge mounts
+`app/` (`BRIDGE_APP_DIR`) so code changes and negative controls need no
+image rebuild. Three stacks ran the full suite in ~14 minutes. Running in
+a new order also surfaced specs that depended on what an earlier spec
+happened to leave behind (`sg-ready-dynamic-discovery.spec.ts` assumed
+point 10613 was disabled): each spec has to set up its own preconditions.
+Details in `dev/e2e/README.md`.
 
-  The lesson worth keeping is that a harness pinned to a two-year-old Home
-  Assistant is validating against something no user runs, and every one of
-  these was the harness misreporting rather than a defect in the bridge —
-  which needed no changes at all for 2026.9.1.
-- **`dev/setup.sh`** (added) automates the one-time dev-environment setup
-  this project needs beyond a bare `git clone` — see its own header
-  comment for what it covers. Consider extending it if new one-time setup
-  steps get discovered the way tonight's Colima/`.venv-check`/`gh` gaps
-  were (each found by hand, mid-session).
-- **Ground/water verification.** Mappings and values that are still
-  unconfirmed (pool, frost protection, PV operating modes, model codes,
-  shunt and ACS states) and the comparison with a Modbus integration's
-  history are tracked as a checklist in issue #162.
+The lesson worth keeping is that a harness pinned to a two-year-old Home
+Assistant is validating against something no user runs, and every one of
+these was the harness misreporting rather than a defect in the bridge —
+which needed no changes at all for 2026.9.1.
+
+## 6b. Open work
+
+Nothing is planned in the code. The mappings and values still to be confirmed on a controller (pool,
+frost protection, PV operating modes, model codes, shunt and ACS states) and the comparison with a
+Modbus integration's history are tracked as a checklist in issue #162.
 
 Recently-closed items are folded into §4 (module reference) where the knowledge is permanently relevant.
 
