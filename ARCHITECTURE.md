@@ -22,7 +22,7 @@ The bridge also provisions Lovelace dashboards and a companion card via the HA W
 
 ## 3. Threading model
 
-The bridge runs six concurrent execution contexts:
+The bridge runs seven concurrent execution contexts:
 
 | Context | What runs there |
 |---|---|
@@ -47,12 +47,23 @@ Two consequences of that queue follow. `_STALE_WRITE_AGE_S` ages a pending write
 
 | Lock | Owner | Guards |
 |---|---|---|
-| `EntityManager._em_lock` | `nibe_entity_manager.py` | `last_states` writes from the poll loop and the write executor |
+| `EntityManager._em_lock` | `nibe_entity_manager.py` | `last_states` writes from the poll loop and the write executor (an `RLock`) |
 | `EntityManager._post_write_lock` | `nibe_entity_manager.py` | `_window` (a `ScanWindow`) and `_late_tail` (a `LateTail`), each replaced whole — never changed in place — by the poll loop, the write executor and Force Poll on the management executor, so a reader always sees one consistent window |
 | `LRUCache` internal lock | `nibe_caching.py` | `_point_string_cache` / `_entity_type_cache`, mutated from both the poll thread and the write/management executors |
 | `HAEntityRegistryWatcher._registry_map_lock` | `nibe_ha_integration.py` | `_unique_id_map`, read by callbacks dispatched off the registry watcher's WebSocket thread while the watcher itself mutates it |
 | `_regen_timer_lock` (closure-local) | `nibe_lovelace.py`, `_on_enabled_state_change_factory` | the debounce `threading.Timer` reference, to prevent concurrent enable/disable events from orphaning a timer |
 | `_menu_dashboard_lock` | `nibe_lovelace.py`, `_setup_menu_dashboard` | one menu dashboard build at a time, and `_last_saved_menu_fingerprint` |
+| `EntityManager._pending_writes_lock` | `nibe_entity_manager.py` | `pending_writes`, the pending-write guard (§5.2) |
+| `EntityManager._write_queue_lock` | `nibe_entity_manager.py` | `_write_queue_depth`, the count of writes submitted and not yet finished |
+| `EntityManager._bulk_fetch_lock` | `nibe_entity_manager.py` | one `_fetch_bulk_data` at a time. Taken without blocking: a second caller (Force Poll) logs "Bulk fetch skipped" and returns `False` |
+| `EntityManager._active_entities_lock` | `nibe_entity_manager.py` | `active_entities_by_id` |
+| `EntityManager._snapshots_lock` | `nibe_entity_manager.py` | the read-modify-write of `snapshots.json`, so two snapshot commands can't overwrite each other |
+| `EntityManager._suppress_lock` | `nibe_entity_manager.py` | `_suppress_enabled_state_depth`, the counter that holds back the enabled-state publish during bulk changes |
+| `EntityManager._mgmt_subscriptions_lock` | `nibe_entity_manager.py` | `_mgmt_subscriptions`, the handlers replayed after a broker reconnect |
+| `NibeApiClient._lock` | `nibe_api.py` | one logical request in flight, retries included (§4.2) |
+| `HAEntityRegistryWatcher._ws_lock`, `_refresh_timer_lock` | `nibe_ha_integration.py` | the current WebSocket handle, and the debounce timer for registry refreshes |
+| `_menu_structure_cache_lock` | `nibe_lovelace.py` | `_menu_structure_cache`, read from several threads |
+| `MqttDiscoveryPublisher._warnings_lock` | `nibe_mqtt_publisher.py` | the one-shot warning sets, whose check-then-add would otherwise warn twice |
 
 ---
 
@@ -114,7 +125,16 @@ All HTTP communication with the controller. Nothing in this module knows about M
 
 Stateless pure functions and lookup tables. No I/O, no state, no imports from the rest of the bridge. Every function is trivially unit-testable in isolation.
 
-**Entity type detection strategy:** the firmware metadata is too ambiguous for reliable auto-detection. `ENTITY_TYPE_OVERRIDES` is the authoritative override table. `binary_sensor` in particular cannot be auto-detected — a point is only classified as `binary_sensor` after developer confirmation in the HA UI, because the firmware provides no reliable signal to distinguish a two-state boolean from a two-value enum.
+**Entity type detection (`detect_entity_type`):** the firmware metadata can't decide everything, so the order is fixed.
+
+1. `SAFETY_READ_ONLY_POINTS`, the registers the bridge never writes, are read-only sensors.
+2. `ENTITY_TYPE_OVERRIDES`, the hand-kept table of confirmed exceptions, wins over what follows.
+3. A holding register is a setting. A text register gets a text entity; a point with a manual `VALUE_MAPPINGS` entry, or a firmware `description` that lists at least two values, is a select; a 0–1 `u8` register without a unit is a switch; anything else is a number.
+4. An input register is a sensor, or a `binary_sensor` when `_is_auto_binary_sensor` says so: `u8`, 0–1, no unit, not writable, not in `_BINARY_SENSOR_EXCLUSIONS`, a mapping (if any) of exactly 0 and 1, and a description of at most two values.
+
+The firmware gives no signal that tells a two-state boolean from a two-value enum, so the binary-sensor rule has two backstops. `_BINARY_SENSOR_EXCLUSIONS` lists the multi-state registers found so far, and the entity manager reclassifies a `binary_sensor` as a sensor on the first value other than 0 or 1 (`_reclassify_binary_sensor`), which is a new entity id in Home Assistant. Registers the rule can't reach (holding registers, other sizes) are set in `ENTITY_TYPE_OVERRIDES`.
+
+**Value labels (`get_value_mapping`):** the manual `VALUE_MAPPINGS` table first, then the values the firmware's `description` lists (in the language asked for), then `INPUT_ONLY_LABELS`, which applies only to an input register without a unit.
 
 **Divisor handling:** all firmware values are integers. `divisor` converts them to display values (`raw / divisor`). `divisor: 0` is treated as 1 (firmware quirk). Only four divisors appear in practice: 1, 10, 60, 100.
 
@@ -140,7 +160,7 @@ On/off and the cloud labels keep their source's wording rather than a menu's (Sp
 
 This is deliberately left alone rather than filtered against the declared range. NIBE's range metadata is demonstrably not authoritative — 4.13.12 alone moved three `maxValue`s and dropped one `minValue` tenfold — so a description enumerating a third option is at least as likely to be right as the bound that excludes it. The two failure modes are not symmetrical: dropping a valid option silently removes a function the user has no way to reach, whereas keeping an invalid one fails safely, since the controller rejects the write and `optimistic: false` leaves the entity showing its real value.
 
-**Per-point override tables (`UNIT_OVERRIDES`, `DIVISOR_OVERRIDES`, `RANGE_OVERRIDES`, `DEVICE_CLASS_OVERRIDES`):** the firmware's own self-reported metadata is trusted by default, but a handful of confirmed exceptions need correcting per-point.
+**Per-point override tables (`UNIT_OVERRIDES`, `DIVISOR_OVERRIDES`, `RANGE_OVERRIDES`, `DEVICE_CLASS_OVERRIDES`):** the firmware's own self-reported metadata is trusted by default, but a handful of confirmed exceptions need correcting per-point. `DEVICE_CLASS_OVERRIDES` is there for a sensor's device class and has no entries at present.
 
 `UNIT_OVERRIDES` corrects only a displayed unit label (e.g. a switch firmware wrongly declares `unit: '%'` on); `DIVISOR_OVERRIDES` (paired with `apply_divisor_override()`) corrects the actual scale of a value, for the rarer case where the label is right but the number itself is wrong by a fixed factor — since this changes real math rather than just a string, it must be applied at every point a fresh metadata dict enters the system (`EntityManager._index_point` at discovery, `EntityManager._fetch_bulk_data` every poll), not just once downstream.
 
@@ -158,11 +178,25 @@ See [`docs/known-firmware-quirks.md`](https://github.com/whatsinabyte/nibe-smo-m
 
 ---
 
+### 4.3a `nibe_system_detection.py` — pure system detection
+
+Names the connected system from the controller's own type codes: point 2527 (the controller, "Heat pump type (EB100)") and point 2471 (the heat pump, "Heat pump type (EB101)"). Labels come from the `VALUE_MAPPINGS` tables in `nibe_entity_detection.py`; `HEAT_PUMP_TYPE_FAMILY` and `CONTROLLER_TYPE_FAMILY` say which family a code implies. An SMO S40 (40) is deliberately not in the second table: it can sit with air/water or ground-source units, so only the heat pump code (or a controller with the heat pump built in, such as the S1155) decides.
+
+`detect_system()` returns the labels, the family (heat pump code, then controller code, then the family of the model name, else `None`, meaning "do not filter menus") and any code that is present but has no label. `family_from_model_name()` is the model-name rule that `_detect_controller_family` used to be. `nibe_lovelace.py` uses the family when it builds the Menus dashboard, from the bulk data at that moment. `nibe_ha_integration.update_system_detection()` publishes the "Detected System" sensor each poll and sends one persistent notification per set of unknown codes (id `nibe_unrecognised_system`), dismissed once they are recognised.
+
+When the API sends no product name, the Management device's Model (`MqttDiscoveryPublisher._management_model`) is the detected system's text instead of "Nibe S-series", an unknown code shown as `unknown type N`; the management configs are republished when that text changes. The main device keeps the API's model, since republishing every entity's config for it is not worth it.
+
+The dashboard remembers which family it was built for (`EntityManager.menu_dashboard_family`). If a later poll's detection names another one, as when the first build ran before the codes were read, `update_system_detection()` regenerates the dashboard once through the same callback as the Regenerate Dashboard button. Nothing is held back: an unknown family builds the unfiltered dashboard, which is the safe superset.
+
+The startup point set `MODES['menus']` is still built from the model name alone, before any type code has been read. For a controller whose name is not recognised it is therefore the unfiltered set, a superset of what the dashboard shows; points that exist only on the other family's hardware are not on the controller, so no entities are created for them.
+
+---
+
 ### 4.4 `nibe_entity_manager.py` — EntityManager
 
 The largest module and the core of the bridge. Owns the full lifecycle of every data point as a HA entity.
 
-**Point registry:** all discovered points are indexed by `variableId` in a dict. The registry is populated once at startup via `discover_points()` and is read-only thereafter (dynamic points are handled separately).
+**Point registry:** all discovered points are indexed by `variableId` in a dict. It is populated at startup via `discover_points()`. A point that first appears in a later poll is classified and added by `_index_static_point`, unless it is a dynamic point, which is handled separately (see below).
 
 **MQTT-first state:** retained discovery configs in the broker are the single source of truth for which entities are enabled. On restart, `scan_mqtt_discovery()` reads these back rather than keeping a separate state file. This means the bridge survives restarts without losing user customisations.
 
@@ -196,7 +230,7 @@ A state that shows a label (a select, a sensor with a value mapping, the status 
 
 Above each tile, in one vertical-stack so the masonry columns can never separate them, an info box carries its range, its step when that is more than one raw unit (`_build_point_steps`) and the setting's own note, followed by its tip and its warning (all three are shown, the warning closest to the control) — moved there from the section's card, so an explanation sits next to its control. Other settings keep the section-label row, ✏️ badge and all, with their callouts just above. The card's details panel shows a number's step.
 
-**Value label confirmation (`MAPPING_STATUS`):** a hard-coded `VALUE_MAPPINGS` entry is only as good as its evidence, and many can only be checked on hardware the reference installation lacks. `MAPPING_STATUS` records per point whether its labels are `confirmed` (every value matched on a live controller, or given by the firmware's own description), `partial` (some values confirmed) or `inferred` (none confirmed, including entries of unrecorded origin from the initial commit). `mapping_status()` publishes it as the static `mapping` attribute — static, so HA's recorder stores the attribute set once — and as `mapping_status` in the card's metadata, where the details panel links inferred and partial ones to the `value_labels.md` issue template. Only sensors and selects are classified; HA shows binary sensors as on/off, so their 0/1 labels are never displayed. A status not in `MAPPING_STATUSES` is never published.
+**Value label confirmation (`MAPPING_STATUS`):** a hard-coded `VALUE_MAPPINGS` entry is only as good as its evidence, and many can only be checked on hardware the reference installation lacks. `MAPPING_STATUS` records per point whether its labels are `confirmed` (every value matched on a live controller, or given by the firmware's own description, or by its value list for a read-only point), `partial` (some values confirmed) or `inferred` (none confirmed, including entries of unrecorded origin from the initial commit). `mapping_status()` publishes it as the static `mapping` attribute — static, so HA's recorder stores the attribute set once — and as `mapping_status` in the card's metadata, where the details panel links inferred and partial ones to the `value_labels.md` issue template. Only sensors and selects are classified; HA shows binary sensors as on/off, so their 0/1 labels are never displayed. A status not in `MAPPING_STATUSES` is never published.
 **Snapshot save/restore:** up to 10 named snapshots of the enabled entity set are persisted to `/data/snapshots.json`. Restore is blocked in `menus` and `all` mode (too many entities to restore safely). Flush mode replaces the entire enabled set; merge mode adds to it. A replacing restore (flush) also un-wants the points it excludes that are wanted but not enabled (`_excluded_wanted_points`) — points disabled after `_ABSENT_GRACE_S` of absence stay wanted so that their return re-enables them, which would otherwise undo the restored selection; a replace-mode switch in `apply_mode` does the same.
 
 Known dynamic points are left to the dynamic path. A snapshot records the mode the bridge applied (`_applied_mode_known`, falling back to `/data/applied_mode`) — it used to read the file alone, which is missing wherever `/data` didn't survive (a reinstall), so snapshots were saved as mode `unknown`. The restore guard (no restore in menus/all mode) and the "available settings changed" notification's wording read the mode the same way; with the file alone, a restore in menus mode went ahead.
@@ -342,20 +376,6 @@ Both were once over 350 lines each and marked "do not refactor". The 2026-10 det
 **What this module does not do:** no raw HTTP, no MQTT topic string construction, no HA registry watching, no notification sending.
 
 The MQTT protocol between the bridge and the Entity Manager card is documented in [`docs/card-api.md`](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/docs/card-api.md).
-
----
-
-### 4.3a `nibe_system_detection.py` — pure system detection
-
-Names the connected system from the controller's own type codes: point 2527 (the controller, "Heat pump type (EB100)") and point 2471 (the heat pump, "Heat pump type (EB101)"). Labels come from the `VALUE_MAPPINGS` tables in `nibe_entity_detection.py`; `HEAT_PUMP_TYPE_FAMILY` and `CONTROLLER_TYPE_FAMILY` say which family a code implies. An SMO S40 (40) is deliberately not in the second table: it can sit with air/water or ground-source units, so only the heat pump code (or a controller with the heat pump built in, such as the S1155) decides.
-
-`detect_system()` returns the labels, the family (heat pump code, then controller code, then the family of the model name, else `None`, meaning "do not filter menus") and any code that is present but has no label. `family_from_model_name()` is the model-name rule that `_detect_controller_family` used to be. `nibe_lovelace.py` uses the family when it builds the Menus dashboard, from the bulk data at that moment. `nibe_ha_integration.update_system_detection()` publishes the "Detected System" sensor each poll and sends one persistent notification per set of unknown codes (id `nibe_unrecognised_system`), dismissed once they are recognised.
-
-When the API sends no product name, the Management device's Model (`MqttDiscoveryPublisher._management_model`) is the detected system's text instead of "Nibe S-series", an unknown code shown as `unknown type N`; the management configs are republished when that text changes. The main device keeps the API's model, since republishing every entity's config for it is not worth it.
-
-The dashboard remembers which family it was built for (`EntityManager.menu_dashboard_family`). If a later poll's detection names another one, as when the first build ran before the codes were read, `update_system_detection()` regenerates the dashboard once through the same callback as the Regenerate Dashboard button. Nothing is held back: an unknown family builds the unfiltered dashboard, which is the safe superset.
-
-The startup point set `MODES['menus']` is still built from the model name alone, before any type code has been read. For a controller whose name is not recognised it is therefore the unfiltered set, a superset of what the dashboard shows; points that exist only on the other family's hardware are not on the controller, so no entities are created for them.
 
 ---
 

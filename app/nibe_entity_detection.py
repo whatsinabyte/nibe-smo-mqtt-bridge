@@ -1963,10 +1963,11 @@ def detect_entity_type(point: dict) -> tuple[str, str]:
     Returns a (entity_type, entity_category) tuple.
 
     Resolution order:
-      1. ENTITY_TYPE_OVERRIDES — explicit manual assignments always win.
-      2. detect_holding_entity() — for MODBUS_HOLDING_REGISTER points.
-      3. detect_input_entity()   — for MODBUS_INPUT_REGISTER points.
-      4. ("sensor", "diagnostic") — safe fallback for unknown register types.
+      1. SAFETY_READ_ONLY_POINTS — never written: a read-only sensor.
+      2. ENTITY_TYPE_OVERRIDES — explicit manual assignments win over the rest.
+      3. _detect_holding_entity() — for MODBUS_HOLDING_REGISTER points.
+      4. _detect_input_entity()   — for MODBUS_INPUT_REGISTER points.
+      5. ("sensor", "diagnostic") — safe fallback for unknown register types.
     """
     metadata = point.get("metadata", {})
     point_id = point["variableId"]
