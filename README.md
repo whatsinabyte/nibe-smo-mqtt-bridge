@@ -6,7 +6,7 @@
 [![License][license-shield]](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/LICENSE.md)
 [![Project Stage][project-stage-shield]](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge)
 
-The values your Nibe S-series heat pump controller reports, as native Home Assistant entities — read and written locally over MQTT, with no cloud account and no data points to set up by hand.
+The values your Nibe S-series heat pump controller reports, as native Home Assistant entities — read and written locally over MQTT, with no cloud account and no data points to set up by hand. Entity names follow the `language` setting, which is Home Assistant's own language by default.
 
 ## What it looks like
 
