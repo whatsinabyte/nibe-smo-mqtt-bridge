@@ -58,7 +58,7 @@ When an accessory is physically connected to the controller's communication bus,
 | Domestic hot water | VST 11/20, extra boiler sensors | Hot water temperature (top/bottom), three-way valve status, legionella prevention setpoints |
 | Ventilation | ERS 10/20/30, ALT 30 | Air flow rates, filter status, CO₂ levels, humidity, heat recovery efficiency |
 | Exhaust air module | FLM S45 (ground-source heat pumps, up to four units) | Cooling, pump, pump speed and defrosting time settings, and the collector in and out temperatures. Mapped from NIBE's manuals and firmware dumps, not yet verified on a real FLM |
-| PV solar | EME 20 | Real-time PV output (W), daily yield (kWh), total production |
+| PV solar | EME 20 | Whether surplus solar power raises heating, hot water, pool temperature or cooling (menu 4.2.2), the PV panel operating mode and its delay timer |
 | Solar thermal | Solar 40/42 | Collector pump control, collector and tank temperatures |
 | Energy metering | EMK 500 / EMK S | Thermal energy and flow measurement |
 | Wireless room sensors | THS 10 | Temperature and humidity per room |
@@ -130,6 +130,9 @@ The bridge surfaces important events in the HA notification bell.
 | **Dynamic entity disabled in HA** | User disabled a dynamic entity; bridge re-enabled it | No — replaced on each occurrence |
 | **Entity disabled in HA** | User disabled a static entity via HA settings | No — replaced on each occurrence |
 | **Nibe Menus — Dashboard updated** | Dynamic point appeared/disappeared in `menus` mode | No — dismissed manually. One per switch that caused it, replaced when that switch changes again |
+| **System type not recognised** | The controller reports a controller or heat pump type code the bridge does not know | Yes — when every code is recognised |
+| **No Entities Enabled** | `mode` is `none`, so no entity is enabled at startup | No — dismissed manually |
+| **Connectivity Check** and **Test Suite** results | A run of the debug-mode buttons Test API Connection and Run Test Suite has finished | No — dismissed manually |
 | **Entity ids changed** | An entity changed type (after an update, or a binary sensor reclassified to a sensor), so Home Assistant gave it a new entity id; lists old → new | No — dismissed manually, replaced on the next occurrence |
 
 Alarms are polled every 10 seconds, regardless of `poll_interval` — an alarm condition appears in HA within 10 seconds of occurring.
@@ -221,7 +224,7 @@ Use the **Force Poll** button on the Management device to trigger an immediate f
 All entity discovery configs and state values are published to the MQTT broker as **retained messages**. This means:
 - When HA restarts, the MQTT integration reads all retained values from the broker immediately — entities appear with their last-known values before the first poll completes.
 - When the bridge restarts, it reconnects and restores its entity list from the broker's retained messages rather than rediscovering from scratch.
-- The broker acts as the bridge's state store. No data is persisted locally on the bridge itself.
+- The broker is the bridge's main state store. The bridge itself keeps only a few small files in its `/data` volume: your snapshots, the learned dynamic-point relationships, the applied mode, the points you enabled and similar bookkeeping.
 
 ### Startup window
 
@@ -241,7 +244,7 @@ The `mode` option controls which data points are enabled as HA entities at start
 
 | Mode | Description |
 |---|---|
-| `essential` | Core temperatures, operating mode, energy overview — recommended starting point |
+| `essential` | A small starting set of 31 points: outdoor and return line temperatures, the outdoor unit's refrigerant circuit, fan and compressor figures, degree minutes and the heating and cooling curve points — recommended starting point |
 | `monitoring` | A broader view similar to the Nibe Uplink cloud service |
 | `advanced` | Monitoring plus diagnostic and tuning registers (PV panel mode, compressor tuning, periodic hot water increase, manual power settings) |
 | `menus` | All points referenced in the Nibe controller's menu structure, plus a dedicated **Nibe Menus** dashboard that mirrors the controller's physical menu hierarchy — recommended for users familiar with the Nibe installer menus |
@@ -273,6 +276,7 @@ The bridge creates the following HA entity types from the controller's data poin
 | `switch` | Operating mode overrides, auxiliary heat enable, holiday mode | Yes |
 | `select` | Smart Mode (Normal/Away), heating system type, language | Yes |
 | `button` | Alarm reset, fan de-icing start | Yes (trigger-only) |
+| `time` | Periodic increase start time, hot water circulation start times | Yes |
 
 Where NIBE documents what a binary sensor's on and off mean, it has a Home Assistant device class, so it reads **Running**/**Not running** (the compressor, circulation and heating medium pumps), **Open**/**Closed** (the pool and ACS diverter valves) or **Problem**/**OK** (the active alarm) instead of On/Off, in Home Assistant's own language. The other binary sensors read On/Off.
 
@@ -298,6 +302,8 @@ Some data points only appear when a related feature is active. These **dynamic d
 - It watches for new data points to appear for up to 90 seconds after your write
 - If new points appear, the relationship is recorded permanently — future flips open the same scan window
 - If no new points appear, the switch is recorded as non-controlling and future writes execute immediately
+
+**Changes made on the controller** — a switch or drop-down changed on the controller's own display is noticed too, and the points it shows are learned the same way. The Changelog lists these as "set on the controller to". The bridge only watches; nothing is written to the heat pump.
 
 **After learning** — the bridge immediately opens the 90-second scan window when you flip a known controlling switch. Dynamic entities appear or disappear when the REST API's point list catches up: anywhere from a few seconds to about a minute after the write, either way, even though the controller's own display shows the change at once. The values of existing points keep updating every poll.
 
@@ -325,8 +331,7 @@ Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships 
 | Reset Alarms | Button | Config | Clear all active alarms on the controller (the controller's alarm service; the Reset alarm register 3478 refuses writes) |
 | Force Poll | Button | Config | Trigger an immediate data fetch |
 | Regenerate Dashboard | Button | Config | Rebuild the Nibe Menus dashboard (only in `menus` mode) |
-| Mark Changes Read | Button | Config | Reset the Entity Manager changelog unread badge |
-| Entity Stats | Sensor | Diagnostic | Total, enabled, and active entity counts |
+| Enabled Entity Stats | Sensor | Diagnostic | Total, enabled, and active entity counts |
 | Active Alarms | Sensor | Diagnostic | Number of active alarms; attributes contain full alarm detail |
 | API Reachable | Binary sensor | Diagnostic | ON when the last bulk fetch succeeded |
 | Bridge Started | Sensor | Diagnostic | When the bridge started |
@@ -364,7 +369,7 @@ Every entity exposes static attributes from the firmware metadata, visible in th
 | `description` | The firmware's own description string, where provided. Sometimes contains enum value meanings. |
 | `mapping` | Only on sensors and selects whose value labels come from the bridge rather than the firmware: `confirmed` (checked against a live controller), `partial` (some values confirmed; an unknown value shows as a plain number) or `inferred` (not confirmed on a controller yet). |
 
-Attributes are published once when an entity is enabled and do not change between polls.
+Most attributes are published once when an entity is enabled. `default_status` and `raw_value` are the exceptions: they follow the value and are republished when it changes.
 
 > 💡 **Help confirm value labels.** For an entity marked `inferred` or `partial`, the Entity Manager card's details panel has a **Report what your controller shows** link. It opens a GitHub issue asking for what Home Assistant shows and what the controller display or myUplink shows at the same moment. No programming needed, and it's how labels for hardware the project can't test get confirmed.
 
@@ -379,11 +384,11 @@ An entity's attributes show in its details panel in Home Assistant, here those o
 
 ### Aid Mode
 
-Aid Mode means the compressor is off and heating comes entirely from an electric auxiliary source. The controller activates it automatically on fault conditions, or an installer can set it manually.
+Aid Mode is the controller's auxiliary operation, a type of emergency mode. The installation tries to produce heat and hot water despite a fault; when the compressor is not running, any electric additional heat produces the heat. On the controller it is offered on the alarm screen as "Start auxiliary mode", and only when an alarm action has been selected in menu 7.1.8.1.
 
 > ⚠️ **A heat pump delivers roughly 3–5× more heat per unit of electricity than a resistive heater. Running in Aid Mode unexpectedly will significantly increase your energy bill.**
 
-Aid Mode is readable and writable — you can turn it off from HA if an installer set it manually and forgot to clear it.
+Aid Mode is readable and writable — you can turn it off from HA.
 
 > 💡 **Create an automation** to alert you when Aid Mode activates: Settings → Automations → New → Trigger: State → Entity: Aid Mode → To: On → Action: Notify → "Heat pump is running in Aid Mode — check for faults"
 
@@ -674,9 +679,9 @@ This section explains concepts that help you use the bridge and the Nibe Menus d
 
 ### Degree minutes — how the controller decides when to heat
 
-The controller does not use a simple on/off thermostat. Instead it tracks **degree minutes (DM)** — a running integral of how far the indoor temperature is below the target, accumulated over time. One degree minute means the temperature has been 1°C below target for one minute.
+The controller does not use a simple on/off thermostat. It works with **degree minutes (DM)**, which NIBE's manuals describe as a measurement of the current heating or cooling demand in the house, and which determine when the compressor or the additional heat starts and stops.
 
-When degree minutes reach a negative threshold (typically −60 DM), the compressor starts. When they reach a positive stop threshold, it stops. This produces longer, more efficient compressor runs rather than rapid cycling.
+The compressor starts when the degree minutes fall to the **Start compressor** value (menu 7.1.10.3, default −60 DM, range −1,000 to −30). The additional heat starts at a further **Relative DM start additional heat** below that (default 400, range 100 to 2,000). A higher Start compressor value gives more compressor starts and so more wear. If the supply temperature exceeds the calculated one by the **Max diff compressor** setting (menu 7.1.6.1), the controller sets the degree minutes to +1, and the compressor stops when there is only a heating demand.
 
 The DM counter is visible in HA and is one of the most useful values for understanding why the heat pump is or is not running.
 
@@ -688,37 +693,31 @@ The heating curve determines the **supply temperature** — how hot the water go
 
 **Slope** — changes how aggressively supply temperature rises as outdoor temperature falls. Only adjust the slope if the house is comfortable at moderate outdoor temperatures but consistently too cold in very cold weather (or too warm in mild weather). The offset and slope interact: changing the slope requires rechecking the offset.
 
-> ⚠️ **Room sensor changes the meaning of the temperature setting.** If a room sensor is installed, menu 1.1 shows a desired room temperature in °C. Without a room sensor it shows a curve offset from −10 to +10. Installing or removing a room sensor changes the scale and interpretation of this setting — always verify the value after any room sensor hardware change.
+> ⚠️ **Room sensor changes the meaning of the temperature setting.** If a room sensor is installed and activated, menu 1.1 shows a desired room temperature in °C (5–30 °C for heating). Without one it shows a curve offset from −10 to +10. Installing or removing a room sensor changes the scale and interpretation of this setting — always verify the value after any room sensor hardware change.
 
 ### Auto mode and the averaging paradox
 
-The controller uses an **averaged** outdoor temperature (filtered over several hours) to decide when to switch between heating and cooling seasons — not the current instantaneous reading. This prevents the system from switching modes on a single warm afternoon only to switch back that evening.
+The controller uses an **averaged** outdoor temperature (filtered over a time you can set) to decide when to switch between heating and cooling seasons — not the current instantaneous reading. This prevents the system from switching modes on a single warm afternoon only to switch back that evening.
 
-The practical effect is counterintuitive: on a warm spring day with 20°C outside, the system may still be in heating mode because the 24-hour average is still below the heating stop threshold. This is not a fault. The filtering time is configurable in menu 7.1.10.2.
+The practical effect is counterintuitive: on a warm spring day with 20°C outside, the system may still be in heating mode because the average, 24 hours by default, is still below the **Stop heating** temperature. This is not a fault. The filtering time can be set from 0 to 48 hours in menu 7.1.10.2; with 0 the current outdoor temperature is used.
 
 ### Firmware-controlled values — what you can and cannot change
 
-Not all writable registers behave like typical HA controls. The firmware actively manages many registers as part of its automatic control logic.
-
-**Volatile values** — the firmware recalculates these continuously. Writing has no lasting effect. Examples: degree minute counters, calculated supply temperatures, compressor operating state. These are sensors for monitoring, not for control.
-
-**Competed settings** — the firmware also writes to these as part of its auto mode logic, but user writes do take effect and persist until the firmware overrides them. Examples: operating mode, heating/cooling stop temperatures, DM thresholds.
-
-**Persistent settings** — the firmware reads these once and uses them as parameters. User writes are fully respected. Examples: heating curve slope and offset, supply temperature limits, pump speeds. These are the true settings — changing them has a lasting effect.
+Not all writable registers behave like typical HA controls. Some hold a value the controller works out itself, such as the degree minutes or the calculated supply temperature. The controller keeps updating them, so a value written to one is not a setting and is not expected to last. The settings, such as the heating curve and the thresholds in the menus, are the values the controller reads and keeps. The Nibe Menus dashboard lists those.
 
 ### SPA and SG Ready
 
-Both **Smart Price Adaption (SPA)** and **SG Ready** can simultaneously influence the heating setpoint. If both are active and give conflicting signals, the controller resolves the conflict according to its internal priority — SG Ready typically takes precedence as it is a direct grid signal, but this is not guaranteed across all firmware versions. Test their interaction on your installation before relying on either for critical demand response.
+Both **SG Ready** (menu 4.2.3) and **Smart Price Adaption** (menu 4.2.5) can change the heating and hot water, and the manual does not say which one wins when both are active. SG Ready works from two switch inputs: with a low price signal the indoor temperature offset goes up by 1 (or the room temperature by 1 °C), with an overcapacity signal by 2, and a blocking signal blocks the compressor and the additional heat like a tariff block. Smart Price Adaption adjusts by its own degree of effect from 1 to 10. Test the two together on your installation before relying on either for demand response.
 
-### Emergency mode and electricity bills
+### Aid mode and electricity bills
 
-Emergency mode (Aid Mode) runs on electric auxiliary heat only — the compressor is off. A heat pump in normal operation delivers roughly 3–5 kWh of heat per kWh of electricity. In emergency mode that drops to 1:1. If the compressor develops a fault and the controller falls back silently to emergency mode, electricity consumption can triple or quadruple.
+Aid Mode is what NIBE's manuals call auxiliary operation, a type of emergency mode: the installation keeps producing heat and hot water although something is wrong, which can mean the compressor is not running. Any electric additional heat then produces the heat. A heat pump in normal operation delivers roughly 3–5 kWh of heat per kWh of electricity; electric additional heat delivers 1:1, so electricity consumption can triple or quadruple while Aid Mode runs.
 
-The bridge surfaces this as a persistent HA notification and via the Aid Mode switch entity. Create an automation to alert you immediately when Aid Mode activates.
+The bridge shows this through the Aid Mode switch entity. Create an automation to alert you immediately when Aid Mode activates.
 
 ### External sensor readings (menu 7.5.9.2)
 
-The "External reading of value BT1 / BT25 / BT71 / BT5 / BT6 / BT7 / BT52 / BT50 / BT68" registers let another system supply a temperature in place of a physical sensor. They were added in firmware 2.21.12 (BT50 in 4.2.4). Each sensor has its own activation flag in menu 7.5.9.2. With the flag set, the controller uses the supplied value instead of its own sensor input, and the bridge exposes these registers as writable numbers.
+The "External reading of value BT1 / BT25 / BT71 / BT5 / BT6 / BT7 / BT52 / BT50 / BT68 / BT69" registers let another system supply a temperature in place of a physical sensor. The first seven were added in firmware 2.21.12 and BT50 in 4.2.4. Each sensor has its own activation flag in menu 7.5.9.2. With the flag set, the controller uses the supplied value instead of its own sensor input, and the bridge exposes these registers as writable numbers.
 
 A value written here is what the controller acts on, so only write one while its flag is set, and keep it current, for example from an automation. According to the firmware changelog (2.22.6), the controller raises a sensor alarm when no temperature data arrives for a while.
 
@@ -728,13 +727,13 @@ A value written here is what the controller acts on, so only write one while its
 
 Several registers that appear in the Nibe firmware are deliberately not exposed as controllable entities. This section explains which ones and why.
 
-### The REST API / Modbus TCP split
+### How the list is made
 
-Nibe divides register access into two tiers. The local REST API (which this bridge uses) exposes settings safe for remote, asynchronous access. Modbus TCP gives direct register-level access with no safety envelope. The registers below are meant for that Modbus side, and the bridge never writes them: it shows each one as a read-only sensor, from an explicit list in the code. It doesn't go by the firmware's own `isWritable` flag, which is unreliable (it marks the operating mode 4064 read-only, for one) and which marks several of these registers writable anyway.
+The registers below are ones the bridge never writes: it shows each one as a read-only sensor, from an explicit list in the code. It doesn't go by the firmware's own `isWritable` flag, which is unreliable (it marks the operating mode 4064 read-only, for one) and which marks several of these registers writable anyway.
 
 ### Register 55884 — Set point value power (Modbus 5997)
 
-Accepts a direct compressor power request in kW, bypassing the normal degree-minute algorithm. There is no firmware-side timeout — a value written here persists indefinitely, including across power cycles, until explicitly cleared. If the bridge crashes while a non-zero value is active, the compressor runs at that commanded level with no automatic recovery. Safe only within a system that implements its own watchdog process.
+The firmware lists it as a writable holding register, range 0–60 kW. It is not in NIBE's published Modbus register list, so what a written value does, and whether the controller clears it by itself, is not documented. A value left in place could keep the compressor at a power that the degree-minute control did not choose, so the bridge does not write it.
 
 ### Manual electricity price registers 26817–26840
 
@@ -742,7 +741,7 @@ Accepts a direct compressor power request in kW, bypassing the normal degree-min
 
 ### Register 55749 — Block new compressor (Modbus 5551)
 
-Appears in the firmware as a boolean holding register but is marked `isWritable: false` in the REST API. Only becomes responsive to external writes during an active system event. Without the ability to observe its behaviour during a real block event, there is no basis for writing a correct integration.
+A holding register with a range of 0–1, which the REST API marks `isWritable: false`. It is not in NIBE's published Modbus register list, and neither the manuals nor the firmware changelog say what it does or when it accepts a write, so there is no basis for writing it. Shown as a read-only sensor.
 
 ### Register 4030 — More hot water, number of minutes
 
@@ -796,7 +795,7 @@ These are design constraints, not bugs. Understanding them helps set the right e
 
 **No write rate limiting** — the bridge does not throttle write commands. Rapidly writing to the same register in an automation loop is technically possible but not recommended — the controller may queue or reject rapid writes.
 
-**Restart required for configuration changes** — changing `nibe_host`, credentials, `poll_interval`, `mode`, `mode_switch_behavior`, `log_level`, `debug_mode`, or `language` requires an app restart. There is no live reconfiguration path.
+**Restart required for configuration changes** — changing any option, for example `nibe_host`, credentials, `poll_interval`, `mode`, `mode_switch_behavior`, `log_level`, `debug_mode` or `language`, requires an app restart. There is no live reconfiguration path.
 
 **Entity name translation covers the API, not the Lovelace dashboard, and its quality is mostly NIBE's, not this bridge's** — the `language` setting translates entity titles/descriptions as reported by the controller's own REST API via its `Accept-Language` header, independent of whatever display language the controller's own on-screen UI is set to — those are two separate translation layers on Nibe's side. It does **not** translate the "Nibe Menus" Lovelace dashboard: that dashboard's section headings and labels are static content defined in the app itself, not sourced from the API, and remain in English regardless of `language`.
 
@@ -842,7 +841,7 @@ The MQTT integration must be configured in HA (Settings → Devices & Services �
 Normal for the first 30 seconds while the bridge fetches current values. If still unavailable after a minute, check the app log for errors.
 
 **Aid Mode on but heat pump appears to be working**
-An installer may have set it manually. Turn it off directly from the **Aid Mode** switch on the Management device, or check the controller itself.
+It may have been started on the controller's alarm screen. Turn it off directly from the **Aid Mode** switch on the Management device, or check the controller itself.
 
 **API Reachable shows OFF**
 The bridge is running but cannot reach the Nibe REST API. Check that the controller is reachable (`https://<nibe_host>:8443` in a browser) and has not rebooted and changed its IP. Assigning a static IP to the controller is recommended. The bridge recovers automatically once the API responds.

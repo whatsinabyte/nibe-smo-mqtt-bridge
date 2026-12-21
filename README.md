@@ -21,16 +21,16 @@ The bridge creates two devices in Home Assistant under **Settings → Devices & 
 
 ## What you get
 
-On a typical installation the bridge creates 900–1,200 entities. A representative sample of what appears immediately in `essential` mode:
+A controller reports about 1,100 data points, and a typical installation makes 900–1,200 of them available as entities. The `essential` mode switches on a small starting set of 31; the Entity Manager card or a larger mode adds the rest. What you see right away:
 
 | What you see in HA | Examples |
 |---|---|
-| Temperatures | Outdoor, supply, return, hot water (top/bottom), room (with THS-10 sensor) |
-| Operating state | Compressor on/off, pump status, operating mode, degree minutes |
-| Energy | Compressor energy input, heat energy output, auxiliary heater usage |
-| Controls | Heating curve offset and slope, hot water setpoint, DM start/stop thresholds |
-| Mode switches | Smart Mode (Normal/Away), Aid Mode, holiday function |
-| Alarms | Active alarm count and detail — updated every 10 seconds |
+| Temperatures | Outdoor, external supply line, return line, and the outdoor unit's refrigerant circuit |
+| Outdoor unit | Compressor frequency (current and requested), fan speed, high and low pressure, defrosting, compressor starts |
+| Heating and cooling | Degree minutes, the heating and cooling curve points of climate system 1 |
+| Bridge controls | Smart Mode (Normal/Away), Aid Mode, active alarm count and detail (updated every 10 seconds), API reachability |
+
+Hot water, energy counters, room sensors, setpoints, DM thresholds and the rest are one click away in the Entity Manager card, or switched on by a larger mode.
 
 Accessories connected to the controller's internal bus appear automatically — zone modules, ventilation units, PV sensors, room sensors, pool heating, solar thermal, and more. See [Compatible Hardware](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/DOCS.md#compatible-hardware) and [Supported Accessories](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/DOCS.md#supported-accessories) for the full list.
 
