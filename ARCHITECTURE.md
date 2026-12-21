@@ -427,9 +427,9 @@ Extracted from `nibe_mqtt_publisher.py`. Pure functions that build HA MQTT disco
 
 A causal table recording which writable switch/select points cause dynamic points to appear or disappear in the firmware's bulk fetch response.
 
-**Why this exists:** some Nibe operating modes expose extra registers only while active (e.g. manual-mode setpoints appear when the heating curve is switched to manual). Without the map, the bridge can only detect these by comparing two consecutive bulk fetches — slow and unreliable. With the map, a write to a known controlling point immediately triggers a targeted probe of its known dynamic points via `fetch_point()` rather than waiting for the next bulk cycle.
+**Why this exists:** some Nibe operating modes expose extra registers only while active (e.g. manual-mode setpoints appear when the heating curve is switched to manual). Without the map, the bridge can only detect these by comparing two consecutive bulk fetches — slow and unreliable. With the map, a write to a known controlling point opens a scan window (90 s, polled every 5 s) in which the bulk fetch shows and hides its known dynamic points straight away, without any learning; a write to a point known not to control anything opens no window.
 
-**Causal learning:** the map self-populates. On first observation of a write to a switch/select point, the bridge records the outcome (which dynamic points appeared or disappeared) as a `DynamicPointEntry`. Subsequent writes to the same point bypass the detection cycle entirely and apply the known outcome immediately.
+**Causal learning:** the map self-populates. On first observation of a write to a switch/select point, the bridge records the outcome (which dynamic points appeared or disappeared) as a `DynamicPointEntry`. A write to a value whose outcome is already known doesn't need to learn it again: the known dynamic points are routed as dynamic wherever they appear, in a window or outside one. `fetch_point()` isn't part of this; it only reads a point back after a failed write.
 
 Both recordings — `_publish_dynamic_changes` when points appear in a window, and `_finish_learning_window` when a learning window ends with none — record, for the value, the points that newly appeared *plus* this controller's already-known dynamic points that are still present. `record_outcome` replaces a value's list, and a point shown under more than one of a select's values stays present when switching between them, so it never "newly appears": recording only new arrivals dropped it from the second value's list, and the next restart's reconcile then removed the still-live point as stale. When no points are shared, the addition is empty and nothing changes.
 
@@ -511,7 +511,7 @@ All interaction with the HA frontend. Creates and maintains two dashboards and t
 
 **Uninstall teardown (`remove_frontend`):** removes the card file and the debug test report next to it in `/homeassistant/www` (served unauthenticated at `/local/`; the report used to be left behind), the resource registration, the Nibe Bridge dashboard and the Nibe Menus dashboard (via `_remove_menu_dashboard`, on its own connection). The menu dashboard used to be left out, though DOCS.md lists it among what the option cleans up — and since the same shutdown clears every retained discovery config, a menus-mode uninstall left a dashboard of rows for entities that no longer existed.
 
-**Nibe Menus dashboard:** rebuilt from scratch on every restart (and on-demand via "Regenerate Dashboard"). Mirrors the full SMO S40 installer menu structure from `menu_structure.yaml` (186 menus, ~1,063 settings). Dynamic points are injected below their controlling switch when active and removed when inactive. A known dynamic point is never rendered as a row of its own, only injected below a rendered row — so `_build_dynamic_injection` also nests chains: a controller's list carries the active points of any of its dynamic points that are themselves controllers, right after that point and with one more `↳`.
+**Nibe Menus dashboard:** rebuilt from scratch on every restart (and on-demand via "Regenerate Dashboard"). Mirrors the full SMO S40 installer menu structure from `menu_structure.yaml` (187 menus, ~1,070 settings). Dynamic points are injected below their controlling switch when active and removed when inactive. A known dynamic point is never rendered as a row of its own, only injected below a rendered row — so `_build_dynamic_injection` also nests chains: a controller's list carries the active points of any of its dynamic points that are themselves controllers, right after that point and with one more `↳`.
 
 Every writable switch/select is tracked as a possible controller, dynamic ones included, and before this a point shown by a dynamic select was enabled in HA but appeared nowhere on the dashboard. Dynamic points are injected below their controller's row whether or not the controller itself has an HA entity: disabling a controller in HA changes nothing on the device — its setting stays, the bulk fetch keeps reading it, and the points it shows stay live, enabled entities with current values.
 
@@ -624,16 +624,19 @@ Only a write that started and never returned is a warning. Where the API accepte
 
 ### 5.3 Startup sequence
 
-1. Parse configuration and build infrastructure
-2. Connect to MQTT broker
-3. Call `discover_points()` — fetches all point metadata from the API
-4. Call `scan_mqtt_discovery()` — reads retained discovery configs to recover previously enabled entities
-5. Call `restore_from_mqtt()` — reads retained state topics to recover last-known values
-6. Apply initial mode (or restore from `/data/applied_mode`)
-7. Start registry watcher thread
-8. Start Lovelace provisioning thread
-9. Publish snapshots
-10. Enter poll loop
+The configuration is parsed and MQTT connected before this (`_build_infrastructure`). `_run_startup_sequence` in `generate_nibe_mqtt.py` then runs, in this order:
+
+1. Build the `EntityManager` and the `MqttDiscoveryPublisher`.
+2. Load the menu structure and fill `MODES['menus']` (`MENU_POINTS`).
+3. `discover_points()` — fetches all point metadata from the API.
+4. Publish the management entities (and the initial device modes).
+5. `scan_mqtt_discovery()` — reads the retained discovery configs back — then the startup action, chosen from whether entities exist and which mode was applied (`apply_startup_action`):
+   - **apply** (a fresh install): enable the configured mode.
+   - **restore** (same mode as before): `restore_from_mqtt()` rebuilds the active entities from the configs the scan found and republishes those whose hash changed.
+   - **reconcile** (the mode changed): restore, then apply the new mode.
+6. Publish the enabled set and the snapshots.
+7. Start the registry watcher and the Lovelace provisioning thread. In `menus` mode the menu dashboard build is scheduled; in any other mode that dashboard is removed.
+8. Publish the initial stats and device modes. The poll loop starts once the function returns.
 
 Steps 3–5 happen before the poll loop starts, so HA always has a consistent entity set on app restart.
 
@@ -693,7 +696,7 @@ For setup instructions and how to run the suite locally, see [CONTRIBUTING.md](C
 - `unittest.TestCase` + `MagicMock` for unit tests
 - Hypothesis property-based tests with `@example` pins grounded in real firmware observations
 - `RuleBasedStateMachine` state machines for complex subsystems: `EntityManagerMachine`, `LRUCacheMachine`, `DynamicPointMapMachine`
-- pytest-xdist parallel execution (nightly, `-n auto`, 4 cores)
+- pytest-xdist parallel execution (`-n auto --dist=loadscope`, in CI and locally)
 - pytest-randomly for test order randomisation
 
 **Hypothesis profiles:**
@@ -872,7 +875,7 @@ These items were considered and deliberately not pursued. Recorded here to avoid
 
 **Controller:** SMO S40 with S2125 heat pump. The S2125 has reversible cooling built in natively — no separate cooling accessory required.
 
-**Minimum firmware:** 4.5.7. Tested on 4.12.6.
+**Minimum firmware:** 4.5.7. Tested on 4.12.6 and 4.15.
 
 **THS-10 room sensor overrides** required because firmware reports non-standard units or wrong entity types:
 - Humidity points (50827, and every other wireless unit's): firmware reports `%RH`, which HA does not accept as a humidity unit. The class is derived from `%RH`, and `ha_unit()` publishes `%`; no per-point entry.
