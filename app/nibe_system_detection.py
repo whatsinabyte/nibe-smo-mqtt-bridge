@@ -26,6 +26,7 @@ HEAT_PUMP_TYPE_FAMILY: dict[int, str] = {
     17: "air_water",  # S2125-12
     18: "air_water",  # S2125-16
     21: "air_water",  # F2050-6
+    28: "air_water",  # F2120-12
     30: "air_water",  # F2040-6
     31: "air_water",  # F2040-8
     32: "air_water",  # F2040-12
