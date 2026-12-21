@@ -700,8 +700,8 @@ class EntityManager:
         # only ever registers switch/select controllers) with a reactive,
         # causality-agnostic net for points disabled by the generic
         # "absent from bulk data" fallback in _update_entity_state. See
-        # ARCHITECTURE.md §6a for the design writeup and the bug report
-        # (GitHub issue #21) this was built to fix.
+        # ARCHITECTURE.md §4.4 ("Wanted points") for the design writeup and
+        # the bug report (GitHub issue #21) this was built to fix.
         # Loaded from the retained WANTED_POINTS MQTT topic at startup (see
         # _setup_dynamic_map_loading), with _WANTED_POINTS_FILE as a
         # filesystem fallback (see discover_points()).
