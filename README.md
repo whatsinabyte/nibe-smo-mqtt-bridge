@@ -6,7 +6,17 @@
 [![License][license-shield]](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/LICENSE.md)
 [![Project Stage][project-stage-shield]](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge)
 
-Connects your Nibe S-series heat pump controller to Home Assistant via MQTT — no cloud account, no hardcoded register maps, no manual configuration of data points.
+The values your Nibe S-series heat pump controller reports, as native Home Assistant entities — read and written locally over MQTT, with no cloud account and no data points to set up by hand.
+
+## What it looks like
+
+The Entity Manager card finds any of the controller's data points and enables it with one click:
+
+![Entity Manager card searching for "degree"](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search.png)
+
+In `menus` mode the Nibe Menus dashboard follows the controller's own menus, with the manual's explanations and the settings as tiles with their controls:
+
+![Nibe Menus dashboard, menu 4.2 Plus functions](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions.png)
 
 ## About
 
@@ -33,16 +43,6 @@ A controller reports about 1,100 data points, and a typical installation makes 9
 Hot water, energy counters, room sensors, setpoints, DM thresholds and the rest are one click away in the Entity Manager card, or switched on by a larger mode.
 
 Accessories connected to the controller's internal bus appear automatically — zone modules, ventilation units, PV sensors, room sensors, pool heating, solar thermal, and more. See [Compatible Hardware](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/DOCS.md#compatible-hardware) and [Supported Accessories](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/DOCS.md#supported-accessories) for the full list.
-
-## What it looks like
-
-The Entity Manager card finds any of the controller's data points and enables it with one click:
-
-![Entity Manager card searching for "degree"](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search.png)
-
-In `menus` mode the Nibe Menus dashboard follows the controller's own menus, with the manual's explanations and the settings as tiles with their controls:
-
-![Nibe Menus dashboard, menu 4.2 Plus functions](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions.png)
 
 ## Features
 
@@ -94,6 +94,7 @@ On first start the bridge automatically copies the companion card to `/config/ww
 ## Links
 
 - [Documentation](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/DOCS.md)
+- [Issues](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/issues) — report a problem, ask a question, or send the system type codes of a model that isn't recognised
 - [Security policy](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/SECURITY.md)
 
 ## Developer documentation
