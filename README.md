@@ -34,6 +34,16 @@ On a typical installation the bridge creates 900–1,200 entities. A representat
 
 Accessories connected to the controller's internal bus appear automatically — zone modules, ventilation units, PV sensors, room sensors, pool heating, solar thermal, and more. See [Compatible Hardware](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/DOCS.md#compatible-hardware) and [Supported Accessories](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/DOCS.md#supported-accessories) for the full list.
 
+## What it looks like
+
+The Entity Manager card finds any of the controller's data points and enables it with one click:
+
+![Entity Manager card searching for "degree"](docs/img/card-search.png)
+
+In `menus` mode the Nibe Menus dashboard follows the controller's own menus, with the manual's explanations and the settings as tiles with their controls:
+
+![Nibe Menus dashboard, menu 4.2 Plus functions](docs/img/menus-plus-functions.png)
+
 ## Features
 
 - **Automatic entity discovery** — the controller describes its own data points; no register maps to maintain

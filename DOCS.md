@@ -315,6 +315,8 @@ Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships 
 
 ### Management entities
 
+![The Management device](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/management-device.png)
+
 | Entity | Type | Category | Description |
 |---|---|---|---|
 | Entity Mode | Sensor | Diagnostic | Currently applied entity mode — read-only |
@@ -370,6 +372,10 @@ Attributes are published once when an entity is enabled and do not change betwee
 # Example: show deviation from factory default
 {{ states('number.nibe_smo_s40_room_sensor_setpoint') }} vs default {{ state_attr('number.nibe_smo_s40_room_sensor_setpoint', 'default_value') }}
 ```
+
+An entity's attributes show in its details panel in Home Assistant, here those of a select with `default_status`, `raw_value` and `mapping`:
+
+![Attributes of the SPA cooling influence select](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/entity-attributes.png)
 
 ### Aid Mode
 
@@ -576,9 +582,17 @@ If you manually delete the Nibe Bridge dashboard, restart the app — it recreat
 - **Changelog** — badge shows unread events: points the controller showed or hid (each identifying the controlling register that caused the change, where known), and firmware updates
 - **Mobile layout** — card-based view with larger touch targets on small screens
 
+![Entity Manager card searching for "degree"](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search.png)
+
+The **Details** button opens the full metadata of a data point:
+
+![Entity details of the outdoor temperature](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-details.png)
+
 ### Nibe Menus dashboard
 
 When `mode` is set to `menus`, the bridge creates a second dashboard — **Nibe Menus** — that mirrors the physical menu structure of the Nibe controller. The same hierarchy an installer navigates on the controller touchscreen appears as HA dashboard views: 186 menus, organised exactly as Nibe structures them.
+
+![Nibe Menus dashboard, menu 4.2 Plus functions](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions.png)
 
 This makes `menus` mode the natural choice for users who already know the Nibe controller interface and want that same structure in HA — every setting is where you would expect it to be.
 
