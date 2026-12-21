@@ -38,11 +38,11 @@ Accessories connected to the controller's internal bus appear automatically — 
 
 The Entity Manager card finds any of the controller's data points and enables it with one click:
 
-![Entity Manager card searching for "degree"](docs/img/card-search.png)
+![Entity Manager card searching for "degree"](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search.png)
 
 In `menus` mode the Nibe Menus dashboard follows the controller's own menus, with the manual's explanations and the settings as tiles with their controls:
 
-![Nibe Menus dashboard, menu 4.2 Plus functions](docs/img/menus-plus-functions.png)
+![Nibe Menus dashboard, menu 4.2 Plus functions](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions.png)
 
 ## Features
 
