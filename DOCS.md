@@ -130,6 +130,9 @@ The bridge surfaces important events in the HA notification bell.
 | **Dynamic entity disabled in HA** | User disabled a dynamic entity; bridge re-enabled it | No — replaced on each occurrence |
 | **Entity disabled in HA** | User disabled a static entity via HA settings | No — replaced on each occurrence |
 | **Nibe Menus — Dashboard updated** | Dynamic point appeared/disappeared in `menus` mode | No — dismissed manually. One per switch that caused it, replaced when that switch changes again |
+| **System type not recognised** | The controller reports a controller or heat pump type code the bridge does not know | Yes — when every code is recognised |
+| **No Entities Enabled** | `mode` is `none`, so no entity is enabled at startup | No — dismissed manually |
+| **Connectivity Check** and **Test Suite** results | A run of the debug-mode buttons Test API Connection and Run Test Suite has finished | No — dismissed manually |
 | **Entity ids changed** | An entity changed type (after an update, or a binary sensor reclassified to a sensor), so Home Assistant gave it a new entity id; lists old → new | No — dismissed manually, replaced on the next occurrence |
 
 Alarms are polled every 10 seconds, regardless of `poll_interval` — an alarm condition appears in HA within 10 seconds of occurring.
@@ -241,7 +244,7 @@ The `mode` option controls which data points are enabled as HA entities at start
 
 | Mode | Description |
 |---|---|
-| `essential` | Core temperatures, operating mode, energy overview — recommended starting point |
+| `essential` | A small starting set of 31 points: outdoor and return line temperatures, the outdoor unit's refrigerant circuit, fan and compressor figures, degree minutes and the heating and cooling curve points — recommended starting point |
 | `monitoring` | A broader view similar to the Nibe Uplink cloud service |
 | `advanced` | Monitoring plus diagnostic and tuning registers (PV panel mode, compressor tuning, periodic hot water increase, manual power settings) |
 | `menus` | All points referenced in the Nibe controller's menu structure, plus a dedicated **Nibe Menus** dashboard that mirrors the controller's physical menu hierarchy — recommended for users familiar with the Nibe installer menus |
@@ -273,6 +276,7 @@ The bridge creates the following HA entity types from the controller's data poin
 | `switch` | Operating mode overrides, auxiliary heat enable, holiday mode | Yes |
 | `select` | Smart Mode (Normal/Away), heating system type, language | Yes |
 | `button` | Alarm reset, fan de-icing start | Yes (trigger-only) |
+| `time` | Periodic increase start time, hot water circulation start times | Yes |
 
 Where NIBE documents what a binary sensor's on and off mean, it has a Home Assistant device class, so it reads **Running**/**Not running** (the compressor, circulation and heating medium pumps), **Open**/**Closed** (the pool and ACS diverter valves) or **Problem**/**OK** (the active alarm) instead of On/Off, in Home Assistant's own language. The other binary sensors read On/Off.
 
@@ -299,6 +303,8 @@ Some data points only appear when a related feature is active. These **dynamic d
 - If new points appear, the relationship is recorded permanently — future flips open the same scan window
 - If no new points appear, the switch is recorded as non-controlling and future writes execute immediately
 
+**Changes made on the controller** — a switch or drop-down changed on the controller's own display is noticed too, and the points it shows are learned the same way. The Changelog lists these as "set on the controller to". The bridge only watches; nothing is written to the heat pump.
+
 **After learning** — the bridge immediately opens the 90-second scan window when you flip a known controlling switch. Dynamic entities appear or disappear when the REST API's point list catches up: anywhere from a few seconds to about a minute after the write, either way, even though the controller's own display shows the change at once. The values of existing points keep updating every poll.
 
 **Firmware updates** — if a firmware update changes which points a switch shows, the next flip records the new outcome in place of the old one; the points appearing or disappearing show in the Changelog as usual.
@@ -323,8 +329,7 @@ Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships 
 | Reset Alarms | Button | Config | Clear all active alarms on the controller (the controller's alarm service; the Reset alarm register 3478 refuses writes) |
 | Force Poll | Button | Config | Trigger an immediate data fetch |
 | Regenerate Dashboard | Button | Config | Rebuild the Nibe Menus dashboard (only in `menus` mode) |
-| Mark Changes Read | Button | Config | Reset the Entity Manager changelog unread badge |
-| Entity Stats | Sensor | Diagnostic | Total, enabled, and active entity counts |
+| Enabled Entity Stats | Sensor | Diagnostic | Total, enabled, and active entity counts |
 | Active Alarms | Sensor | Diagnostic | Number of active alarms; attributes contain full alarm detail |
 | API Reachable | Binary sensor | Diagnostic | ON when the last bulk fetch succeeded |
 | Bridge Started | Sensor | Diagnostic | When the bridge started |
@@ -362,7 +367,7 @@ Every entity exposes static attributes from the firmware metadata, visible in th
 | `description` | The firmware's own description string, where provided. Sometimes contains enum value meanings. |
 | `mapping` | Only on sensors and selects whose value labels come from the bridge rather than the firmware: `confirmed` (checked against a live controller), `partial` (some values confirmed; an unknown value shows as a plain number) or `inferred` (not confirmed on a controller yet). |
 
-Attributes are published once when an entity is enabled and do not change between polls.
+Most attributes are published once when an entity is enabled. `default_status` and `raw_value` are the exceptions: they follow the value and are republished when it changes.
 
 > 💡 **Help confirm value labels.** For an entity marked `inferred` or `partial`, the Entity Manager card's details panel has a **Report what your controller shows** link. It opens a GitHub issue asking for what Home Assistant shows and what the controller display or myUplink shows at the same moment. No programming needed, and it's how labels for hardware the project can't test get confirmed.
 
@@ -700,7 +705,7 @@ Both **Smart Price Adaption (SPA)** and **SG Ready** can simultaneously influenc
 
 Emergency mode (Aid Mode) runs on electric auxiliary heat only — the compressor is off. A heat pump in normal operation delivers roughly 3–5 kWh of heat per kWh of electricity. In emergency mode that drops to 1:1. If the compressor develops a fault and the controller falls back silently to emergency mode, electricity consumption can triple or quadruple.
 
-The bridge surfaces this as a persistent HA notification and via the Aid Mode switch entity. Create an automation to alert you immediately when Aid Mode activates.
+The bridge shows this through the Aid Mode switch entity. Create an automation to alert you immediately when Aid Mode activates.
 
 ### External sensor readings (menu 7.5.9.2)
 
