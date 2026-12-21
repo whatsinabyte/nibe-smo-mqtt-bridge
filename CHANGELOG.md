@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.6.7] — 2026-12-21
+
+Selects and label sensors carry the number the controller reports. SPA cooling
+influence, SPA area and Max step internal additional heat change type, which
+gives each a **new entity id**.
+
 ### Added
 
 - **A `raw_value` attribute on selects and on sensors that show a label** (modes,
