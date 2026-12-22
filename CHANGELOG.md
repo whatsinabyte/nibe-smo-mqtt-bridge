@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The heat pump name is built from the series and the compressor size.** The
+  type code (2471) gives the series and point 2472 the size, so the Detected
+  System sensor and the Heat pump type sensor read "S2125-12" from the real size
+  instead of a size assumed from the code. The F2040-6 and the F2050-6 share
+  code 21 and both read "F2040/F2050-6". The Detected System has a new
+  `heat_pump_size` attribute.
+
 ### Added
 
 - **Compressor restrictions (661) names the active limits.** The sensor shows

@@ -25,9 +25,10 @@ class TestTables(unittest.TestCase):
 
 class TestDetectSystem(unittest.TestCase):
     def test_the_users_system_is_recognised(self):
-        det = sd.detect_system(40, 17)
+        det = sd.detect_system(40, 17, heat_pump_size=12)
         self.assertEqual(det.controller_label, "SMO S40")
         self.assertEqual(det.heat_pump_label, "S2125-12")
+        self.assertEqual(det.heat_pump_size, 12)
         self.assertEqual(det.family, "air_water")
         self.assertTrue(det.recognised)
         self.assertEqual(det.unknown_codes, ())
@@ -44,11 +45,11 @@ class TestDetectSystem(unittest.TestCase):
     def test_codes_reported_by_users_are_recognised(self):
         """Reported through the unknown-code notification (issues #186,
         #189, #190, #191, #195, #224)."""
-        det = sd.detect_system(40, 21)
-        self.assertEqual(det.heat_pump_label, "F2050-6")
+        det = sd.detect_system(40, 21, heat_pump_size=6)
+        self.assertEqual(det.heat_pump_label, "F2040/F2050-6")
         self.assertEqual(det.family, "air_water")
         self.assertTrue(det.recognised)
-        det = sd.detect_system(32, 28)
+        det = sd.detect_system(32, 28, heat_pump_size=12)
         self.assertEqual(det.heat_pump_label, "F2120-12")
         self.assertEqual(sd.describe(det), "VVM S320 · F2120-12")
         self.assertEqual(det.family, "air_water")
@@ -63,12 +64,34 @@ class TestDetectSystem(unittest.TestCase):
         """#195: a VVM S320 reads 32 on the controller point, which is
         an F2040 on the heat pump point; the controller shows its own name and
         the heat pump keeps its own."""
-        det = sd.detect_system(32, 21)
+        det = sd.detect_system(32, 21, heat_pump_size=6)
         self.assertEqual(det.controller_label, "VVM S320")
-        self.assertEqual(det.heat_pump_label, "F2050-6")
-        self.assertEqual(sd.describe(det), "VVM S320 · F2050-6")
+        self.assertEqual(det.heat_pump_label, "F2040/F2050-6")
+        self.assertEqual(sd.describe(det), "VVM S320 · F2040/F2050-6")
         self.assertEqual(det.family, "air_water")
         self.assertTrue(det.recognised)
+
+    def test_the_size_is_added_to_the_series_when_one_is_read(self):
+        """The label is the series; point 2472 gives the size."""
+        self.assertEqual(sd.with_size("S2125", 12), "S2125-12")
+        self.assertEqual(sd.with_size("F2040/F2050", 6), "F2040/F2050-6")
+        for no_size in (None, 0, True, "12", 1.5):
+            self.assertEqual(sd.with_size("S2125", no_size), "S2125", no_size)
+
+    def test_a_size_does_not_name_an_unknown_code(self):
+        det = sd.detect_system(40, 99, heat_pump_size=12)
+        self.assertIsNone(det.heat_pump_label)
+        self.assertEqual(sd.describe(det), "SMO S40 · unknown type 99")
+
+    def test_the_size_is_read_from_the_bulk_data(self):
+        self.assertEqual(sd.heat_pump_size_from_bulk_data({2472: {"raw_value": 6}}), 6)
+        self.assertIsNone(sd.heat_pump_size_from_bulk_data({}))
+        self.assertIsNone(sd.heat_pump_size_from_bulk_data({2472: "x"}))
+        self.assertIsNone(sd.heat_pump_size_from_bulk_data(None))
+        det = sd.current_system_detection(
+            "Nibe S-series", {2471: {"raw_value": 21}, 2472: {"raw_value": 6}}
+        )
+        self.assertEqual(det.heat_pump_label, "F2040/F2050-6")
 
     def test_heat_pump_codes_without_a_confirmed_size_show_the_series(self):
         self.assertEqual(sd.detect_system(40, 16).heat_pump_label, "S2125")
@@ -133,7 +156,9 @@ class TestBulkData(unittest.TestCase):
 
 class TestDescribe(unittest.TestCase):
     def test_names_both(self):
-        self.assertEqual(sd.describe(sd.detect_system(40, 17)), "SMO S40 · S2125-12")
+        self.assertEqual(
+            sd.describe(sd.detect_system(40, 17, heat_pump_size=12)), "SMO S40 · S2125-12"
+        )
 
     def test_unknown_code_is_shown_as_a_number(self):
         self.assertEqual(sd.describe(sd.detect_system(40, 99)), "SMO S40 · unknown type 99")

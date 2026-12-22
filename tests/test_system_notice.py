@@ -15,12 +15,14 @@ def _em(model="Nibe S-series", bulk=None, notice=None):
     return em
 
 
-def _bulk(controller=None, heat_pump=None):
+def _bulk(controller=None, heat_pump=None, size=None):
     bulk = {}
     if controller is not None:
         bulk[2527] = {"raw_value": controller}
     if heat_pump is not None:
         bulk[2471] = {"raw_value": heat_pump}
+    if size is not None:
+        bulk[2472] = {"raw_value": size}
     return bulk
 
 
@@ -28,12 +30,13 @@ class TestSystemSensor(unittest.TestCase):
     def test_publishes_the_named_system(self):
         pub = MagicMock()
         with patch.object(hi, "notify_ha"), patch.object(hi, "dismiss_ha"):
-            hi.update_system_detection(_em(bulk=_bulk(40, 17)), pub)
+            hi.update_system_detection(_em(bulk=_bulk(40, 17, size=12)), pub)
         pub.publish_detected_system.assert_called_once_with(
             "SMO S40 · S2125-12",
             {
                 "controller_type_code": 40,
                 "heat_pump_type_code": 17,
+                "heat_pump_size": 12,
                 "menu_family": "air_water",
                 "recognised": True,
             },
@@ -146,7 +149,7 @@ class TestManagementModel(unittest.TestCase):
 
     def test_a_new_label_republishes_the_management_configs_once(self):
         pub = self._pub()
-        em = _em(bulk=_bulk(40, 17))
+        em = _em(bulk=_bulk(40, 17, size=12))
         em._mgmt_discovery_args = ("essential", False)
         with patch.object(hi, "notify_ha"), patch.object(hi, "dismiss_ha"):
             hi.update_system_detection(em, pub)

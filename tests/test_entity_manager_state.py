@@ -849,6 +849,24 @@ class TestProcessAndPublishState(unittest.TestCase):
             "nibe/state/2022", "Hot water boost (Preheating)", retain=True
         )
 
+    def test_point_2471_heat_pump_type_adds_the_compressor_size(self):
+        """The type's label is the series; point 2472 gives the size, so an
+        S2125 reading a size of 12 shows "S2125-12" and one with no size
+        read yet the series alone."""
+        em = _make_em()
+        info = self._entity_info(point_id=2471, entity_type="sensor")
+        info["value_mapping"] = {17: "S2125", 21: "F2040/F2050"}
+        meta = self._metadata(variable_size="u8")
+        em.bulk_data = {}
+        em._process_and_publish_state(info, 17, "", meta)
+        em.mqtt.publish.assert_any_call("nibe/state/2471", "S2125", retain=True)
+        em.bulk_data = {2472: {"raw_value": 12}}
+        em._process_and_publish_state(info, 17, "", meta)
+        em.mqtt.publish.assert_any_call("nibe/state/2471", "S2125-12", retain=True)
+        em.bulk_data = {2472: {"raw_value": 6}}
+        em._process_and_publish_state(info, 21, "", meta)
+        em.mqtt.publish.assert_any_call("nibe/state/2471", "F2040/F2050-6", retain=True)
+
     def test_point_661_compressor_restrictions_lists_the_named_limits(self):
         """661 is a bitmask of limits: no bit reads "No limitations", each
         set bit its name, in bit order, comma-separated."""

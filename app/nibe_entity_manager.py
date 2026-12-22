@@ -100,7 +100,12 @@ from nibe_entity_detection import (
     reverse_divisor,
 )
 from nibe_mqtt_publisher import BrowserTopic, MqttDiscoveryPublisher, t_attributes, t_config
-from nibe_system_detection import FALLBACK_MODEL
+from nibe_system_detection import (
+    FALLBACK_MODEL,
+    HEAT_PUMP_TYPE_POINT,
+    heat_pump_size_from_bulk_data,
+    with_size,
+)
 from nibe_utils import as_object, atomic_write_text
 from nibe_utils import fmt_ts as _fmt_ts
 
@@ -2507,6 +2512,11 @@ class EntityManager:
             if mapping and raw_value in mapping:
                 label = mapping[raw_value]
                 state_value = self._value_translations.get(label, label)
+                if point_id == HEAT_PUMP_TYPE_POINT:
+                    # The label is the series; the size is its own point.
+                    state_value = with_size(
+                        state_value, heat_pump_size_from_bulk_data(self.bulk_data)
+                    )
             else:
                 divisor = metadata.get("divisor", 1)  # pragma: no mutate
                 state_value = apply_divisor(raw_value, divisor)

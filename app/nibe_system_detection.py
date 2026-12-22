@@ -18,16 +18,17 @@ FALLBACK_MODEL = "Nibe S-series"
 
 CONTROLLER_TYPE_POINT = 2527
 HEAT_PUMP_TYPE_POINT = 2471
+HEAT_PUMP_SIZE_POINT = 2472  # "Compressor size (EB101)": 12 on an S2125-12, 6 on an F2050-6
 
 # Heat pump type codes (point 2471) of air/water units. Keep in step with the
 # labels in nibe_entity_detection.VALUE_MAPPINGS. The comments name the series;
-# a size is given only where a report confirmed it (17, 21, 28).
+# the size comes from point 2472.
 HEAT_PUMP_TYPE_FAMILY: dict[int, str] = {
     16: "air_water",  # S2125
-    17: "air_water",  # S2125-12
+    17: "air_water",  # S2125
     18: "air_water",  # S2125
-    21: "air_water",  # F2050-6
-    28: "air_water",  # F2120-12
+    21: "air_water",  # F2040/F2050
+    28: "air_water",  # F2120
     30: "air_water",  # F2040
     31: "air_water",  # F2040
     32: "air_water",  # F2040
@@ -116,6 +117,8 @@ class SystemDetection:
     family: str | None
     unknown_codes: tuple[tuple[int, int], ...]
     """(point id, code) pairs that are present but have no label."""
+    heat_pump_size: int | None = None
+    """The heat pump's compressor size, when it reads a size."""
 
     @property
     def codes_read(self) -> bool:
@@ -141,8 +144,18 @@ def _label(point_id: int, code: int | None) -> str | None:
     return (get_value_mapping(point_id, {}) or {}).get(code)
 
 
+def with_size(label: str, size: object) -> str:
+    """The label with the compressor size added, "S2125" and 12 giving
+    "S2125-12"; the label alone when no size is read."""
+    present = _present(size)
+    return f"{label}-{present}" if present is not None else label
+
+
 def detect_system(
-    controller_code: object, heat_pump_code: object, name_family: str | None = None
+    controller_code: object,
+    heat_pump_code: object,
+    name_family: str | None = None,
+    heat_pump_size: object = None,
 ) -> SystemDetection:
     """Name the system from its type codes and work out its family.
 
@@ -155,6 +168,9 @@ def detect_system(
     hp = _present(heat_pump_code)
     ctrl_label = _label(CONTROLLER_TYPE_POINT, ctrl)
     hp_label = _label(HEAT_PUMP_TYPE_POINT, hp)
+    hp_size = _present(heat_pump_size)
+    if hp_label is not None:
+        hp_label = with_size(hp_label, hp_size)
 
     unknown: list[tuple[int, int]] = []
     if ctrl is not None and ctrl_label is None:
@@ -175,6 +191,7 @@ def detect_system(
         heat_pump_label=hp_label,
         family=family,
         unknown_codes=tuple(unknown),
+        heat_pump_size=hp_size,
     )
 
 
@@ -189,6 +206,15 @@ def codes_from_bulk_data(bulk_data: object) -> tuple[object, object]:
         return entry.get("raw_value") if isinstance(entry, dict) else None
 
     return raw(CONTROLLER_TYPE_POINT), raw(HEAT_PUMP_TYPE_POINT)
+
+
+def heat_pump_size_from_bulk_data(bulk_data: object) -> object:
+    """The heat pump's compressor size from the bulk data; None when the
+    point is not read."""
+    if not isinstance(bulk_data, dict):
+        return None
+    entry = bulk_data.get(HEAT_PUMP_SIZE_POINT)
+    return entry.get("raw_value") if isinstance(entry, dict) else None
 
 
 def describe(detection: SystemDetection) -> str:
@@ -210,4 +236,9 @@ def current_system_detection(model_name: str | None, bulk_data: object) -> Syste
     """The detection for the model the API reported and the type codes in
     the latest bulk data."""
     controller_code, heat_pump_code = codes_from_bulk_data(bulk_data)
-    return detect_system(controller_code, heat_pump_code, family_from_model_name(model_name))
+    return detect_system(
+        controller_code,
+        heat_pump_code,
+        family_from_model_name(model_name),
+        heat_pump_size_from_bulk_data(bulk_data),
+    )

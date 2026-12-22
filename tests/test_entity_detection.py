@@ -5123,7 +5123,9 @@ class TestGroundSourceS1155Points(unittest.TestCase):
 
         options = get_entity_options(2471, "")
         self.assertEqual(len(options), len(set(options)))
-        self.assertIn("S2125-12", options)
+        self.assertIn("S2125", options)
+        self.assertIn("F2040/F2050", options)
+        self.assertNotIn("S2125-12", options)  # the size is point 2472, added to the name
 
     def test_read_only_status_labels_from_the_firmware_value_list(self):
         """2701 (ACS status) reads 0 with ACS switched off (SMO S40) and has

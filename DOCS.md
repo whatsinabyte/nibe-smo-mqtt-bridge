@@ -335,7 +335,7 @@ Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships 
 | Active Alarms | Sensor | Diagnostic | Number of active alarms; attributes contain full alarm detail |
 | API Reachable | Binary sensor | Diagnostic | ON when the last bulk fetch succeeded |
 | Bridge Started | Sensor | Diagnostic | When the bridge started |
-| Detected System | Sensor | Diagnostic | The controller and heat pump named by the controller's own type codes, for example `SMO S40 · S2125-12`; a code the bridge does not know shows as `unknown type 99` |
+| Detected System | Sensor | Diagnostic | The controller and heat pump named by the controller's own type codes, for example `SMO S40 · S2125-12`: the series from the heat pump type, the size from its compressor size. The attributes hold both codes and the size. A code the bridge does not know shows as `unknown type 99`. One code is shared by the F2040-6 and the F2050-6, so both read `F2040/F2050-6` |
 | API Last Fetch | Sensor | Diagnostic | Timestamp of the last successful bulk data fetch |
 | API Fetch Duration | Sensor | Diagnostic | Duration of the last bulk fetch in seconds |
 

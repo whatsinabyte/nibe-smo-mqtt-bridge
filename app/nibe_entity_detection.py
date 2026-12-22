@@ -492,16 +492,18 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # (Overcapacity).
         10614: {0: "Blocking", 1: "Normal", 2: "Low price", 3: "Overcapacity"},
         # Point 3260, the read-only SG Ready status: see the "input" table.
-        # Heat pump type (point 2471): the code carries the size. Sizes are
-        # confirmed for 17 (S2125-12, read on a live system), 21 (F2050-6, two
-        # user reports) and 28 (F2120-12, one user report); the other codes show
-        # the series only.
+        # Heat pump type (point 2471): the series. The size is its own point,
+        # 2472 (Compressor size), which the name adds; see nibe_system_detection.
+        # The series is confirmed for 17 (S2125, read on a live system), 21
+        # (two user reports of an F2050 and one of an F2040, both read as 21)
+        # and 28 (F2120, one user report); 16, 18 and 30 to 33 are the
+        # series only.
         2471: {
             16: "S2125",
-            17: "S2125-12",
+            17: "S2125",
             18: "S2125",
-            21: "F2050-6",
-            28: "F2120-12",
+            21: "F2040/F2050",
+            28: "F2120",
             30: "F2040",
             31: "F2040",
             32: "F2040",
