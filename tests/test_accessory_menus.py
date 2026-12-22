@@ -192,23 +192,23 @@ class TestRealMenuStructure(unittest.TestCase):
             self.assertEqual(self._find(out, menu_id), self._find(self.menus, menu_id), menu_id)
 
     def test_the_pool_rows_of_the_statistics_menu_follow_the_pool_flags(self):
-        """Pool 1 rows of heat pumps 1-8 follow 4538, pool 2 rows 4537; the
-        main unit's rows and every other row stay."""
+        """Pool 1 rows (main unit and heat pumps 1-8) follow 4538, pool 2 rows
+        4537; every other row stays."""
         stats = self._find(self.menus, "3.1.12")
         flagged = {
             s["point_id"]: s["accessory_flags"] for s in stats["settings"] if "accessory_flags" in s
         }
         self.assertEqual(
             flagged,
-            {p: [4538] for p in (600, 594, 588, 582, 576, 570, 564, 558)}
-            | {p: [4537] for p in (601, 595, 589, 583, 577, 571, 565, 559)},
+            {p: [4538] for p in (606, 600, 594, 588, 582, 576, 570, 564, 558)}
+            | {p: [4537] for p in (607, 601, 595, 589, 583, 577, 571, 565, 559)},
         )
         out = self._find(
             filter_menu_structure_by_accessories(self.menus, _bulk(p4538=0, p4537=0)), "3.1.12"
         )
         kept = {s["point_id"] for s in out["settings"]}
-        self.assertEqual(len(stats["settings"]) - len(kept), 16)
-        self.assertLessEqual({606, 607, 2505, 25671}, kept)
+        self.assertEqual(len(stats["settings"]) - len(kept), 18)
+        self.assertLessEqual({2505, 25671}, kept)
         out = self._find(
             filter_menu_structure_by_accessories(self.menus, _bulk(p4538=1, p4537=0)), "3.1.12"
         )

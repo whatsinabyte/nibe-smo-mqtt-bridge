@@ -1910,10 +1910,12 @@ menus:
       - label: Compressor total time pool (main unit)
         range: hours
         point_id: 606
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, main unit.
       - label: Compressor total time pool 2 (main unit)
         range: hours
         point_id: 607
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, main unit.
       - label: Compressor total time cooling, heat pump 1
         range: hours
