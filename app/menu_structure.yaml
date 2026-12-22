@@ -203,11 +203,10 @@ menus:
         incoming air bypasses the heat exchanger to avoid overheating in summer.
 
         '
-      note: 'Menu 1.2.3 is reused by the firmware for two mutually exclusive ventilation accessories: "Bypass temperature"
-        for the ERS heat-recovery unit (air/water systems), and "FLM cooling" for the FLM S45 exhaust-air module (ground-source/water-water
-        systems only). Both accessories'' points exist in every firmware bulk fetch regardless of which is actually installed
-        — only the physically-installed one reports enabled. The controller display shows whichever content matches the
-        installed accessory.
+      note: 'Menu 1.2.3 shows "Bypass temperature" for an ERS heat-recovery unit and "FLM cooling" for an FLM S45 exhaust-air
+        module, depending on which is installed. The ERS installer manuals list the S1155, S1255, VVM S320, VVM S325 and SMO
+        S40 as compatible; the FLM S45 manual lists the S1155 and S1255. The controller display shows the content that matches
+        the installed accessory.
 
         '
       settings:
@@ -219,8 +218,8 @@ menus:
       - label: FLM cooling (FLM 2)
         range: off/on
         point_id: 5245
-        note: FLM S45 exhaust-air module accessory (ground-source/water-water systems only — see the menu note above). See
-          the S1155/S1156/S1256 installer manuals, menu 1.2.3, for FLM 2-4 and the settings below.
+        note: FLM S45 exhaust-air module accessory (see the menu note above). See the S1155/S1156/S1256 installer manuals,
+          menu 1.2.3, for FLM 2-4 and the settings below.
       - label: FLM cooling (FLM 3)
         range: off/on
         point_id: 5244
@@ -268,8 +267,8 @@ menus:
       - label: Collector in (FLM 1, AZ10-BT26, read-only)
         range: °C
         point_id: 24
-        note: Live collector supply/return temperature sensors for the FLM S45 exhaust-air module (ground-source/water-water
-          systems only — see the menu note above). Continues below for FLM 2-4 (AZ11-13).
+        note: Live collector supply/return temperature sensors for the FLM S45 exhaust-air module (see the menu
+          note above). Continues below for FLM 2-4 (AZ11-13).
       - label: Collector out (FLM 1, AZ10-BT27, read-only)
         range: °C
         point_id: 25

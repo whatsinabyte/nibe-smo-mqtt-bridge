@@ -16,6 +16,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "No limitations"; the number stays in `raw_value`. Limits the firmware does
   not name for every unit show as a number.
 
+### Fixed
+
+- **Menus mode, menu 1.2.3: the note no longer ties the ERS to air/water systems.**
+  The ERS installer manuals list the S1155 and S1255 as compatible besides the
+  VVM S320, VVM S325 and SMO S40, so an ERS on a ground-source heat pump is a
+  normal combination. The note and the FLM S45 settings now name the compatible
+  models from the manuals instead of a system type.
+
 ### Changed
 
 - **Detected System names more models and drops guessed codes.** The heat
