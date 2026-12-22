@@ -11323,6 +11323,37 @@ class TestBuildMenuDashboardConfigPassThrough(unittest.TestCase):
         flt.assert_called_once_with(menus, "air_water")
         self.assertEqual([v["path"] for v in config["views"]], ["overview", "menu-1"])
 
+    def test_debug_mode_shows_every_menu(self):
+        """Neither the family nor the accessory filter applies in debug mode."""
+        menus = [
+            {"id": "1", "title": "A"},
+            {"id": "2", "title": "B", "family": "water_water"},
+            {
+                "id": "3",
+                "title": "C",
+                "accessory_flags": [9],
+                "settings": [{"point_id": 9}, {"point_id": 10}],
+            },
+        ]
+        bulk = {9: {"raw_value": 0}}
+        config, _ = self._config(
+            menus, controller_family="air_water", bulk_data=bulk, debug_mode=True
+        )
+        self.assertEqual(
+            [v["path"] for v in config["views"]], ["overview", "menu-1", "menu-2", "menu-3"]
+        )
+
+    def test_without_debug_mode_the_same_menus_are_filtered(self):
+        menus = [
+            {"id": "1", "title": "A"},
+            {"id": "2", "title": "B", "family": "water_water"},
+            {"id": "3", "title": "C", "accessory_flags": [9], "settings": [{"point_id": 10}]},
+        ]
+        config, _ = self._config(
+            menus, controller_family="air_water", bulk_data={9: {"raw_value": 0}}
+        )
+        self.assertEqual([v["path"] for v in config["views"]], ["overview", "menu-1"])
+
     def test_changed_from_default_reaches_the_view(self):
         bulk = {5: {"is_ok": True, "raw_value": 7, "metadata": {}}}
         _, view = self._config([{"id": "1", "title": "A"}], point_defaults={5: "3"}, bulk_data=bulk)

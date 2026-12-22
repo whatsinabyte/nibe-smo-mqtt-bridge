@@ -11,6 +11,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Debug mode shows every menu on the Nibe Menus dashboard.** The menus for
+  the other hardware family and for accessories that are not added are shown
+  too, to check them; their points that are not enabled show as "not enabled".
 - **The Menus dashboard hides accessory menus for accessories that are not added.**
   The ERS heat exchanger (7.2.11), the S135 exhaust air module (7.2.13) and the
   HTS humidity sensor (7.2.15) show only their activation switches until the

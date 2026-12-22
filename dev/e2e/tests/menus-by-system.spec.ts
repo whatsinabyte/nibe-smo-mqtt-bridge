@@ -50,6 +50,8 @@ interface Scenario {
   productName: string;
   /** Overrides for the type codes (2527 controller, 2471 heat pump). */
   codes?: Record<number, number>;
+  /** The bridge's options file; debug mode shows every menu. */
+  options?: string;
   shown: string[];
   hidden: string[];
 }
@@ -77,6 +79,14 @@ const SCENARIOS: Scenario[] = [
     codes: { 4940: 1 },
     shown: [...AIR_WATER_ONLY, ERS_MENU],
     hidden: GROUND_SOURCE_ONLY,
+  },
+  {
+    name: 'debug mode shows every menu on an air/water system',
+    dump: S40_DUMP,
+    productName: 'SMO S40',
+    options: './bridge/options-menus-debug.json',
+    shown: [...AIR_WATER_ONLY, ...GROUND_SOURCE_ONLY, ERS_MENU],
+    hidden: [],
   },
   {
     // No name and codes that match nothing: the family stays unknown, and an
@@ -139,7 +149,7 @@ for (const scenario of SCENARIOS) {
 
     const recreatedAt = haNow();
     await recreateBridge({
-      BRIDGE_OPTIONS: './bridge/options-menus.json',
+      BRIDGE_OPTIONS: scenario.options ?? './bridge/options-menus.json',
       BRIDGE_SUPERVISOR_TOKEN: FAKE_SUPERVISOR_TOKEN,
     });
 

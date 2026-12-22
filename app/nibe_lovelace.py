@@ -1166,10 +1166,15 @@ def _build_menu_dashboard_config(
     A menu with `accessory_flags` whose flags all read 0 is reduced to its
     switches (see nibe_accessory_menus); this too only
     changes what the dashboard shows.
+
+    debug_mode : shows every menu, whatever the system: neither filter above
+                     is applied. Points a menu lists that are not enabled
+                     show as "not enabled".
     """
-    if controller_family is not None:
-        menu_structure = _filter_menu_structure_by_family(menu_structure, controller_family)
-    menu_structure = filter_menu_structure_by_accessories(menu_structure, bulk_data)
+    if not debug_mode:
+        if controller_family is not None:
+            menu_structure = _filter_menu_structure_by_family(menu_structure, controller_family)
+        menu_structure = filter_menu_structure_by_accessories(menu_structure, bulk_data)
 
     views = []
     included_menus = []

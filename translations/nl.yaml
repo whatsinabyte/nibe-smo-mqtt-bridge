@@ -117,7 +117,9 @@ configuration:
     name: Foutopsporingsmodus
     description: >-
       Schakelt de testsuiteknop, de knop voor het wissen van de dynamische
-      kaart en de resultaatsensor in op het Beheer-apparaat. Onafhankelijk van
+      kaart en de resultaatsensor in op het Beheer-apparaat, en toont alle
+      menu's op het Nibe Menu's-dashboard, ook die voor andere hardware of voor
+      accessoires die niet zijn toegevoegd. Onafhankelijk van
       "Logniveau" hierboven — dit is de enige instelling die bepaalt of deze
       entiteiten worden weergegeven. Wordt van kracht bij de volgende herstart
       van de add-on: als deze wordt uitgeschakeld, worden de entiteiten ook
