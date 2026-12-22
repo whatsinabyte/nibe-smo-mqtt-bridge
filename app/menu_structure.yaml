@@ -5474,6 +5474,7 @@ menus:
         point_id: 3151
         note: Live operating status of the groundwater pump.
     - id: 7.2.11
+      accessory_flags: [4940, 6215, 6216, 6217, 23129, 23130, 23131, 23132]
       title: Vent. heat exchanger (ERS)
       description: 'Settings for the ERS ventilation heat exchanger accessory, which recovers energy from the extract air.
         Fan speeds and the bypass temperature are set in menu 1.2.1, menu 7.1.4.1 and menu 7.1.4.4; this menu holds the per-unit
@@ -5555,6 +5556,7 @@ menus:
         range: Off / Blocked / Level monitor
         point_id: 23144
     - id: 7.2.13
+      accessory_flags: [5184]
       title: Exhaust Air Module (S135)
       description: 'Settings for the S135 exhaust air module accessory. The S135 uses the compressor to extract energy from
         exhaust air for heating and hot water production.
@@ -5650,6 +5652,7 @@ menus:
 
         '
     - id: 7.2.15
+      accessory_flags: [5102, 6759, 6760, 6761]
       title: Humidity sensor (HTS)
       description: 'Settings for the HTS 40 wireless humidity and temperature sensor accessory. Up to four HTS 40 units
         can be installed, and each can be assigned to affect one or more climate systems (1-8) for humidity-based limits

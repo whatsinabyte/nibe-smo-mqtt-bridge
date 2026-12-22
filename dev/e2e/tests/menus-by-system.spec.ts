@@ -30,10 +30,15 @@ import {
  *   4.11.3  Fan de-icing                (family: air_water)
  *   7.2.25  NIBE PVT source             (family: water_water)
  *   7.1.2.2 ground-source settings      (family: water_water)
+ *   7.2.11  ERS heat exchanger          (accessory_flags: shown once an ERS is added)
  */
 
 const AIR_WATER_ONLY = ['4.11.3'];
 const GROUND_SOURCE_ONLY = ['7.2.25', '7.1.2.2'];
+
+// 7.2.11 Vent. heat exchanger (ERS): shown only once an ERS is added (flag
+// 4940 and the other ERS flags, accessory_flags in menu_structure.yaml).
+const ERS_MENU = '7.2.11';
 
 const S40_DUMP = '../../reference-dumps/all_points_en.json';
 const S1155_DUMP = '../../reference-dumps/all_points_en_s1155_issue82.json';
@@ -55,7 +60,8 @@ const SCENARIOS: Scenario[] = [
     dump: S40_DUMP,
     productName: 'SMO S40',
     shown: AIR_WATER_ONLY,
-    hidden: GROUND_SOURCE_ONLY,
+    // The ERS menu is also hidden: its flags read 0 on this dump.
+    hidden: [...GROUND_SOURCE_ONLY, ERS_MENU],
   },
   {
     name: 'S1155 ground source shows the ground-source menus only',
@@ -63,6 +69,14 @@ const SCENARIOS: Scenario[] = [
     productName: 'S1155',
     shown: GROUND_SOURCE_ONLY,
     hidden: AIR_WATER_ONLY,
+  },
+  {
+    name: 'adding an ERS (flag 4940) shows the ERS menu',
+    dump: S40_DUMP,
+    productName: 'SMO S40',
+    codes: { 4940: 1 },
+    shown: [...AIR_WATER_ONLY, ERS_MENU],
+    hidden: GROUND_SOURCE_ONLY,
   },
   {
     // No name and codes that match nothing: the family stays unknown, and an

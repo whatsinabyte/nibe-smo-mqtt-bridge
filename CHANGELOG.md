@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The Menus dashboard hides accessory menus for accessories that are not added.**
+  The ERS heat exchanger (7.2.11), the S135 exhaust air module (7.2.13) and the
+  HTS humidity sensor (7.2.15) show only their activation switches until the
+  accessory is added; the dashboard follows when you add or remove one. When a
+  switch cannot be read, the menu stays as it was.
 - **Compressor restrictions (661) names the active limits.** The sensor shows
   them in your language, for example "Inverter, High phase current", or
   "No limitations"; the number stays in `raw_value`. Limits the firmware does
