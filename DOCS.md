@@ -828,6 +828,7 @@ The MQTT integration must be configured in HA (Settings → Devices & Services �
 - Verify `nibe_host` is the correct IP address of your controller
 - Confirm the local API is enabled in Menu 7.5.15 on the controller
 - Test reachability: open `https://<nibe_host>:8443` in a browser — a certificate warning is normal
+- Check the address the bridge connects from: the controller's local API only accepts connections from private IPv4 addresses (`10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x` and `169.254.x.x`). A connection from any other range (a VPN overlay such as Tailscale, or a public address) or over IPv6 is refused, which looks like a network fault: the connection opens and is closed again. Run the bridge on the same private network as the controller, or route between the two with a private address on the bridge's side
 
 **Credentials error on startup**
 `nibe_username` and `nibe_password` must match the local API settings exactly. Passwords are case-sensitive.
