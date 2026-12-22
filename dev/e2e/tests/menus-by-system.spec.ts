@@ -31,6 +31,9 @@ import {
  *   7.2.25  NIBE PVT source             (family: water_water)
  *   7.1.2.2 ground-source settings      (family: water_water)
  *   7.2.11  ERS heat exchanger          (accessory_flags: shown once an ERS is added)
+ *
+ * A scenario can also change values while the bridge keeps running (`then`),
+ * to check that the dashboard follows without a restart.
  */
 
 const AIR_WATER_ONLY = ['4.11.3'];
@@ -54,6 +57,9 @@ interface Scenario {
   options?: string;
   shown: string[];
   hidden: string[];
+  /** Changes made while the bridge keeps running, each with the menus that
+   * must then be on the dashboard: the dashboard has to follow by itself. */
+  then?: { codes: Record<number, number>; shown: string[]; hidden: string[] }[];
 }
 
 const SCENARIOS: Scenario[] = [
@@ -79,6 +85,18 @@ const SCENARIOS: Scenario[] = [
     codes: { 4940: 1 },
     shown: [...AIR_WATER_ONLY, ERS_MENU],
     hidden: GROUND_SOURCE_ONLY,
+  },
+  {
+    // The flag changes on a running bridge: no restart in between.
+    name: 'the ERS menu follows the flag while the bridge runs',
+    dump: S40_DUMP,
+    productName: 'SMO S40',
+    shown: AIR_WATER_ONLY,
+    hidden: [ERS_MENU],
+    then: [
+      { codes: { 4940: 1 }, shown: [ERS_MENU], hidden: [] },
+      { codes: { 4940: 0 }, shown: [], hidden: [ERS_MENU] },
+    ],
   },
   {
     name: 'debug mode shows every menu on an air/water system',
@@ -129,6 +147,33 @@ async function waitForMock(): Promise<void> {
   }
 }
 
+/** Wait for a dashboard saved after `since` that shows `shown` and not
+ * `hidden`. It may be regenerated once more while the entities of the
+ * scenario's points settle, so the outcome is polled, not read once. */
+async function expectMenus(
+  since: number,
+  shown: string[],
+  hidden: string[],
+  label: string
+): Promise<void> {
+  await expect
+    .poll(
+      () => {
+        if (savedMenuDashboardMtime() < since) return 'no dashboard saved yet';
+        const text = savedMenuDashboardText();
+        if (text.length < 10_000) return 'dashboard still empty';
+        const has = (id: string) => text.includes(`Menu ${id} `);
+        const wrong = [
+          ...shown.filter((id) => !has(id)).map((id) => `menu ${id} missing`),
+          ...hidden.filter(has).map((id) => `menu ${id} should be hidden`),
+        ];
+        return wrong.length ? wrong.join(', ') : 'ok';
+      },
+      { timeout: 300_000, intervals: [5_000], message: `wrong menus for: ${label}` }
+    )
+    .toBe('ok');
+}
+
 test.describe.configure({ mode: 'serial' });
 
 test.afterAll(async () => {
@@ -153,23 +198,19 @@ for (const scenario of SCENARIOS) {
       BRIDGE_SUPERVISOR_TOKEN: FAKE_SUPERVISOR_TOKEN,
     });
 
-    // The dashboard may be regenerated once more when the entities of this
-    // scenario's points settle, so poll the outcome rather than read once.
-    await expect
-      .poll(
-        async () => {
-          if (savedMenuDashboardMtime() < recreatedAt) return 'no dashboard saved yet';
-          const text = savedMenuDashboardText();
-          if (text.length < 10_000) return 'dashboard still empty';
-          const has = (id: string) => text.includes(`Menu ${id} `);
-          const wrong = [
-            ...scenario.shown.filter((id) => !has(id)).map((id) => `menu ${id} missing`),
-            ...scenario.hidden.filter(has).map((id) => `menu ${id} should be hidden`),
-          ];
-          return wrong.length ? wrong.join(', ') : 'ok';
-        },
-        { timeout: 300_000, intervals: [5_000], message: `wrong menus for: ${scenario.name}` }
-      )
-      .toBe('ok');
+    await expectMenus(recreatedAt, scenario.shown, scenario.hidden, scenario.name);
+
+    for (const step of scenario.then ?? []) {
+      const changedAt = haNow();
+      for (const [point, value] of Object.entries(step.codes)) {
+        await setMockValue(point, value);
+      }
+      await expectMenus(
+        changedAt,
+        step.shown,
+        step.hidden,
+        `${scenario.name}, after ${JSON.stringify(step.codes)}`
+      );
+    }
   });
 }
