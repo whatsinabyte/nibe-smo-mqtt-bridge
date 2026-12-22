@@ -203,11 +203,10 @@ menus:
         incoming air bypasses the heat exchanger to avoid overheating in summer.
 
         '
-      note: 'Menu 1.2.3 is reused by the firmware for two mutually exclusive ventilation accessories: "Bypass temperature"
-        for the ERS heat-recovery unit (air/water systems), and "FLM cooling" for the FLM S45 exhaust-air module (ground-source/water-water
-        systems only). Both accessories'' points exist in every firmware bulk fetch regardless of which is actually installed
-        — only the physically-installed one reports enabled. The controller display shows whichever content matches the
-        installed accessory.
+      note: 'Menu 1.2.3 shows "Bypass temperature" for an ERS heat-recovery unit and "FLM cooling" for an FLM S45 exhaust-air
+        module, depending on which is installed. The ERS installer manuals list the S1155, S1255, VVM S320, VVM S325 and SMO
+        S40 as compatible; the FLM S45 manual lists the S1155 and S1255. The controller display shows the content that matches
+        the installed accessory.
 
         '
       settings:
@@ -219,8 +218,8 @@ menus:
       - label: FLM cooling (FLM 2)
         range: off/on
         point_id: 5245
-        note: FLM S45 exhaust-air module accessory (ground-source/water-water systems only — see the menu note above). See
-          the S1155/S1156/S1256 installer manuals, menu 1.2.3, for FLM 2-4 and the settings below.
+        note: FLM S45 exhaust-air module accessory (see the menu note above). See the S1155/S1156/S1256 installer manuals,
+          menu 1.2.3, for FLM 2-4 and the settings below.
       - label: FLM cooling (FLM 3)
         range: off/on
         point_id: 5244
@@ -268,8 +267,8 @@ menus:
       - label: Collector in (FLM 1, AZ10-BT26, read-only)
         range: °C
         point_id: 24
-        note: Live collector supply/return temperature sensors for the FLM S45 exhaust-air module (ground-source/water-water
-          systems only — see the menu note above). Continues below for FLM 2-4 (AZ11-13).
+        note: Live collector supply/return temperature sensors for the FLM S45 exhaust-air module (see the menu
+          note above). Continues below for FLM 2-4 (AZ11-13).
       - label: Collector out (FLM 1, AZ10-BT27, read-only)
         range: °C
         point_id: 25
@@ -1911,10 +1910,12 @@ menus:
       - label: Compressor total time pool (main unit)
         range: hours
         point_id: 606
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, main unit.
       - label: Compressor total time pool 2 (main unit)
         range: hours
         point_id: 607
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, main unit.
       - label: Compressor total time cooling, heat pump 1
         range: hours
@@ -1923,10 +1924,12 @@ menus:
       - label: Compressor total time pool, heat pump 1
         range: hours
         point_id: 600
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 1.
       - label: Compressor total time pool 2, heat pump 1
         range: hours
         point_id: 601
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 1.
       - label: Total operating time, compressor cooling
         range: hours
@@ -1935,58 +1938,72 @@ menus:
       - label: Compressor total time pool, heat pump 2
         range: hours
         point_id: 594
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 2.
       - label: Compressor total time pool 2, heat pump 2
         range: hours
         point_id: 595
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 2.
       - label: Compressor total time pool, heat pump 3
         range: hours
         point_id: 588
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 3.
       - label: Compressor total time pool 2, heat pump 3
         range: hours
         point_id: 589
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 3.
       - label: Compressor total time pool, heat pump 4
         range: hours
         point_id: 582
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 4.
       - label: Compressor total time pool 2, heat pump 4
         range: hours
         point_id: 583
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 4.
       - label: Compressor total time pool, heat pump 5
         range: hours
         point_id: 576
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 5.
       - label: Compressor total time pool 2, heat pump 5
         range: hours
         point_id: 577
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 5.
       - label: Compressor total time pool, heat pump 6
         range: hours
         point_id: 570
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 6.
       - label: Compressor total time pool 2, heat pump 6
         range: hours
         point_id: 571
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 6.
       - label: Compressor total time pool, heat pump 7
         range: hours
         point_id: 564
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 7.
       - label: Compressor total time pool 2, heat pump 7
         range: hours
         point_id: 565
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 7.
       - label: Compressor total time pool, heat pump 8
         range: hours
         point_id: 558
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 8.
       - label: Compressor total time pool 2, heat pump 8
         range: hours
         point_id: 559
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 8.
       - label: Compressor total time energy storage, main unit (EP14)
         range: hours
@@ -5556,6 +5573,7 @@ menus:
         range: Off / Blocked / Level monitor
         point_id: 23144
     - id: 7.2.13
+      accessory_flags: [5184]
       title: Exhaust Air Module (S135)
       description: 'Settings for the S135 exhaust air module accessory. The S135 uses the compressor to extract energy from
         exhaust air for heating and hot water production.
@@ -5651,6 +5669,7 @@ menus:
 
         '
     - id: 7.2.15
+      accessory_flags: [5102, 6759, 6760, 6761]
       title: Humidity sensor (HTS)
       description: 'Settings for the HTS 40 wireless humidity and temperature sensor accessory. Up to four HTS 40 units
         can be installed, and each can be assigned to affect one or more climate systems (1-8) for humidity-based limits

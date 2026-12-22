@@ -44,6 +44,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 from urllib.parse import quote, urlparse
 
+from nibe_accessory_menus import accessory_menus_not_installed
 from nibe_connectivity_check import run_connectivity_check
 from nibe_mqtt_publisher import (
     BrowserTopic,
@@ -1678,7 +1679,27 @@ def update_system_detection(
     )
     _update_system_notice(entity_manager, detection)
     _regenerate_menus_if_family_changed(entity_manager, detection)
+    _regenerate_menus_if_accessories_changed(entity_manager)
     return detection
+
+
+def _regenerate_menus_if_accessories_changed(entity_manager: "EntityManager") -> None:
+    """Regenerate the Menus dashboard when an accessory was added or removed
+    since it was built (its flag point changed), so its menu follows."""
+    built = entity_manager.menu_dashboard_accessories
+    structure = entity_manager.menu_dashboard_structure
+    regenerate = entity_manager._on_enabled_state_change
+    if not isinstance(built, tuple) or not isinstance(structure, list) or regenerate is None:
+        return  # no dashboard built yet, or not in menus mode
+    now = accessory_menus_not_installed(structure, entity_manager.bulk_data)
+    if now == built:
+        return
+    # Recorded first, so one change regenerates once; the build records it again.
+    entity_manager.menu_dashboard_accessories = now
+    log_startup.info(  # pragma: no mutate
+        "Accessory menus changed (now reduced: %s): regenerating", ", ".join(now) or "none"
+    )
+    regenerate()
 
 
 def _regenerate_menus_if_family_changed(

@@ -110,7 +110,9 @@ configuration:
     name: Debug mode
     description: >-
       Enables the test suite button, flush dynamic map button, and result
-      sensor on the Management device. Independent of "Log level" above — this
+      sensor on the Management device, and shows every menu on the Nibe Menus
+      dashboard, also those for other hardware or accessories that are not
+      added. Independent of "Log level" above — this
       is the only setting that controls whether these entities are shown.
       Takes effect on the next add-on restart: turning it off also removes the
       entities, not just stops adding new ones.

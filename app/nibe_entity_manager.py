@@ -855,6 +855,11 @@ class EntityManager:
         # "not built yet" (None here). A poll that reads another family
         # regenerates the dashboard (update_system_detection).
         self.menu_dashboard_family: tuple[str | None] | None = None
+        # Ids of the accessory menus the last build reduced (see
+        # nibe_lovelace.accessory_menus_not_installed); None until one is built.
+        self.menu_dashboard_accessories: tuple[str, ...] | None = None
+        # The menu structure that build used, to compare against later bulk data.
+        self.menu_dashboard_structure: list | None = None
         self._last_alarm_count: int = -1  # -1 forces first log
         self._last_stats_key: tuple | None = None
         self._write_notification_active: bool = False

@@ -20,10 +20,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Troubleshooting note on the address the bridge connects from.** The controller's local API only
+  accepts connections from private IPv4 addresses; DOCS now says so under "Cannot connect to Nibe API".
+- **The Menus dashboard hides the pool compressor rows until a pool is added.**
+  The "Compressor total time pool" and "pool 2" rows of the main unit and heat pumps 1 to 8 in
+  the statistics menu (3.1.12) show only while the pool 1 or pool 2 accessory
+  is switched on; the dashboard follows when you switch one. When the switch
+  cannot be read, the rows stay.
+- **Debug mode shows every menu on the Nibe Menus dashboard.** The menus for
+  the other hardware family and for accessories that are not added are shown
+  too, to check them; their points that are not enabled show as "not enabled".
+- **The Menus dashboard hides the S135 menu until an S135 is added.**
+  The S135 exhaust air module menu (7.2.13) shows only its activation switch
+  until the accessory is added; the dashboard follows when you add or remove
+  one. When the switch cannot be read, the menu stays as it was.
 - **Compressor restrictions (661) names the active limits.** The sensor shows
   them in your language, for example "Inverter, High phase current", or
   "No limitations"; the number stays in `raw_value`. Limits the firmware does
   not name for every unit show as a number.
+
+### Fixed
+
+- **Menus mode, menu 1.2.3: the note no longer ties the ERS to air/water systems.**
+  The ERS installer manuals list the S1155 and S1255 as compatible besides the
+  VVM S320, VVM S325 and SMO S40, so an ERS on a ground-source heat pump is a
+  normal combination. The note and the FLM S45 settings now name the compatible
+  models from the manuals instead of a system type.
+
+### Changed
+
+- **Detected System names more models and drops guessed codes.** The heat
+  pump types 16, 18 and 30 to 33 were guesses that no system has shown (32 turned
+  out to be a VVM S320 on the controller point); they now read "unknown type N", so
+  a report can name them. S2060 and S2061 are named, and the controller point names
+  VVM S325, VVM S330, SVM S332, VVM S500, VVM S200, SMO S50, S1255, S1157, S1257,
+  S1357 and S1457. These names are matched to their code but have not been seen on
+  a system yet.
 
 ---
 

@@ -24,15 +24,11 @@ HEAT_PUMP_SIZE_POINT = 2472  # "Compressor size (EB101)": 12 on an S2125-12, 6 o
 # labels in nibe_entity_detection.VALUE_MAPPINGS. The comments name the series;
 # the size comes from point 2472.
 HEAT_PUMP_TYPE_FAMILY: dict[int, str] = {
-    16: "air_water",  # S2125
     17: "air_water",  # S2125
-    18: "air_water",  # S2125
     21: "air_water",  # F2040/F2050
     28: "air_water",  # F2120
-    30: "air_water",  # F2040
-    31: "air_water",  # F2040
-    32: "air_water",  # F2040
-    33: "air_water",  # F2040
+    81: "air_water",  # S2060
+    82: "air_water",  # S2061
 }
 
 # Controller type codes (point 2527) of models with the controller built in.
@@ -40,8 +36,11 @@ HEAT_PUMP_TYPE_FAMILY: dict[int, str] = {
 # units, so the controller alone says nothing about the family.
 CONTROLLER_TYPE_FAMILY: dict[int, str] = {
     55: "water_water",  # S1155
+    56: "water_water",  # S1255
     60: "water_water",  # S1156
     61: "water_water",  # S1256
+    62: "water_water",  # S1157
+    63: "water_water",  # S1257
     76: "water_water",  # S735
 }
 

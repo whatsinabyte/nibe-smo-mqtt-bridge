@@ -107,7 +107,7 @@ These are the only fields you need to get started.
 | `mode` | Which entities the bridge exposes at startup. See [Entity Modes](#entity-modes). | `essential` |
 | `mode_switch_behavior` | What happens to already-enabled entities when you switch to a different `mode`. `replace` reconciles the enabled set to exactly the new mode's points — anything enabled that isn't part of it, including entities you enabled manually via the Entity Manager card, gets disabled. `merge` only ever adds the new mode's points on top of what's already enabled; nothing is ever disabled by a mode change. Applies to every mode switch. No effect on a fresh install or restarting with the same mode. | `replace` |
 | `log_level` | Log verbosity. Does not affect which entities are exposed — see `debug_mode` below for diagnostic entities. Restart required. | `info` |
-| `debug_mode` | Unlocks diagnostic entities on the Management device (Flush Dynamic Map, Run Test Suite, Test Suite Result, Test API Connection, Connectivity Check Result) — a separate setting from `log_level`. Restart required. | `false` |
+| `debug_mode` | Unlocks diagnostic entities on the Management device (Flush Dynamic Map, Run Test Suite, Test Suite Result, Test API Connection, Connectivity Check Result) and, in `menus` mode, shows every menu on the Nibe Menus dashboard — including the menus of the other hardware family and of accessories that are not added; points of those menus that are not enabled show as "not enabled" — a separate setting from `log_level`. Restart required. | `false` |
 | `api_failure_threshold` | Consecutive failed polls before an HA notification appears | `3` |
 | `changelog_retention_days` | Days to retain Entity Manager changelog entries. Minimum 50 entries always kept, and firmware update entries are kept regardless of age. | `90` |
 | `remove_frontend` | Set to `true` before stopping the app to clean up Lovelace resources on shutdown. See [Uninstalling](#uninstalling). | `false` |
@@ -828,6 +828,7 @@ The MQTT integration must be configured in HA (Settings → Devices & Services �
 - Verify `nibe_host` is the correct IP address of your controller
 - Confirm the local API is enabled in Menu 7.5.15 on the controller
 - Test reachability: open `https://<nibe_host>:8443` in a browser — a certificate warning is normal
+- Check the address the bridge connects from: the controller's local API only accepts connections from private IPv4 addresses (`10.x.x.x`, `172.16.x.x` to `172.31.x.x`, `192.168.x.x` and `169.254.x.x`). A connection from any other range (a VPN overlay such as Tailscale, or a public address) or over IPv6 is refused, which looks like a network fault: the connection opens and is closed again. Run the bridge on the same private network as the controller, or route between the two with a private address on the bridge's side
 
 **Credentials error on startup**
 `nibe_username` and `nibe_password` must match the local API settings exactly. Passwords are case-sensitive.

@@ -93,10 +93,57 @@ class TestDetectSystem(unittest.TestCase):
         )
         self.assertEqual(det.heat_pump_label, "F2040/F2050-6")
 
-    def test_heat_pump_codes_without_a_confirmed_size_show_the_series(self):
-        self.assertEqual(sd.detect_system(40, 16).heat_pump_label, "S2125")
-        self.assertEqual(sd.detect_system(40, 18).heat_pump_label, "S2125")
-        self.assertEqual(sd.detect_system(40, 32).heat_pump_label, "F2040")
+    def test_heat_pump_codes_matched_to_a_model_show_the_series(self):
+        for code, label in ((81, "S2060"), (82, "S2061")):
+            det = sd.detect_system(40, code)
+            self.assertEqual(det.heat_pump_label, label)
+            self.assertEqual(det.family, "air_water")
+            self.assertTrue(det.recognised)
+
+    def test_guessed_heat_pump_codes_are_unknown(self):
+        """16, 18 and 30 to 33 were guesses that no system ever showed; they
+        report as unknown so that a real reading can name them."""
+        for code in (16, 18, 30, 31, 32, 33):
+            det = sd.detect_system(40, code)
+            self.assertIsNone(det.heat_pump_label)
+            self.assertEqual(det.unknown_codes, ((sd.HEAT_PUMP_TYPE_POINT, code),))
+            self.assertFalse(det.recognised)
+
+    def test_controllers_matched_to_a_model_show_the_series(self):
+        for code, label in (
+            (33, "VVM S325"),
+            (79, "VVM S330"),
+            (80, "SVM S332"),
+            (83, "VVM S500"),
+            (89, "SMO S50"),
+            (95, "VVM S200"),
+        ):
+            det = sd.detect_system(code, 0)
+            self.assertEqual(det.controller_label, label)
+            self.assertTrue(det.recognised)
+            # The controller alone does not say which family it serves.
+            self.assertIsNone(det.family)
+
+    def test_ground_source_controllers_with_the_heat_pump_built_in(self):
+        for code, label in ((56, "S1255"), (62, "S1157"), (63, "S1257")):
+            det = sd.detect_system(code, 0)
+            self.assertEqual(det.controller_label, label)
+            self.assertEqual(det.family, "water_water")
+            self.assertTrue(det.recognised)
+        for code, label in ((85, "S1457"), (94, "S1357")):
+            det = sd.detect_system(code, 0)
+            self.assertEqual(det.controller_label, label)
+            self.assertTrue(det.recognised)
+
+    def test_names_that_are_not_products_stay_unknown(self):
+        """Placeholder and test entries are not models and get no label."""
+        for code in (14, 24, 27, 29, 30, 86, 87, 88, 91, 92, 93, 96):
+            self.assertEqual(
+                sd.detect_system(code, 0).unknown_codes, ((sd.CONTROLLER_TYPE_POINT, code),)
+            )
+            self.assertEqual(
+                sd.detect_system(40, code).unknown_codes, ((sd.HEAT_PUMP_TYPE_POINT, code),)
+            )
 
     def test_a_heat_pump_code_is_not_a_controller_code(self):
         det = sd.detect_system(17, 0)

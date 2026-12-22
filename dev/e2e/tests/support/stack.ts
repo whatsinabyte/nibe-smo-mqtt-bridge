@@ -16,7 +16,7 @@ export const BRIDGE_CONTAINER = process.env.BRIDGE_CONTAINER || 'nibe-e2e-bridge
 export const HA_CONTAINER = process.env.HA_CONTAINER || 'nibe-e2e-homeassistant';
 export const MQTT_CONTAINER = process.env.MQTT_CONTAINER || 'nibe-e2e-mosquitto-1';
 export const FAKE_SUPERVISOR_TOKEN = 'e2e-fake-supervisor-token';
-const E2E_DIR = path.join(__dirname, '..', '..');
+export const E2E_DIR = path.join(__dirname, '..', '..');
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
