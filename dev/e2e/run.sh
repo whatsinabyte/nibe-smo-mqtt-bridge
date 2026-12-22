@@ -20,6 +20,8 @@
 #   ./run.sh              Fresh run: builds/starts everything, seeds HA, runs the test.
 #   ./run.sh --keep-open   Same, but skips teardown at the end (stack stays up for poking around).
 #   ./run.sh --down        Tear down only (equivalent to the README's "Tear down" section).
+#   ./run.sh -- ARGS...    Everything after -- goes to `npx playwright test`, e.g.
+#                          ./run.sh -- tests/menus-by-system.spec.ts
 #
 # Idempotency note (see README): re-running this script against an
 # already-seeded, still-running stack is fine — onboarding steps that are
@@ -35,12 +37,19 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 
 KEEP_OPEN=0
 DOWN_ONLY=0
-for arg in "$@"; do
+PLAYWRIGHT_ARGS=()
+while [ "$#" -gt 0 ]; do
+    arg=$1
+    shift
     case "$arg" in
+        --)
+            PLAYWRIGHT_ARGS=("$@")
+            break
+            ;;
         --keep-open) KEEP_OPEN=1 ;;
         --down) DOWN_ONLY=1 ;;
         -h|--help)
-            sed -n '2,31p' "$0" | sed 's/^# \{0,1\}//'
+            sed -n '2,33p' "$0" | sed 's/^# \{0,1\}//'
             exit 0
             ;;
         *)
@@ -226,7 +235,7 @@ fi
 
 echo "==> Running the Playwright test"
 set +e
-HA_URL=http://localhost:18123 npx playwright test
+HA_URL=http://localhost:18123 npx playwright test ${PLAYWRIGHT_ARGS[@]+"${PLAYWRIGHT_ARGS[@]}"}
 TEST_EXIT=$?
 set -e
 

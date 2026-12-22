@@ -1,0 +1,151 @@
+import { test, expect, request as pwRequest } from '@playwright/test';
+import { execSync } from 'child_process';
+import * as path from 'path';
+import {
+  E2E_DIR,
+  FAKE_SUPERVISOR_TOKEN,
+  DEFAULT_BRIDGE_ENV,
+  haNow,
+  recreateBridge,
+  savedMenuDashboardText,
+  savedMenuDashboardMtime,
+  setMockValue,
+} from './support/stack';
+
+/**
+ * Which menus the Menus dashboard shows for which kind of system.
+ *
+ * Each scenario brings up the mock controller as one kind of system (its
+ * dump, product name and the two type codes), puts the bridge in `menus`
+ * mode through the fake Supervisor, and reads the saved dashboard from Home
+ * Assistant's own storage. A menu tagged with a family in menu_structure.yaml
+ * must have its "Menu <id>" heading on the dashboard for that family and not
+ * for the other; with the family unknown nothing is filtered.
+ *
+ * On demand only (like the rest of this harness), not part of CI or the
+ * nightly run. Run just this spec with:
+ *   ./run.sh -- tests/menus-by-system.spec.ts
+ *
+ * One menu per tag, ids as in menu_structure.yaml:
+ *   4.11.3  Fan de-icing                (family: air_water)
+ *   7.2.25  NIBE PVT source             (family: water_water)
+ *   7.1.2.2 ground-source settings      (family: water_water)
+ */
+
+const AIR_WATER_ONLY = ['4.11.3'];
+const GROUND_SOURCE_ONLY = ['7.2.25', '7.1.2.2'];
+
+const S40_DUMP = '../../reference-dumps/all_points_en.json';
+const S1155_DUMP = '../../reference-dumps/all_points_en_s1155_issue82.json';
+
+interface Scenario {
+  name: string;
+  dump: string;
+  /** What the API reports as the product name; empty = none reported. */
+  productName: string;
+  /** Overrides for the type codes (2527 controller, 2471 heat pump). */
+  codes?: Record<number, number>;
+  shown: string[];
+  hidden: string[];
+}
+
+const SCENARIOS: Scenario[] = [
+  {
+    name: 'SMO S40 with an S2125 shows the air/water menus only',
+    dump: S40_DUMP,
+    productName: 'SMO S40',
+    shown: AIR_WATER_ONLY,
+    hidden: GROUND_SOURCE_ONLY,
+  },
+  {
+    name: 'S1155 ground source shows the ground-source menus only',
+    dump: S1155_DUMP,
+    productName: 'S1155',
+    shown: GROUND_SOURCE_ONLY,
+    hidden: AIR_WATER_ONLY,
+  },
+  {
+    // No name and codes that match nothing: the family stays unknown, and an
+    // unknown family filters nothing.
+    name: 'an unrecognised system shows every menu',
+    dump: S40_DUMP,
+    productName: '',
+    codes: { 2527: 0, 2471: 0 },
+    shown: [...AIR_WATER_ONLY, ...GROUND_SOURCE_ONLY],
+    hidden: [],
+  },
+];
+
+/** Recreate the mock controller as another system (its own dump and name). */
+function recreateMock(dump: string, productName: string): void {
+  execSync('docker compose up -d --no-deps --force-recreate mock-nibe-api', {
+    cwd: E2E_DIR,
+    env: { ...process.env, MOCK_DUMP: path.normalize(dump), MOCK_PRODUCT_NAME: productName },
+    stdio: 'ignore',
+  });
+}
+
+async function waitForMock(): Promise<void> {
+  const ctx = await pwRequest.newContext({ ignoreHTTPSErrors: true });
+  try {
+    await expect
+      .poll(
+        async () => {
+          try {
+            return (await ctx.get(`${process.env.MOCK_API_URL}/mock-control/last-request`)).ok();
+          } catch {
+            return false; // still starting: the connection is refused or dropped
+          }
+        },
+        { timeout: 60_000, message: 'the mock controller did not come back after being recreated' }
+      )
+      .toBe(true);
+  } finally {
+    await ctx.dispose();
+  }
+}
+
+test.describe.configure({ mode: 'serial' });
+
+test.afterAll(async () => {
+  // Back to the harness default (S40 dump, essential mode, no Supervisor).
+  recreateMock(S40_DUMP, 'SMO S40');
+  await waitForMock();
+  await recreateBridge(DEFAULT_BRIDGE_ENV);
+});
+
+for (const scenario of SCENARIOS) {
+  test(scenario.name, async () => {
+    test.setTimeout(600_000);
+    recreateMock(scenario.dump, scenario.productName);
+    await waitForMock();
+    for (const [point, value] of Object.entries(scenario.codes ?? {})) {
+      await setMockValue(point, value);
+    }
+
+    const recreatedAt = haNow();
+    await recreateBridge({
+      BRIDGE_OPTIONS: './bridge/options-menus.json',
+      BRIDGE_SUPERVISOR_TOKEN: FAKE_SUPERVISOR_TOKEN,
+    });
+
+    // The dashboard may be regenerated once more when the entities of this
+    // scenario's points settle, so poll the outcome rather than read once.
+    await expect
+      .poll(
+        async () => {
+          if (savedMenuDashboardMtime() < recreatedAt) return 'no dashboard saved yet';
+          const text = savedMenuDashboardText();
+          if (text.length < 10_000) return 'dashboard still empty';
+          const has = (id: string) => text.includes(`Menu ${id} `);
+          const wrong = [
+            ...scenario.shown.filter((id) => !has(id)).map((id) => `menu ${id} missing`),
+            ...scenario.hidden.filter(has).map((id) => `menu ${id} should be hidden`),
+          ];
+          return wrong.length ? wrong.join(', ') : 'ok';
+        },
+        { timeout: 300_000, intervals: [5_000], message: `wrong menus for: ${scenario.name}` }
+      )
+      .toBe('ok');
+  });
+}
