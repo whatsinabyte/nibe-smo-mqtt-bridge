@@ -30,7 +30,8 @@ import {
  *   4.11.3  Fan de-icing                (family: air_water)
  *   7.2.25  NIBE PVT source             (family: water_water)
  *   7.1.2.2 ground-source settings      (family: water_water)
- *   7.2.11  ERS heat exchanger          (accessory_flags: shown once an ERS is added)
+ *   7.2.11  ERS heat exchanger          (no accessory_flags: always shown)
+ *   S135    a row of 7.2.13             (accessory_flags: only once an S135 is added)
  *
  * A scenario can also change values while the bridge keeps running (`then`),
  * to check that the dashboard follows without a restart.
@@ -39,9 +40,13 @@ import {
 const AIR_WATER_ONLY = ['4.11.3'];
 const GROUND_SOURCE_ONLY = ['7.2.25', '7.1.2.2'];
 
-// 7.2.11 Vent. heat exchanger (ERS): shown only once an ERS is added (flag
-// 4940 and the other ERS flags, accessory_flags in menu_structure.yaml).
+// 7.2.11 Vent. heat exchanger (ERS) is never gated: the ERS has more than one
+// version, each with its own add switches.
 const ERS_MENU = '7.2.11';
+// A row of 7.2.13 Exhaust Air Module (S135) that is only on the dashboard once
+// an S135 is added (flag 5184, accessory_flags in menu_structure.yaml); the
+// menu heading is there either way. "text:" matches the dashboard's text.
+const S135_ROW = 'text:Defrosting sensor (S135-BT76';
 
 const S40_DUMP = '../../reference-dumps/all_points_en.json';
 const S1155_DUMP = '../../reference-dumps/all_points_en_s1155_issue82.json';
@@ -67,9 +72,9 @@ const SCENARIOS: Scenario[] = [
     name: 'SMO S40 with an S2125 shows the air/water menus only',
     dump: S40_DUMP,
     productName: 'SMO S40',
-    shown: AIR_WATER_ONLY,
-    // The ERS menu is also hidden: its flags read 0 on this dump.
-    hidden: [...GROUND_SOURCE_ONLY, ERS_MENU],
+    // The ERS menu is always there; the S135 rows only once an S135 is added.
+    shown: [...AIR_WATER_ONLY, ERS_MENU],
+    hidden: [...GROUND_SOURCE_ONLY, S135_ROW],
   },
   {
     name: 'S1155 ground source shows the ground-source menus only',
@@ -79,23 +84,23 @@ const SCENARIOS: Scenario[] = [
     hidden: AIR_WATER_ONLY,
   },
   {
-    name: 'adding an ERS (flag 4940) shows the ERS menu',
+    name: 'adding an S135 (flag 5184) shows its rows',
     dump: S40_DUMP,
     productName: 'SMO S40',
-    codes: { 4940: 1 },
-    shown: [...AIR_WATER_ONLY, ERS_MENU],
+    codes: { 5184: 1 },
+    shown: [...AIR_WATER_ONLY, ERS_MENU, S135_ROW],
     hidden: GROUND_SOURCE_ONLY,
   },
   {
     // The flag changes on a running bridge: no restart in between.
-    name: 'the ERS menu follows the flag while the bridge runs',
+    name: 'the S135 rows follow the flag while the bridge runs',
     dump: S40_DUMP,
     productName: 'SMO S40',
     shown: AIR_WATER_ONLY,
-    hidden: [ERS_MENU],
+    hidden: [S135_ROW],
     then: [
-      { codes: { 4940: 1 }, shown: [ERS_MENU], hidden: [] },
-      { codes: { 4940: 0 }, shown: [], hidden: [ERS_MENU] },
+      { codes: { 5184: 1 }, shown: [S135_ROW], hidden: [] },
+      { codes: { 5184: 0 }, shown: [], hidden: [S135_ROW] },
     ],
   },
   {
@@ -103,7 +108,7 @@ const SCENARIOS: Scenario[] = [
     dump: S40_DUMP,
     productName: 'SMO S40',
     options: './bridge/options-menus-debug.json',
-    shown: [...AIR_WATER_ONLY, ...GROUND_SOURCE_ONLY, ERS_MENU],
+    shown: [...AIR_WATER_ONLY, ...GROUND_SOURCE_ONLY, ERS_MENU, S135_ROW],
     hidden: [],
   },
   {
@@ -162,7 +167,8 @@ async function expectMenus(
         if (savedMenuDashboardMtime() < since) return 'no dashboard saved yet';
         const text = savedMenuDashboardText();
         if (text.length < 10_000) return 'dashboard still empty';
-        const has = (id: string) => text.includes(`Menu ${id} `);
+        const has = (id: string) =>
+          id.startsWith('text:') ? text.includes(id.slice(5)) : text.includes(`Menu ${id} `);
         const wrong = [
           ...shown.filter((id) => !has(id)).map((id) => `menu ${id} missing`),
           ...hidden.filter(has).map((id) => `menu ${id} should be hidden`),

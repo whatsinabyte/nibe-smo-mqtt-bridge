@@ -5474,7 +5474,6 @@ menus:
         point_id: 3151
         note: Live operating status of the groundwater pump.
     - id: 7.2.11
-      accessory_flags: [4940, 6215, 6216, 6217, 23129, 23130, 23131, 23132]
       title: Vent. heat exchanger (ERS)
       description: 'Settings for the ERS ventilation heat exchanger accessory, which recovers energy from the extract air.
         Fan speeds and the bypass temperature are set in menu 1.2.1, menu 7.1.4.1 and menu 7.1.4.4; this menu holds the per-unit

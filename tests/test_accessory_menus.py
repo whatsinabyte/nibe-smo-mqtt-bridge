@@ -96,9 +96,9 @@ class TestRealMenuStructure(unittest.TestCase):
         return self._find(self.menus, menu_id)["accessory_flags"]
 
     def test_nothing_added(self):
-        bulk = {p: {"raw_value": 0} for m in ("7.2.11", "7.2.13", "7.2.15") for p in self._flags(m)}
+        bulk = {p: {"raw_value": 0} for m in ("7.2.13", "7.2.15") for p in self._flags(m)}
         out = filter_menu_structure_by_accessories(self.menus, bulk)
-        self.assertIsNone(self._find(out, "7.2.11"))
+        self.assertEqual(self._find(out, "7.2.11"), self._find(self.menus, "7.2.11"))
         self.assertEqual([s["point_id"] for s in self._find(out, "7.2.13")["settings"]], [5184])
         self.assertEqual(
             len(self._find(out, "7.2.15")["settings"]),
@@ -106,7 +106,7 @@ class TestRealMenuStructure(unittest.TestCase):
         )
 
     def test_each_accessory_added_shows_its_menu_whole(self):
-        for menu_id in ("7.2.11", "7.2.13", "7.2.15"):
+        for menu_id in ("7.2.13", "7.2.15"):
             flags = self._flags(menu_id)
             bulk = {p: {"raw_value": 0} for p in flags}
             bulk[flags[0]] = {"raw_value": 1}
@@ -114,7 +114,9 @@ class TestRealMenuStructure(unittest.TestCase):
             self.assertEqual(self._find(out, menu_id), self._find(self.menus, menu_id), menu_id)
 
     def test_shared_ventilation_menus_are_never_gated(self):
-        for menu_id in ("1.2", "1.2.1", "1.2.3", "1.2.5", "1.2.6", "7.1.4"):
+        """Also the ERS menu: an ERS S40 has add switches of its own that the
+        REST API may not expose, so its menu is not gated on the S10/20/30 ones."""
+        for menu_id in ("1.2", "1.2.1", "1.2.3", "1.2.5", "1.2.6", "7.1.4", "7.2.11"):
             self.assertNotIn("accessory_flags", self._find(self.menus, menu_id), menu_id)
 
 
