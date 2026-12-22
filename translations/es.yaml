@@ -284,3 +284,9 @@ value_mappings:
   Waiting: Esperando
   Waiting for compressor stop: Esperando parada compresor
   Waiting for hot water: Esperando agua caliente
+  Brine flow: Caud col
+  High phase current: Corriente fase alta
+  Inverter: Inversor
+  Low pressure BP8: Presión baja BP8
+  Low pressure frost protection: Prot anticongelación presión baja
+  No limitations: Sin limitaciones

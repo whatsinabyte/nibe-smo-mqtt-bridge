@@ -259,3 +259,12 @@ value_mappings:
   Waiting: Изчакване
   Waiting for compressor stop: Изчакване на спиране на компресора
   Waiting for hot water: Изчакване на топла вода
+  Brine flow: Поток на антифриза
+  High discharge temperature: Висока темп на изпускане
+  High phase current: Силен фазов ток
+  Inverter: Инвертор
+  Low brine temperature: Ниска темп на антифриза
+  Low evaporator temperature: Ниска темп на изпарителя
+  Low pressure BP8: Ниско налягане BP8
+  Low pressure frost protection: Защита от замръзване при ниско налягане
+  No limitations: Няма ограничения

@@ -283,3 +283,12 @@ value_mappings:
   Waiting: Wachten
   Waiting for compressor stop: Wacht op compressorstop
   Waiting for hot water: Wacht op warmtapwater
+  Brine flow: Doorstroming bronsysteem
+  High discharge temperature: Hoge afvoertemperatuur
+  High phase current: Hoge fasestroom
+  Inverter: Omvormer
+  Low brine temperature: Lage temperatuur bronvloeistof
+  Low evaporator temperature: Lage verdampertemperatuur
+  Low pressure BP8: Lage druk BP8
+  Low pressure frost protection: Antivries lage druk
+  No limitations: Geen beperkingen

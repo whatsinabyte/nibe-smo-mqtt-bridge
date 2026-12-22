@@ -253,3 +253,12 @@ value_mappings:
   Waiting: Laukimas
   Waiting for compressor stop: Laukiama kompresoriaus sustojimo
   Waiting for hot water: Laukiama karšto vandens
+  Brine flow: Sūrymo srautas
+  High discharge temperature: Aukšta išpylimo temperatūra
+  High phase current: Aukšta fazinė srovė
+  Inverter: Inverteris
+  Low brine temperature: Žema sūrymo temperatūra
+  Low evaporator temperature: Žema garintuvo temperatūra
+  Low pressure BP8: Žemas slėgis BP8
+  Low pressure frost protection: Žemo slėgio apsauga nuo užšalimo
+  No limitations: Apribojimų nėra

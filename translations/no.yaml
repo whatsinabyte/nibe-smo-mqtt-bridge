@@ -274,3 +274,11 @@ value_mappings:
   Waiting: Venter
   Waiting for compressor stop: Venter på kompressorstopp
   Waiting for hot water: Venter på varmtvann
+  Brine flow: Volumstrøm kuldebærer
+  High discharge temperature: Høy hetgasstemperatur
+  High phase current: Høy fasestrøm
+  Low brine temperature: Lav kuldebærertemperatur
+  Low evaporator temperature: Lav fordampertemperatur
+  Low pressure BP8: Lavt trykk BP8
+  Low pressure frost protection: Lavtrykksfrostsikring
+  No limitations: Ingen begrensninger

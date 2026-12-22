@@ -291,3 +291,11 @@ value_mappings:
   Waiting: En attente
   Waiting for compressor stop: Attente arrêt compresseur
   Waiting for hot water: Attente eau chaude
+  Brine flow: Débit d'eau glycolée
+  High discharge temperature: Température décharge élevée
+  High phase current: Courant de phase élevé
+  Low brine temperature: Température eau glycolée basse
+  Low evaporator temperature: Température évaporateur basse
+  Low pressure BP8: Basse pression BP8
+  Low pressure frost protection: Protection antigel BP
+  No limitations: Aucune limitation

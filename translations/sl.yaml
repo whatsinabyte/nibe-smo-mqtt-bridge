@@ -250,3 +250,8 @@ value_mappings:
   Waiting: Čakanje
   Waiting for compressor stop: Čakanje na ustavitev kompresorja
   Waiting for hot water: Čakanje na toplo vodo
+  High discharge temperature: Visoka temperatura vročih par
+  High phase current: Visoki tok faze
+  Low pressure BP8: Nizek tlak BP8
+  Low pressure frost protection: Zaščita pred zmrzovanjem z nizkim tlakom
+  No limitations: Ni omejitev

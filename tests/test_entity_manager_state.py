@@ -849,6 +849,49 @@ class TestProcessAndPublishState(unittest.TestCase):
             "nibe/state/2022", "Hot water boost (Preheating)", retain=True
         )
 
+    def test_point_661_compressor_restrictions_lists_the_named_limits(self):
+        """661 is a bitmask of limits: no bit reads "No limitations", each
+        set bit its name, in bit order, comma-separated."""
+        em = _make_em()
+        info = self._entity_info(point_id=661, entity_type="sensor")
+        for raw, expected in (
+            (0, "No limitations"),
+            (1, "Inverter"),
+            (1 | 4 | 16384, "Inverter, High phase current, External power limiting"),
+            (
+                2 | 32 | 2048,
+                "Low brine temperature, Low evaporator temperature, Low pressure frost protection",
+            ),
+        ):
+            em._process_and_publish_state(info, raw, "", self._metadata(variable_size="u32"))
+            em.mqtt.publish.assert_any_call("nibe/state/661", expected, retain=True)
+
+    def test_point_661_bits_without_a_name_show_as_a_number(self):
+        """Bits 8, 64 and 512 are named in some firmware lists and not in
+        others, so they have no name: alone they show as the number, beside
+        a named limit they follow it."""
+        em = _make_em()
+        info = self._entity_info(point_id=661, entity_type="sensor")
+        meta = self._metadata(variable_size="u32")
+        em._process_and_publish_state(info, 8, "", meta)
+        em.mqtt.publish.assert_any_call("nibe/state/661", "8", retain=True)
+        em._process_and_publish_state(info, 1 | 8 | 64, "", meta)
+        em.mqtt.publish.assert_any_call("nibe/state/661", "Inverter, 72", retain=True)
+
+    def test_point_661_labels_are_translated_one_by_one(self):
+        em = _make_em()
+        em._value_translations = {
+            "Inverter": "Omvormer",
+            "High phase current": "Hoge fasestroom",
+            "No limitations": "Geen beperkingen",
+        }
+        info = self._entity_info(point_id=661, entity_type="sensor")
+        meta = self._metadata(variable_size="u32")
+        em._process_and_publish_state(info, 1 | 4, "", meta)
+        em.mqtt.publish.assert_any_call("nibe/state/661", "Omvormer, Hoge fasestroom", retain=True)
+        em._process_and_publish_state(info, 0, "", meta)
+        em.mqtt.publish.assert_any_call("nibe/state/661", "Geen beperkingen", retain=True)
+
     def test_point_2022_multiple_modes_exact_join_separator(self):
         """mutant 221: ' + '.join(modes) -> 'XX + XX'.join(modes). The
         existing 'combined_with_plus' test only checks assertIn('+', ...),
@@ -1088,6 +1131,11 @@ class TestProcessAndPublishStateProperties(unittest.TestCase):
             self._entity_info(point_id=2022), 1 << 12, "", self._metadata(maxValue=2**30)
         )
         self.assertEqual(em._pub.update_raw_value.call_args.args, (2022, 1 << 12))
+        em._pub.update_raw_value.reset_mock()
+        em._process_and_publish_state(
+            self._entity_info(point_id=661), 5, "", self._metadata(maxValue=0)
+        )
+        self.assertEqual(em._pub.update_raw_value.call_args.args, (661, 5))
         em._pub.update_raw_value.reset_mock()
         for kind in ("number", "switch", "binary_sensor"):
             em._process_and_publish_state(self._entity_info(entity_type=kind), 1, "", meta)

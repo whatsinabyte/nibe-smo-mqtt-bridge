@@ -270,3 +270,10 @@ value_mappings:
   Waiting: Čeká se
   Waiting for compressor stop: Čeká se na zastavení kompresoru
   Waiting for hot water: Čeká se na teplou vodu
+  High discharge temperature: Vysoká teplota výtlaku
+  High phase current: Vysoký fázový proud
+  Inverter: Invertor
+  Low evaporator temperature: Nízká teplota výparníku
+  Low pressure BP8: Nízký tlak BP8
+  Low pressure frost protection: Nízkotlaká ochrana proti mrazu
+  No limitations: Bez omezení

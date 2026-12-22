@@ -253,3 +253,10 @@ value_mappings:
   Waiting: Ootamine
   Waiting for compressor stop: Kompressori seiskamine ootamine
   Waiting for hot water: Sooja tarbevee ootamine
+  Brine flow: Külmakandja vooluhulk
+  High discharge temperature: Kõrge kuuma gaasi temperatuur
+  High phase current: Kõrge faasivool
+  Low evaporator temperature: Madal aurusti temperatuur
+  Low pressure BP8: Madal surve BP8
+  Low pressure frost protection: Madal surve, külmumiskaitse
+  No limitations: Piirangud puuduvad

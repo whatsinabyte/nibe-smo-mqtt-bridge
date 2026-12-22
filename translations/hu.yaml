@@ -261,3 +261,9 @@ value_mappings:
   Waiting: Várakozik
   Waiting for compressor stop: Várakozás a kompresszor leállására
   Waiting for hot water: Várakozás a meleg vízre
+  High discharge temperature: Magas folyadékág hőmérséklet
+  High phase current: Magas fázisáram
+  Low evaporator temperature: Alacsony elpárologtató hőm
+  Low pressure BP8: Alacsony nyomás BP8
+  Low pressure frost protection: Alacsony nyomású fagyvédelem
+  No limitations: Nincsenek korlátozások

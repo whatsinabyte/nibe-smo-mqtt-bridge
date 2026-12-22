@@ -1633,6 +1633,34 @@ def _input_only_labels(point_id: int, point_data: dict) -> dict[int, str] | None
     return labels
 
 
+# Compressor restrictions (point 661, a read-only u32): a bitmask of the reasons
+# the compressor is limited, one named bit each, from the firmware 4.15 value
+# list. Bits 8, 64 and 512 are named in some variants of that list and read
+# "No limitations" in another, so they have no name here and show as a number.
+COMPRESSOR_RESTRICTIONS_POINT = 661
+COMPRESSOR_NO_LIMITS_LABEL = "No limitations"
+COMPRESSOR_LIMIT_BITS: dict[int, str] = {
+    1: "Inverter",
+    2: "Low brine temperature",
+    4: "High phase current",
+    16: "High discharge temperature",
+    32: "Low evaporator temperature",
+    128: "Brine flow",
+    256: "Low pressure BP8",
+    1024: "Low brine inlet temperature",
+    2048: "Low pressure frost protection",
+    16384: "External power limiting",
+}
+
+
+def decode_compressor_limits(raw_value: int) -> tuple[list[str], int]:
+    """The named limits set in a compressor restrictions value, lowest bit
+    first, and the bits that have no name (0 when every set bit is named)."""
+    names = [label for bit, label in COMPRESSOR_LIMIT_BITS.items() if raw_value & bit]
+    unnamed = raw_value & ~sum(COMPRESSOR_LIMIT_BITS)
+    return names, unnamed
+
+
 def get_value_mapping(point_id: int, point_data: dict) -> dict[int, str] | None:
     """Return a {raw_int: label_str} mapping for a point, or None.
 

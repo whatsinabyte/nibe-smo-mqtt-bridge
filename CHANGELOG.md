@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Compressor restrictions (661) names the active limits.** The sensor shows
+  them in your language, for example "Inverter, High phase current", or
+  "No limitations"; the number stays in `raw_value`. Limits the firmware does
+  not name for every unit show as a number.
+
 ---
 
 ## [1.6.7] — 2026-12-21

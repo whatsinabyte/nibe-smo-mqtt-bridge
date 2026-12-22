@@ -278,3 +278,12 @@ value_mappings:
   Waiting: Bekleniyor
   Waiting for compressor stop: Kompresörün durması bekleniyor
   Waiting for hot water: Sıcak su bekleniyor
+  Brine flow: Salamura akışı
+  High discharge temperature: Yüksek tahliye sıcaklığı
+  High phase current: Yüksek fazlı akım
+  Inverter: İnvertör
+  Low brine temperature: Düşük brine sıcaklığı
+  Low evaporator temperature: Düşük evaporatör sıcklığı
+  Low pressure BP8: Düşük basınç BP8
+  Low pressure frost protection: Düşük basınçlı donma koruması
+  No limitations: Sınırlama yok

@@ -281,3 +281,12 @@ value_mappings:
   Waiting: Odottaa
   Waiting for compressor stop: Odottaa kompressorin pysähtymistä
   Waiting for hot water: Odottaa käyttövettä
+  Brine flow: LK virtaus
+  High discharge temperature: Korkea kuumakaasun lämpötila
+  High phase current: Korkea vaihevirta
+  Inverter: Invertteri
+  Low brine temperature: Matala lämmönkeruulämpötila
+  Low evaporator temperature: Matala höyrystimen lämpötila
+  Low pressure BP8: Matalapaine BP8
+  Low pressure frost protection: Matalapaineinen jäätymissuoja
+  No limitations: Ei rajoituksia

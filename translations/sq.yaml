@@ -278,3 +278,10 @@ value_mappings:
   Waiting: Duke pritur
   Waiting for compressor stop: Duke pritur ndalimin e kompresorit
   Waiting for hot water: Në pritje të ujit të ngrohtë
+  Brine flow: Prurja e lëngut të kolektorit
+  High phase current: Rrymë e lartë faze
+  Inverter: Inverteri
+  Low evaporator temperature: Temperaturë e ulët e avulluesit
+  Low pressure BP8: Presion i ulët BP8
+  Low pressure frost protection: Mbrojtja nga ngrirja me presion të ulët
+  No limitations: Pa kufizime

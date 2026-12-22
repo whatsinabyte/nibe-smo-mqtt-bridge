@@ -279,3 +279,9 @@ value_mappings:
   Waiting: Oczekiwanie
   Waiting for compressor stop: Oczekiwanie na zatrzymanie sprężarki
   Waiting for hot water: Oczekiwanie na ciepłą wodę
+  High phase current: Wysoki prąd fazowy
+  Inverter: Falownik
+  Low evaporator temperature: Niska temperatura parownika
+  Low pressure BP8: Niskie ciśnienie BP8
+  Low pressure frost protection: Ochrona przed zamarzaniem – niskie ciśnienie
+  No limitations: Bez ograniczeń

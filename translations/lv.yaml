@@ -253,3 +253,11 @@ value_mappings:
   Waiting: Gaida
   Waiting for compressor stop: Gaida kompresora apstāšanos
   Waiting for hot water: Gaida karsto ūdeni
+  Brine flow: AN plūsma
+  High discharge temperature: Augsta izvades temperatūra
+  High phase current: Augsta fāzes strāva
+  Inverter: Invertors
+  Low brine temperature: Zema AN temperatūra
+  Low evaporator temperature: Zema iztvaikotāja temperatūra
+  Low pressure frost protection: Zema spiediena pretaizsalšanas aizsardzība
+  No limitations: Nav ierobežojumu

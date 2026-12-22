@@ -254,3 +254,9 @@ value_mappings:
   Waiting: Очікування
   Waiting for compressor stop: Очікування зупинки компресора
   Waiting for hot water: Очікування гарячої води
+  Brine flow: Потік розсолу
+  High phase current: Високовольтний струм
+  Inverter: Інвертор
+  Low brine temperature: Низька температура розсолу
+  Low pressure BP8: Низький тиск BP8
+  No limitations: Немає обмежень

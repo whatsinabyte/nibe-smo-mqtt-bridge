@@ -285,3 +285,9 @@ value_mappings:
   Waiting: In attesa
   Waiting for compressor stop: In attesa dell'arresto del compressore
   Waiting for hot water: In attesa dell’acqua calda
+  High discharge temperature: Alta temperatura di scarico
+  High phase current: Corrente di fase elevata
+  Low brine temperature: Bassa temperatura glicole
+  Low evaporator temperature: Bassa temperatura evaporatore
+  Low pressure frost protection: Protezione antigelo bassa pressione
+  No limitations: Nessun limite

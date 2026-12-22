@@ -271,3 +271,11 @@ value_mappings:
   Waiting: Väntar
   Waiting for compressor stop: Väntar på att kompressorn ska stanna
   Waiting for hot water: Väntar på varmvatten
+  Brine flow: Köldbärarflöde
+  High discharge temperature: Hög hetgastemperatur
+  High phase current: Hög fasström
+  Low brine temperature: Låg köldbärartemperatur
+  Low evaporator temperature: Låg förångartemperatur
+  Low pressure BP8: Lågt tryck BP8
+  Low pressure frost protection: Lågtrycksfrysskydd
+  No limitations: Inga begränsningar

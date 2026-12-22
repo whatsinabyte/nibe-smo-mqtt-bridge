@@ -272,3 +272,12 @@ value_mappings:
   Waiting: Bíður
   Waiting for compressor stop: Beðið eftir stöðvun þjöppu
   Waiting for hot water: Beðið eftir heitu vatni
+  Brine flow: Flæði kælivökva
+  High discharge temperature: Hátt heitgashitastig
+  High phase current: Hár fasastraumur
+  Inverter: Áriðill
+  Low brine temperature: Lágt kælimiðilshitastig
+  Low evaporator temperature: Lágt eimishitastig
+  Low pressure BP8: Lágur þrýstingur BP8
+  Low pressure frost protection: Frostvörn fyrir lágþrýsting
+  No limitations: Engar takmarkanir

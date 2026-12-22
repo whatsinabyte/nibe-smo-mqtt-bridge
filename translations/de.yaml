@@ -291,3 +291,11 @@ value_mappings:
   Waiting: Wartet
   Waiting for compressor stop: Wartet auf Verdichterstopp
   Waiting for hot water: Warten auf Brauchwasser
+  Brine flow: WQM-Volumenstrom
+  High discharge temperature: Hohe Heißgastemperatur
+  High phase current: Hoher Phasenstrom
+  Low brine temperature: Niedrige WQM-Temperatur
+  Low evaporator temperature: Niedrige Verdampfertemperatur
+  Low pressure BP8: Niedriger Druck BP8
+  Low pressure frost protection: Niederdruck-Frostschutz
+  No limitations: Keine Begrenzungen

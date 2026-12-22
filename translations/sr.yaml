@@ -272,3 +272,11 @@ value_mappings:
   Waiting: Čekanje
   Waiting for compressor stop: Čekanje na zaustavljanje kompresora
   Waiting for hot water: Čeka se topla voda
+  Brine flow: Protok rasoline
+  High discharge temperature: Visoka temperatura vrućeg gasa
+  High phase current: Visoka fazna struja
+  Low brine temperature: Niska temperatura rasoline
+  Low evaporator temperature: Niska temperatura isparivača
+  Low pressure BP8: Nizak pritisak BP8
+  Low pressure frost protection: Zaštita od smrzavanja pri niskom pritisku
+  No limitations: Bez ograničenja

@@ -361,7 +361,7 @@ Every entity exposes static attributes from the firmware metadata, visible in th
 |---|---|
 | `default_value` | Factory default value in display units — e.g. `20 °C`. Useful for restoring after experimentation. |
 | `default_status` | Number, select and switch settings with a factory default only: `default` while the value equals it, and once it differs `✏️ default: 20 °C` — on/off for a switch, the option for a select, in your language. Follows the value live; the Nibe Menus tiles show it next to the value. |
-| `raw_value` | Selects, sensors whose states are labels (modes, statuses) and the status sensor 2022 only: the number the controller reports, as the state shows its label or text. Use it in templates and automations, since the labels change with your language. Follows the state; it may arrive a moment after it. |
+| `raw_value` | Selects, sensors whose states are labels (modes, statuses) and the status sensor 2022 and the compressor restrictions 661 only: the number the controller reports, as the state shows its label or text. Use it in templates and automations, since the labels change with your language. Follows the state; it may arrive a moment after it. |
 | `point_id` | The numeric register ID used internally by the bridge and the REST API. |
 | `modbus_register` | The Modbus register address — for cross-referencing with installer documentation. |
 | `modbus_register_type` | `input` or `holding`. Input and holding registers are numbered separately and some numbers exist in both, so a register is identified by the two together. With the Modbus integration (nibe_heatpump), input register *n* is its entity `…_3xxxx` with 30001 + *n*, holding register *n* `…_4xxxx` with 40001 + *n*. Absent for points without a Modbus register. |

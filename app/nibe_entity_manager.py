@@ -82,6 +82,8 @@ from nibe_attribution import (
 from nibe_caching import LRUCache
 from nibe_dynamic_map import DynamicPointEntry, DynamicPointMap
 from nibe_entity_detection import (
+    COMPRESSOR_NO_LIMITS_LABEL,
+    COMPRESSOR_RESTRICTIONS_POINT,
     MODES,
     UNSET_AT_MAX_POINTS,
     UNSET_MAX_VALUE,
@@ -89,6 +91,7 @@ from nibe_entity_detection import (
     apply_metadata_overrides,
     clean_string,
     create_entity_id,
+    decode_compressor_limits,
     detect_entity_type,
     firmware_fingerprint,
     get_value_mapping,
@@ -364,9 +367,10 @@ def decide_startup_action(
 def _state_shows_label(entity_type: str, point_id: int, mapping: dict | None) -> bool:
     """Whether an entity's state is a label (or text built from the value)
     rather than the number, so the number goes in a raw_value attribute: a
-    select, a sensor with a value mapping, and the status bitfield 2022."""
+    select, a sensor with a value mapping, and the bitfields 2022 and 661."""
     return entity_type == "select" or (
-        entity_type == "sensor" and (bool(mapping) or point_id == 2022)
+        entity_type == "sensor"
+        and (bool(mapping) or point_id in (2022, COMPRESSOR_RESTRICTIONS_POINT))
     )
 
 
@@ -2447,6 +2451,20 @@ class EntityManager:
                     state_value = f"{' + '.join(modes)} ({comp_state})"
                 else:
                     state_value = self._value_translations.get("Idle", "Idle")
+            except (ValueError, TypeError):
+                state_value = str(raw_value)
+        elif entity_type == "sensor" and point_id == COMPRESSOR_RESTRICTIONS_POINT:
+            # Compressor restrictions: one named bit per limit. Each label is
+            # translated on its own, as for 2022; bits without a name show as
+            # their number.
+            try:
+                names, unnamed = decode_compressor_limits(int(raw_value))
+                parts = [self._value_translations.get(label, label) for label in names]
+                if unnamed:
+                    parts.append(str(unnamed))
+                state_value = ", ".join(parts) or self._value_translations.get(
+                    COMPRESSOR_NO_LIMITS_LABEL, COMPRESSOR_NO_LIMITS_LABEL
+                )
             except (ValueError, TypeError):
                 state_value = str(raw_value)
         elif entity_type == "select":

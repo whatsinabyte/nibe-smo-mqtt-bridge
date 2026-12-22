@@ -5369,3 +5369,38 @@ class TestDetectionHelpersMutationGaps(unittest.TestCase):
         self.assertEqual(
             meaningful_default({**holding, "minValue": -10, "intDefaultValue": 20}, 1), 20
         )
+
+
+class TestDecodeCompressorLimits(unittest.TestCase):
+    """decode_compressor_limits: the bits of point 661 (compressor restrictions)."""
+
+    @given(st.integers(min_value=0, max_value=2**32 - 1))
+    def test_named_limits_and_unnamed_bits_add_up_to_the_value(self, raw):
+        from nibe_entity_detection import COMPRESSOR_LIMIT_BITS, decode_compressor_limits
+
+        names, unnamed = decode_compressor_limits(raw)
+        named_bits = [bit for bit, label in COMPRESSOR_LIMIT_BITS.items() if label in names]
+        self.assertEqual(sum(named_bits) + unnamed, raw)
+        self.assertEqual(unnamed & sum(COMPRESSOR_LIMIT_BITS), 0)
+        self.assertEqual(len(names), len(set(names)))
+
+    @given(st.sampled_from(sorted(__import__("nibe_entity_detection").COMPRESSOR_LIMIT_BITS)))
+    def test_each_named_bit_alone_gives_its_own_label(self, bit):
+        from nibe_entity_detection import COMPRESSOR_LIMIT_BITS, decode_compressor_limits
+
+        self.assertEqual(decode_compressor_limits(bit), ([COMPRESSOR_LIMIT_BITS[bit]], 0))
+
+    def test_no_bits_is_no_limits_and_the_unnamed_bits_are_kept(self):
+        from nibe_entity_detection import decode_compressor_limits
+
+        self.assertEqual(decode_compressor_limits(0), ([], 0))
+        self.assertEqual(decode_compressor_limits(8 | 64 | 512), ([], 584))
+        self.assertEqual(decode_compressor_limits(1 | 8), (["Inverter"], 8))
+
+    def test_the_bits_are_the_single_bits_of_the_firmware_list(self):
+        from nibe_entity_detection import COMPRESSOR_LIMIT_BITS
+
+        for bit in COMPRESSOR_LIMIT_BITS:
+            self.assertEqual(bit & (bit - 1), 0, bit)
+        for ambiguous in (8, 64, 512):
+            self.assertNotIn(ambiguous, COMPRESSOR_LIMIT_BITS)

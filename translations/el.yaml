@@ -291,3 +291,11 @@ value_mappings:
   Waiting: Σε αναμονή
   Waiting for compressor stop: Αναμονή για διακοπή του συμπιεστή
   Waiting for hot water: Αναμονή για ζεστό νερό
+  Brine flow: Ροή άλμης
+  High phase current: Υψηλό φάση ρεύμα
+  Inverter: Μετατροπέας
+  Low brine temperature: Θερμοκρασία Χαμηλό άλμη
+  Low evaporator temperature: Χαμηλή θερμοκρασία εξάτμισης
+  Low pressure BP8: 'Χαμηλή τιμή: πίεσηBP8'
+  Low pressure frost protection: Χαμηλή πίεση αντιπαγετική προστασία
+  No limitations: όχι περιορισμοί
