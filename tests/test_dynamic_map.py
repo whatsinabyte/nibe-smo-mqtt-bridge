@@ -424,16 +424,28 @@ class TestDetectInputEntityProperties(unittest.TestCase):
         point = self._point(pid)
         _detect_input_entity(point, point["metadata"])  # must not raise
 
+    @staticmethod
+    def _has_no_multi_state_labels(pid):
+        """True when the point has no label table that says it is not a 0/1 flag.
+
+        Both label tables count: a point in either one with labels other than
+        exactly 0 and 1 is a multi-state register, which is never a binary
+        sensor whatever its metadata shape.
+        """
+        import nibe_entity_detection as det
+
+        if pid in det._BINARY_SENSOR_EXCLUSIONS or pid in det.VALUE_MAPPINGS["input"]:
+            return False
+        labels = det.INPUT_ONLY_LABELS.get(pid)
+        return not labels or set(labels) == {0, 1}
+
     @given(
         _nibe_point_id.filter(
-            lambda p: (
-                p not in __import__("nibe_entity_detection")._BINARY_SENSOR_EXCLUSIONS
-                and p not in __import__("nibe_entity_detection").VALUE_MAPPINGS.get("input", {})
-            )
+            lambda p: TestDetectInputEntityProperties._has_no_multi_state_labels(p)
         )
     )
     def test_binary_shape_u8_0_1_no_unit_returns_binary_sensor(self, pid):
-        """Classic binary sensor shape (no VALUE_MAPPINGS override) → binary_sensor."""
+        """Classic binary sensor shape (no label table says otherwise) → binary_sensor."""
         from nibe_entity_detection import _detect_input_entity
 
         point = self._point(pid, var_size="u8", unit="", min_val=0, max_val=1)
