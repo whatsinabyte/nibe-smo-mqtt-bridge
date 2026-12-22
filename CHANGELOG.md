@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **The Menus dashboard hides the pool compressor rows until a pool is added.**
+  The "Compressor total time pool" and "pool 2" rows of heat pumps 1 to 8 in
+  the statistics menu (3.1.12) show only while the pool 1 or pool 2 accessory
+  is switched on; the dashboard follows when you switch one. When the switch
+  cannot be read, the rows stay.
 - **Debug mode shows every menu on the Nibe Menus dashboard.** The menus for
   the other hardware family and for accessories that are not added are shown
   too, to check them; their points that are not enabled show as "not enabled".

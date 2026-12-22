@@ -32,6 +32,7 @@ import {
  *   7.1.2.2 ground-source settings      (family: water_water)
  *   7.2.11  ERS heat exchanger          (no accessory_flags: always shown)
  *   S135    a row of 7.2.13             (accessory_flags: only once an S135 is added)
+ *   pool    rows of 3.1.12              (accessory_flags: only once pool 1 / pool 2 is added)
  *
  * A scenario can also change values while the bridge keeps running (`then`),
  * to check that the dashboard follows without a restart.
@@ -47,6 +48,12 @@ const ERS_MENU = '7.2.11';
 // an S135 is added (flag 5184, accessory_flags in menu_structure.yaml); the
 // menu heading is there either way. "text:" matches the dashboard's text.
 const S135_ROW = 'text:Defrosting sensor (S135-BT76';
+
+// The pool 1 and pool 2 compressor rows of heat pump 1 in the statistics menu
+// 3.1.12: on the dashboard only while the pool accessory is switched on (flags
+// 4538 and 4537); the rest of that menu is there either way.
+const POOL_ROW = 'text:Compressor total time pool, heat pump 1';
+const POOL2_ROW = 'text:Compressor total time pool 2, heat pump 1';
 
 const S40_DUMP = '../../reference-dumps/all_points_en.json';
 const S1155_DUMP = '../../reference-dumps/all_points_en_s1155_issue82.json';
@@ -74,7 +81,7 @@ const SCENARIOS: Scenario[] = [
     productName: 'SMO S40',
     // The ERS menu is always there; the S135 rows only once an S135 is added.
     shown: [...AIR_WATER_ONLY, ERS_MENU],
-    hidden: [...GROUND_SOURCE_ONLY, S135_ROW],
+    hidden: [...GROUND_SOURCE_ONLY, S135_ROW, POOL_ROW, POOL2_ROW],
   },
   {
     name: 'S1155 ground source shows the ground-source menus only',
@@ -108,8 +115,27 @@ const SCENARIOS: Scenario[] = [
     dump: S40_DUMP,
     productName: 'SMO S40',
     options: './bridge/options-menus-debug.json',
-    shown: [...AIR_WATER_ONLY, ...GROUND_SOURCE_ONLY, ERS_MENU, S135_ROW],
+    shown: [...AIR_WATER_ONLY, ...GROUND_SOURCE_ONLY, ERS_MENU, S135_ROW, POOL_ROW, POOL2_ROW],
     hidden: [],
+  },
+  {
+    name: 'adding pool 1 (flag 4538) shows the pool 1 rows and not the pool 2 rows',
+    dump: S40_DUMP,
+    productName: 'SMO S40',
+    codes: { 4538: 1 },
+    shown: [...AIR_WATER_ONLY, POOL_ROW],
+    hidden: [POOL2_ROW],
+  },
+  {
+    name: 'the pool rows follow the flags while the bridge runs',
+    dump: S40_DUMP,
+    productName: 'SMO S40',
+    shown: AIR_WATER_ONLY,
+    hidden: [POOL_ROW, POOL2_ROW],
+    then: [
+      { codes: { 4538: 1, 4537: 1 }, shown: [POOL_ROW, POOL2_ROW], hidden: [] },
+      { codes: { 4538: 0 }, shown: [POOL2_ROW], hidden: [POOL_ROW] },
+    ],
   },
   {
     // No name and codes that match nothing: the family stays unknown, and an

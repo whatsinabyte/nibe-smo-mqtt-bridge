@@ -1164,8 +1164,9 @@ def _build_menu_dashboard_config(
                      which points/entities EntityManager enables.
 
     A menu with `accessory_flags` whose flags all read 0 is reduced to its
-    switches (see nibe_accessory_menus); this too only
-    changes what the dashboard shows.
+    switches, and a setting with `accessory_flags` that all read 0 is left
+    out (see nibe_accessory_menus); this too only changes what the dashboard
+    shows.
 
     debug_mode : shows every menu, whatever the system: neither filter above
                      is applied. Points a menu lists that are not enabled

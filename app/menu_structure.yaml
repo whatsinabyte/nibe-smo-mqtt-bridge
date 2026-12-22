@@ -1922,10 +1922,12 @@ menus:
       - label: Compressor total time pool, heat pump 1
         range: hours
         point_id: 600
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 1.
       - label: Compressor total time pool 2, heat pump 1
         range: hours
         point_id: 601
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 1.
       - label: Total operating time, compressor cooling
         range: hours
@@ -1934,58 +1936,72 @@ menus:
       - label: Compressor total time pool, heat pump 2
         range: hours
         point_id: 594
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 2.
       - label: Compressor total time pool 2, heat pump 2
         range: hours
         point_id: 595
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 2.
       - label: Compressor total time pool, heat pump 3
         range: hours
         point_id: 588
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 3.
       - label: Compressor total time pool 2, heat pump 3
         range: hours
         point_id: 589
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 3.
       - label: Compressor total time pool, heat pump 4
         range: hours
         point_id: 582
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 4.
       - label: Compressor total time pool 2, heat pump 4
         range: hours
         point_id: 583
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 4.
       - label: Compressor total time pool, heat pump 5
         range: hours
         point_id: 576
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 5.
       - label: Compressor total time pool 2, heat pump 5
         range: hours
         point_id: 577
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 5.
       - label: Compressor total time pool, heat pump 6
         range: hours
         point_id: 570
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 6.
       - label: Compressor total time pool 2, heat pump 6
         range: hours
         point_id: 571
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 6.
       - label: Compressor total time pool, heat pump 7
         range: hours
         point_id: 564
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 7.
       - label: Compressor total time pool 2, heat pump 7
         range: hours
         point_id: 565
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 7.
       - label: Compressor total time pool, heat pump 8
         range: hours
         point_id: 558
+        accessory_flags: [4538]
         note: Total compressor hours spent on pool heating, heat pump 8.
       - label: Compressor total time pool 2, heat pump 8
         range: hours
         point_id: 559
+        accessory_flags: [4537]
         note: Total compressor hours spent on pool 2 heating, heat pump 8.
       - label: Compressor total time energy storage, main unit (EP14)
         range: hours
