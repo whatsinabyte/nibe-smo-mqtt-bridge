@@ -61,7 +61,7 @@ class TestDetectSystem(unittest.TestCase):
 
     def test_controller_codes_are_not_heat_pump_models(self):
         """#195: a VVM S320 reads 32 on the controller point, which is
-        F2040-12 on the heat pump point; the controller shows its own name and
+        an F2040 on the heat pump point; the controller shows its own name and
         the heat pump keeps its own."""
         det = sd.detect_system(32, 21)
         self.assertEqual(det.controller_label, "VVM S320")

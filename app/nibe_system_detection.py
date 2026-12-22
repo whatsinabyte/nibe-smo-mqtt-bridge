@@ -20,17 +20,18 @@ CONTROLLER_TYPE_POINT = 2527
 HEAT_PUMP_TYPE_POINT = 2471
 
 # Heat pump type codes (point 2471) of air/water units. Keep in step with the
-# labels in nibe_entity_detection.VALUE_MAPPINGS.
+# labels in nibe_entity_detection.VALUE_MAPPINGS. The comments name the series;
+# a size is given only where a report confirmed it (17, 21, 28).
 HEAT_PUMP_TYPE_FAMILY: dict[int, str] = {
-    16: "air_water",  # S2125-8
+    16: "air_water",  # S2125
     17: "air_water",  # S2125-12
-    18: "air_water",  # S2125-16
+    18: "air_water",  # S2125
     21: "air_water",  # F2050-6
     28: "air_water",  # F2120-12
-    30: "air_water",  # F2040-6
-    31: "air_water",  # F2040-8
-    32: "air_water",  # F2040-12
-    33: "air_water",  # F2040-16
+    30: "air_water",  # F2040
+    31: "air_water",  # F2040
+    32: "air_water",  # F2040
+    33: "air_water",  # F2040
 }
 
 # Controller type codes (point 2527) of models with the controller built in.
