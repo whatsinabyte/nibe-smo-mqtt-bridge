@@ -494,30 +494,39 @@ VALUE_MAPPINGS: dict[str, dict[int, dict]] = {
         # Point 3260, the read-only SG Ready status: see the "input" table.
         # Heat pump type (point 2471): the code carries the size. Sizes are
         # confirmed for 17 (S2125-12, read on a live system), 21 (F2050-6, two
-        # user reports) and 28 (F2120-12, one user report); the other codes show
-        # the series only.
+        # user reports) and 28 (F2120-12, one user report). S2060 (81) and S2061
+        # (82) are matched to the model name and have not been seen on a system
+        # yet. Any other code shows as "unknown type N", so a report can add it.
         2471: {
-            16: "S2125",
             17: "S2125-12",
-            18: "S2125",
             21: "F2050-6",
             28: "F2120-12",
-            30: "F2040",
-            31: "F2040",
-            32: "F2040",
-            33: "F2040",
+            81: "S2060",
+            82: "S2061",
         },
         # Controller type (point 2527): the series, never the size. 40 is read
         # on a live system, 55 on an S1155's own module; 32 (VVM S320), 60
-        # (S1156), 61 (S1256) and 76 (S735) come from user reports. The heat
-        # pump codes of 2471 are not controller codes.
+        # (S1156), 61 (S1256) and 76 (S735) come from user reports. The other
+        # codes are matched to the model name and have not been seen on a system
+        # yet. The heat pump codes of 2471 are not controller codes.
         2527: {
             32: "VVM S320",
+            33: "VVM S325",
             40: "SMO S40",
             55: "S1155",
+            56: "S1255",
             60: "S1156",
             61: "S1256",
+            62: "S1157",
+            63: "S1257",
             76: "S735",
+            79: "VVM S330",
+            80: "SVM S332",
+            83: "VVM S500",
+            85: "S1457",
+            89: "SMO S50",
+            94: "S1357",
+            95: "VVM S200",
         },
         4790: {0: "Off", 1: "Comfort", 2: "Saving", 3: "Saving PLUS"},
         # Smart Price Adaption "Affect room temp cooling" (menu 4.2.5): the same

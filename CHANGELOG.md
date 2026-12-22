@@ -16,6 +16,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "No limitations"; the number stays in `raw_value`. Limits the firmware does
   not name for every unit show as a number.
 
+### Changed
+
+- **Detected System names more models and drops guessed codes.** The heat
+  pump types 16, 18 and 30 to 33 were guesses that no system has shown (32 turned
+  out to be a VVM S320 on the controller point); they now read "unknown type N", so
+  a report can name them. S2060 and S2061 are named, and the controller point names
+  VVM S325, VVM S330, SVM S332, VVM S500, VVM S200, SMO S50, S1255, S1157, S1257,
+  S1357 and S1457. These names are matched to their code but have not been seen on
+  a system yet.
+
 ---
 
 ## [1.6.7] — 2026-12-21

@@ -23,15 +23,11 @@ HEAT_PUMP_TYPE_POINT = 2471
 # labels in nibe_entity_detection.VALUE_MAPPINGS. The comments name the series;
 # a size is given only where a report confirmed it (17, 21, 28).
 HEAT_PUMP_TYPE_FAMILY: dict[int, str] = {
-    16: "air_water",  # S2125
     17: "air_water",  # S2125-12
-    18: "air_water",  # S2125
     21: "air_water",  # F2050-6
     28: "air_water",  # F2120-12
-    30: "air_water",  # F2040
-    31: "air_water",  # F2040
-    32: "air_water",  # F2040
-    33: "air_water",  # F2040
+    81: "air_water",  # S2060
+    82: "air_water",  # S2061
 }
 
 # Controller type codes (point 2527) of models with the controller built in.
@@ -39,8 +35,11 @@ HEAT_PUMP_TYPE_FAMILY: dict[int, str] = {
 # units, so the controller alone says nothing about the family.
 CONTROLLER_TYPE_FAMILY: dict[int, str] = {
     55: "water_water",  # S1155
+    56: "water_water",  # S1255
     60: "water_water",  # S1156
     61: "water_water",  # S1256
+    62: "water_water",  # S1157
+    63: "water_water",  # S1257
     76: "water_water",  # S735
 }
 
