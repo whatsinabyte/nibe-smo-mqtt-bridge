@@ -9,14 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-### Changed
+---
 
-- **The heat pump name is built from the series and the compressor size.** The
-  type code (2471) gives the series and point 2472 the size, so the Detected
-  System sensor and the Heat pump type sensor read "S2125-12" from the real size
-  instead of a size assumed from the code. The F2040-6 and the F2050-6 share
-  code 21 and both read "F2040/F2050-6". The Detected System has a new
-  `heat_pump_size` attribute.
+## [1.6.8] — 2026-12-22
+
+The Menus dashboard follows what is added to the system: the S135 menu and the
+pool compressor rows stay hidden until the accessory is added, and debug mode shows
+everything. The Detected System names the heat pump from its series and its real
+compressor size.
 
 ### Added
 
@@ -39,16 +39,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   "No limitations"; the number stays in `raw_value`. Limits the firmware does
   not name for every unit show as a number.
 
-### Fixed
-
-- **Menus mode, menu 1.2.3: the note no longer ties the ERS to air/water systems.**
-  The ERS installer manuals list the S1155 and S1255 as compatible besides the
-  VVM S320, VVM S325 and SMO S40, so an ERS on a ground-source heat pump is a
-  normal combination. The note and the FLM S45 settings now name the compatible
-  models from the manuals instead of a system type.
-
 ### Changed
 
+- **The heat pump name is built from the series and the compressor size.** The
+  type code (2471) gives the series and point 2472 the size, so the Detected
+  System sensor and the Heat pump type sensor read "S2125-12" from the real size
+  instead of a size assumed from the code. The F2040-6 and the F2050-6 share
+  code 21 and both read "F2040/F2050-6". The Detected System has a new
+  `heat_pump_size` attribute.
 - **Detected System names more models and drops guessed codes.** The heat
   pump types 16, 18 and 30 to 33 were guesses that no system has shown (32 turned
   out to be a VVM S320 on the controller point); they now read "unknown type N", so
@@ -56,6 +54,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   VVM S325, VVM S330, SVM S332, VVM S500, VVM S200, SMO S50, S1255, S1157, S1257,
   S1357 and S1457. These names are matched to their code but have not been seen on
   a system yet.
+
+### Fixed
+
+- **Menus mode, menu 1.2.3: the note no longer ties the ERS to air/water systems.**
+  The ERS installer manuals list the S1155 and S1255 as compatible besides the
+  VVM S320, VVM S325 and SMO S40, so an ERS on a ground-source heat pump is a
+  normal combination. The note and the FLM S45 settings now name the compatible
+  models from the manuals instead of a system type.
 
 ---
 
