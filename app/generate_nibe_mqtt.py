@@ -288,8 +288,9 @@ def load_config(cli_args: argparse.Namespace | None = None) -> BridgeConfig:
         if v is None:
             return None
         try:
-            return int(str(v))
-        except ValueError:
+            # A JSON number may be written 30.0; int(str(30.0)) would refuse it.
+            return int(v) if isinstance(v, float) else int(str(v))
+        except (ValueError, OverflowError):
             deferred_warnings.append(f"options.json: {key}={v!r} is not a whole number — ignored")
             return None
 

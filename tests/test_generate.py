@@ -442,6 +442,16 @@ class TestLoadConfig(unittest.TestCase):
         self.assertEqual(cfg.api_port, 8443)
         self.assertEqual(cfg.poll_interval, 30)
 
+    def test_a_number_written_with_a_decimal_point_still_works(self):
+        cfg = self._load(options={"poll_interval": 60.0, "nibe_port": 9443.0})
+        self.assertEqual(cfg.poll_interval, 60)
+        self.assertEqual(cfg.api_port, 9443)
+
+    def test_infinity_is_ignored_not_raised(self):
+        cfg = self._load(options={"poll_interval": float("inf"), "mode": "menus"})
+        self.assertEqual(cfg.poll_interval, 30)
+        self.assertEqual(cfg.mode, "menus")
+
     def test_numbers_written_as_text_still_work(self):
         cfg = self._load(options={"nibe_port": "9443", "api_failure_threshold": "5"})
         self.assertEqual(cfg.api_port, 9443)
