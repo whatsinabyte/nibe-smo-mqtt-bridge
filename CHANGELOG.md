@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Stopping the add-on while it starts up** now ends cleanly. The stop signal was only handled once startup had finished, so a stop during startup ended the process at once and left every entity that had already been restored showing "online" with its last value. The handler is now set before startup, and an interrupted startup publishes the restored entities and the bridge as offline.
 - **A `nibe_ca_cert` that is a folder, or a file the add-on may not read, now stops the add-on with a message** naming the path, like a missing file does, instead of a traceback.
 - **A point enabled while the controller doesn't answer is no longer published available for a moment.** It is unavailable from the start, like every other entity during the outage.
 - **A number that is not a number in a hand-written `options.json` no longer drops the options after it.** The options are read in one block, so one bad value (`"nibe_port": "abc"`) skipped everything parsed after it, among them `nibe_ca_cert`, `mqtt_tls` and `mqtt_ca_cert`: the bridge then connected unverified and unencrypted and fell back to the default mode, with only a warning. The bad value is now ignored on its own, with a warning naming it. Home Assistant already validates the file, so this affects standalone installs.

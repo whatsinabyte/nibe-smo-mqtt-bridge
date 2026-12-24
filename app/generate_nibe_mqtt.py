@@ -1378,6 +1378,32 @@ def _run_startup_sequence(
     initial_mode: str,
     set_entity_manager: Callable,
 ) -> tuple:
+    """_startup_sequence, cleaning up when a stop signal interrupts it (the
+    handler turns SIGTERM into KeyboardInterrupt)."""
+    built: list[EntityManager] = []
+
+    def remember(entity_manager: EntityManager) -> None:
+        built.append(entity_manager)
+        set_entity_manager(entity_manager)
+
+    try:
+        return _startup_sequence(
+            cfg, api_client, mqtt_client, response, device_id, initial_mode, remember
+        )
+    except KeyboardInterrupt:
+        _abort_startup(built[0] if built else None, mqtt_client)
+        raise
+
+
+def _startup_sequence(
+    cfg: BridgeConfig,
+    api_client: NibeApiClient,
+    mqtt_client: Any,
+    response: dict,
+    device_id: str,
+    initial_mode: str,
+    set_entity_manager: Callable,
+) -> tuple:
     """Assemble all subsystems and bring the bridge to ready state.
 
     Steps (in order):
@@ -1741,6 +1767,39 @@ def _poll_loop(
 # ============================================================================
 
 
+def _publish_offline_availability(entity_manager: EntityManager | None, mqtt_client: Any) -> None:
+    """Publish 'offline' (retained) for every active entity and the bridge
+    itself, and wait briefly for the broker to confirm them."""
+    pending_publishes = []
+    if entity_manager is not None:
+        with entity_manager._active_entities_lock:
+            for entity_info in entity_manager.active_entities:
+                avail_topic = entity_info.get("availability_topic")
+                if avail_topic:
+                    result = mqtt_client.publish(avail_topic, "offline", retain=True)
+                    pending_publishes.append(result)
+    pending_publishes.append(mqtt_client.publish(MGMT_AVAIL_TOPIC, "offline", retain=True))
+
+    for pub in pending_publishes:
+        try:
+            pub.wait_for_publish(timeout=2.0)
+        except (ValueError, RuntimeError) as e:
+            # wait_for_publish() only raises these two.
+            log_mqtt.warning("Offline publish did not confirm: %s", e)  # pragma: no mutate
+
+
+def _abort_startup(entity_manager: EntityManager | None, mqtt_client: Any) -> None:
+    """Leave nothing looking alive after a stop signal during startup: the
+    entities restored so far and the bridge are published offline, and the
+    write executor is told to stop. (Before this the signal found only the
+    default handler, which ended the process at once and left every entity
+    "online" with its last value.)"""
+    log_startup.info("Stopped during startup — publishing offline availability...")
+    if entity_manager is not None:
+        entity_manager.begin_shutdown()
+    _publish_offline_availability(entity_manager, mqtt_client)
+
+
 def _shutdown(
     entity_manager: EntityManager,
     publisher: MqttDiscoveryPublisher,
@@ -1811,22 +1870,7 @@ def _shutdown(
             # pragma: no mutate end
 
     log_startup.info("Publishing offline availability...")  # pragma: no mutate
-    pending_publishes = []
-    with entity_manager._active_entities_lock:
-        for entity_info in entity_manager.active_entities:
-            avail_topic = entity_info.get("availability_topic")
-            if avail_topic:
-                result = mqtt_client.publish(avail_topic, "offline", retain=True)
-                pending_publishes.append(result)
-    pending_publishes.append(mqtt_client.publish(MGMT_AVAIL_TOPIC, "offline", retain=True))
-
-    for pub in pending_publishes:
-        try:
-            pub.wait_for_publish(timeout=2.0)
-        except (ValueError, RuntimeError) as e:
-            # wait_for_publish() only raises these two — see the analogous
-            # comment on the retained-topic clear above.
-            log_mqtt.warning("Offline publish did not confirm: %s", e)  # pragma: no mutate
+    _publish_offline_availability(entity_manager, mqtt_client)
 
     if remove_frontend:
         _cleanup_mqtt_retained(mqtt_client)
@@ -1903,21 +1947,10 @@ def main() -> None:
 
     atexit.register(_atexit_cleanup)
 
-    # ── Phase 2: startup sequence ─────────────────────────────────────────────
-    entity_manager, publisher, registry_watcher, mgmt_executor, test_executor = (
-        _run_startup_sequence(
-            cfg,
-            api_client,
-            mqtt_client,
-            response,
-            device_id,
-            initial_mode,
-            set_entity_manager,
-        )
-    )
-
     # ── Signal handlers: convert SIGTERM/SIGHUP into KeyboardInterrupt ────────
     # The add-on runs as a supervised container — no terminal, no Ctrl-C.
+    # Set before the startup sequence, which takes a while: a stop then found
+    # only the default handler, which ended the process at once.
     # KeyboardInterrupt is used purely as a lightweight internal shutdown signal.
     def _sigterm_handler(signum: int, _frame: Any) -> None:
         # pragma: no mutate start
@@ -1928,6 +1961,27 @@ def main() -> None:
 
     signal.signal(signal.SIGTERM, _sigterm_handler)
     signal.signal(signal.SIGHUP, _sigterm_handler)
+
+    # ── Phase 2: startup sequence ─────────────────────────────────────────────
+    try:
+        entity_manager, publisher, registry_watcher, mgmt_executor, test_executor = (
+            _run_startup_sequence(
+                cfg,
+                api_client,
+                mqtt_client,
+                response,
+                device_id,
+                initial_mode,
+                set_entity_manager,
+            )
+        )
+    except KeyboardInterrupt:
+        # _run_startup_sequence has published what there was offline.
+        shutting_down[0] = True
+        atexit.unregister(_atexit_cleanup)
+        _atexit_cleanup()
+        log_startup.info("Service stopped during startup")  # pragma: no mutate
+        return
 
     # ── Phase 3: poll loop ────────────────────────────────────────────────────
     with contextlib.suppress(KeyboardInterrupt):

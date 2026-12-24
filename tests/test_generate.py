@@ -9247,7 +9247,14 @@ class TestMain(unittest.TestCase):
     """main() wires the phases together; each phase has its own tests, so
     these patch them all and check only main's own logic."""
 
-    def _run_main(self, cli_level=None, cfg_level="warning", poll_side_effect=None, warnings=()):
+    def _run_main(
+        self,
+        cli_level=None,
+        cfg_level="warning",
+        poll_side_effect=None,
+        warnings=(),
+        startup_side_effect=None,
+    ):
         import generate_nibe_mqtt as gn
 
         args = MagicMock(log_level=cli_level, mode=None)
@@ -9263,7 +9270,12 @@ class TestMain(unittest.TestCase):
             patch.object(gn, "_register_thread_dump_signal"),
             patch.object(gn, "_resolve_initial_mode", return_value="menus") as calls["mode"],
             patch.object(gn, "_build_infrastructure", return_value=infra) as calls["infra"],
-            patch.object(gn, "_run_startup_sequence", return_value=subsystems) as calls["startup"],
+            patch.object(
+                gn,
+                "_run_startup_sequence",
+                return_value=subsystems,
+                side_effect=startup_side_effect,
+            ) as calls["startup"],
             patch.object(gn, "_poll_loop", side_effect=poll_side_effect) as calls["poll"],
             patch.object(gn, "_shutdown") as calls["shutdown"],
             patch.object(gn.atexit, "register") as calls["atexit"],
@@ -9316,6 +9328,29 @@ class TestMain(unittest.TestCase):
                 handler(signum, None)
         calls["shutdown"].assert_called_once()
 
+    def test_the_signal_handlers_are_set_before_the_startup_sequence(self):
+        """Startup takes a while; a stop signal then found only the default
+        handler, which ended the process at once."""
+        import generate_nibe_mqtt as gn
+
+        seen = []
+
+        def startup(*_args):
+            seen.append(gn.signal.signal.call_count)
+            return tuple(MagicMock() for _ in range(5))
+
+        self._run_main(startup_side_effect=startup)
+        self.assertEqual(seen, [2])
+
+    def test_a_stop_during_startup_disconnects_without_the_normal_shutdown(self):
+        calls, _cfg, infra, _ = self._run_main(startup_side_effect=KeyboardInterrupt)
+        mqtt_client = infra[1]
+        calls["poll"].assert_not_called()
+        calls["shutdown"].assert_not_called()
+        mqtt_client.loop_stop.assert_called_once_with()
+        mqtt_client.disconnect.assert_called_once_with()
+        self.assertTrue(infra[4][0] is not None)
+
     def test_atexit_cleanup_swallows_a_failing_disconnect(self):
         calls, _cfg, infra, _ = self._run_main()
         mqtt_client = infra[1]
@@ -9327,3 +9362,81 @@ class TestMain(unittest.TestCase):
         with self.assertLogs("nibe.api", level="WARNING") as logs:
             self._run_main(warnings=["mode='x' is not valid"])
         self.assertIn("mode='x' is not valid", logs.output[0])
+
+
+class TestStopDuringStartup(unittest.TestCase):
+    """A stop signal during startup leaves no entity looking alive."""
+
+    def test_abort_publishes_the_restored_entities_and_the_bridge_offline(self):
+        import generate_nibe_mqtt as gn
+
+        em = _make_em()
+        em.active_entities_by_id = {
+            1: {"availability_topic": "a/1"},
+            2: {"availability_topic": "a/2"},
+            3: {"availability_topic": None},
+        }
+        mqtt = MagicMock()
+        gn._abort_startup(em, mqtt)
+        topics = sorted(c.args[0] for c in mqtt.publish.call_args_list)
+        self.assertEqual(topics, sorted(["a/1", "a/2", gn.MGMT_AVAIL_TOPIC]))
+        for call in mqtt.publish.call_args_list:
+            self.assertEqual(call.args[1], "offline")
+            self.assertTrue(call.kwargs["retain"])
+        self.assertTrue(em._shutdown_event.is_set())
+
+    def test_abort_without_an_entity_manager_still_publishes_the_bridge_offline(self):
+        import generate_nibe_mqtt as gn
+
+        mqtt = MagicMock()
+        gn._abort_startup(None, mqtt)
+        mqtt.publish.assert_called_once_with(gn.MGMT_AVAIL_TOPIC, "offline", retain=True)
+
+    def test_an_interrupted_startup_publishes_offline_for_the_manager_it_built(self):
+        import generate_nibe_mqtt as gn
+
+        em = MagicMock()
+
+        def interrupted(*args):
+            args[-1](em)  # the entity manager was built...
+            raise KeyboardInterrupt  # ...then the stop signal came
+
+        with (
+            patch.object(gn, "_startup_sequence", side_effect=interrupted),
+            patch.object(gn, "_abort_startup") as abort,
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            gn._run_startup_sequence(
+                MagicMock(), MagicMock(), MagicMock(), {}, "d", "menus", MagicMock()
+            )
+        abort.assert_called_once()
+        self.assertIs(abort.call_args.args[0], em)
+
+    def test_an_interrupt_before_the_manager_exists_aborts_without_one(self):
+        import generate_nibe_mqtt as gn
+
+        with (
+            patch.object(gn, "_startup_sequence", side_effect=KeyboardInterrupt),
+            patch.object(gn, "_abort_startup") as abort,
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            gn._run_startup_sequence(
+                MagicMock(), MagicMock(), MagicMock(), {}, "d", "menus", MagicMock()
+            )
+        self.assertIsNone(abort.call_args.args[0])
+
+    def test_the_manager_is_still_passed_on_to_the_caller(self):
+        import generate_nibe_mqtt as gn
+
+        em, passed = MagicMock(), MagicMock()
+
+        def sequence(*args):
+            args[-1](em)
+            return ("done",)
+
+        with patch.object(gn, "_startup_sequence", side_effect=sequence):
+            result = gn._run_startup_sequence(
+                MagicMock(), MagicMock(), MagicMock(), {}, "d", "menus", passed
+            )
+        self.assertEqual(result, ("done",))
+        passed.assert_called_once_with(em)
