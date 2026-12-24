@@ -67,6 +67,22 @@ class TestLoadSaveSnapshotsRoundtrip(unittest.TestCase):
         result = em._load_snapshots(path=self._path)
         self.assertEqual(result, [])
 
+    def test_load_skips_entries_that_are_not_objects(self):
+        with open(self._path, "w") as f:
+            json.dump(["x", 3, None, {"name": "ok", "point_ids": [1]}], f)
+        em = _make_em()
+        self.assertEqual(em._load_snapshots(path=self._path), [{"name": "ok", "point_ids": [1]}])
+
+    def test_restore_reads_odd_point_ids_as_none_saved(self):
+        for odd in ("abc", 5, None, [[1], True, "2"]):
+            with self.subTest(point_ids=odd):
+                with open(self._path, "w") as f:
+                    json.dump([{"name": "s", "point_ids": odd}], f)
+                em = _make_em()
+                em._applied_mode_known = "essential"
+                ok, _msg = em.restore_snapshot("s", path=self._path)
+                self.assertTrue(ok)
+
     def test_save_defaults_to_production_snapshots_file_path(self):
         """_save_snapshots(snaps) with no explicit path — the default
         parameter path — must use _SNAPSHOTS_FILE ('/data/snapshots.json'),

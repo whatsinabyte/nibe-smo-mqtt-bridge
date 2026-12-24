@@ -6357,7 +6357,7 @@ class EntityManager:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
             if isinstance(data, list):
-                return data
+                return [s for s in data if isinstance(s, dict)]
         except (OSError, json.JSONDecodeError):
             pass
         return []
@@ -6475,7 +6475,12 @@ class EntityManager:
                 "then restore."
             )
 
-        saved_ids = set(snapshot.get("point_ids", []))
+        listed = snapshot.get("point_ids")
+        saved_ids = (
+            {i for i in listed if isinstance(i, int) and not isinstance(i, bool)}
+            if isinstance(listed, list)
+            else set()
+        )
         firmware_ids = set(self.all_points_by_id.keys())
         valid_ids = saved_ids & firmware_ids
         missing = saved_ids - firmware_ids
