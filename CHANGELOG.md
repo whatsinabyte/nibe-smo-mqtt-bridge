@@ -15,6 +15,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A point enabled while the controller doesn't answer is no longer published available for a moment.** It is unavailable from the start, like every other entity during the outage.
 - **A number that is not a number in a hand-written `options.json` no longer drops the options after it.** The options are read in one block, so one bad value (`"nibe_port": "abc"`) skipped everything parsed after it, among them `nibe_ca_cert`, `mqtt_tls` and `mqtt_ca_cert`: the bridge then connected unverified and unencrypted and fell back to the default mode, with only a warning. The bad value is now ignored on its own, with a warning naming it. Home Assistant already validates the file, so this affects standalone installs.
 - **A snapshot name is limited to 40 characters**, as many as the card's name field takes. The command topic is open to any MQTT client, and a name was saved, logged and published in the retained snapshot list however long it was.
+- **A snapshot command with a name over 40 characters, or a field of the wrong type, is ignored cleanly.** Restore and delete logged and echoed such a name at whatever length was sent, and a number or null where text belongs raised an error with a traceback in the log.
+- **A compressor size that reads as not available is no longer shown in the heat pump's name.** A reading of 0 or below (a register's -32768) would have given a name like "S2125--32768".
 
 ---
 

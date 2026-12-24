@@ -136,3 +136,9 @@ def atomic_write_text(path: str, payload: str) -> None:
         with contextlib.suppress(OSError):
             os.unlink(tmp)
         raise
+
+
+# Longest snapshot name, as many characters as the card's name field takes. The
+# command topic is open to any MQTT client, and a name is published in the
+# retained snapshot list, logged and sent back in the result.
+SNAPSHOT_NAME_MAX = 40

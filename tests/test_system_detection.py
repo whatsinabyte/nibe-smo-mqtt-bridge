@@ -75,8 +75,13 @@ class TestDetectSystem(unittest.TestCase):
         """The label is the series; point 2472 gives the size."""
         self.assertEqual(sd.with_size("S2125", 12), "S2125-12")
         self.assertEqual(sd.with_size("F2040/F2050", 6), "F2040/F2050-6")
-        for no_size in (None, 0, True, "12", 1.5):
+        for no_size in (None, 0, True, "12", 1.5, -1, -32768):
             self.assertEqual(sd.with_size("S2125", no_size), "S2125", no_size)
+
+    def test_a_not_available_reading_is_not_shown_as_a_size(self):
+        det = sd.detect_system(40, 21, heat_pump_size=-32768)
+        self.assertIsNone(det.heat_pump_size)
+        self.assertEqual(det.heat_pump_label, "F2040/F2050")
 
     def test_a_size_does_not_name_an_unknown_code(self):
         det = sd.detect_system(40, 99, heat_pump_size=12)

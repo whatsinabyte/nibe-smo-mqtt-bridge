@@ -12213,6 +12213,43 @@ class TestHandleSnapshotCmd(unittest.TestCase):
             )
         )
 
+    def test_a_name_longer_than_the_limit_is_ignored_for_every_action(self):
+        """No snapshot can have such a name; it must not be logged or echoed in
+        the result at the sender's length."""
+        for action in ("save", "restore", "delete"):
+            with self.subTest(action=action):
+                with (
+                    patch.object(self.em, "save_snapshot") as ms,
+                    patch.object(self.em, "restore_snapshot") as mr,
+                    patch.object(self.em, "delete_snapshot") as md,
+                    self.assertLogs("nibe.commands", level="ERROR"),
+                ):
+                    self._send({"action": action, "name": "x" * 41})
+                for m in (ms, mr, md):
+                    m.assert_not_called()
+                self.em.mqtt.publish.assert_not_called()
+
+    def test_a_name_of_exactly_the_limit_is_accepted(self):
+        with patch.object(self.em, "delete_snapshot", return_value=(True, "ok")) as md:
+            self._send({"action": "delete", "name": "x" * 40})
+        md.assert_called_once_with("x" * 40)
+
+    def test_fields_of_the_wrong_type_do_not_raise(self):
+        """A number or null where text belongs reads as missing, not as an
+        AttributeError with a traceback in the log."""
+        for payload in (
+            {"action": 5, "name": "Test"},
+            {"action": None, "name": None},
+            {"action": "restore", "name": "Test", "mode": 7},
+        ):
+            with self.subTest(payload=payload):
+                with (
+                    patch.object(self.em, "restore_snapshot", return_value=(True, "ok")),
+                    patch("nibe_ha_integration.log_commands.exception") as exc,
+                ):
+                    self._send(payload)
+                exc.assert_not_called()
+
     def test_successful_action_logs_final_result_line(self):
         with (
             patch.object(self.em, "save_snapshot", return_value=(True, "Saved as Test")),

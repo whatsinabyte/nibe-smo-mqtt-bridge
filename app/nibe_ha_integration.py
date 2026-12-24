@@ -58,7 +58,7 @@ from nibe_system_detection import (
     describe,
 )
 from nibe_test_runner import run_test_suite
-from nibe_utils import as_object
+from nibe_utils import SNAPSHOT_NAME_MAX, as_object
 from nibe_utils import fmt_ts as _fmt_ts
 
 if TYPE_CHECKING:
@@ -1430,14 +1430,27 @@ class ManagementCommandHandler:
             # pragma: no mutate end
             return
 
-        action = cmd.get("action", "").strip().lower()
-        name = cmd.get("name", "").strip()
+        # A field of another type (a number, null) is as good as missing.
+        def _text(key: str, default: str = "") -> str:
+            value = cmd.get(key, default)
+            return value.strip() if isinstance(value, str) else default
+
+        action = _text("action").lower()
+        name = _text("name")
+        if len(name) > SNAPSHOT_NAME_MAX:
+            # No snapshot can have such a name, and it would be logged and
+            # echoed in the result at whatever length the sender chose.
+            log_commands.error(
+                "snapshot_cmd: name longer than %d characters — ignored",  # pragma: no mutate
+                SNAPSHOT_NAME_MAX,
+            )
+            return
 
         def _do() -> None:
             if action == "save":
                 ok, msg = self._em.save_snapshot(name)
             elif action == "restore":
-                mode = cmd.get("mode", "flush").strip().lower()
+                mode = _text("mode", "flush").lower()
                 if mode not in ("flush", "merge"):
                     # pragma: no mutate start
                     log_commands.error(

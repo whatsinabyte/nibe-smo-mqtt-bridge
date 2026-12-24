@@ -106,7 +106,7 @@ from nibe_system_detection import (
     heat_pump_size_from_bulk_data,
     with_size,
 )
-from nibe_utils import as_object, atomic_write_text
+from nibe_utils import SNAPSHOT_NAME_MAX, as_object, atomic_write_text
 from nibe_utils import fmt_ts as _fmt_ts
 
 log_api = logging.getLogger("nibe.api")
@@ -203,10 +203,6 @@ _RUNNING_TOTALS_SAVE_S = 3600  # how often the last values are written to disk
 # S135 (802). See _check_firmware_update.
 _FIRMWARE_VERSION_POINTS = (2509, 2453, 14987, 802)
 _SNAPSHOTS_MAX = 10  # maximum number of named snapshots
-# Longest snapshot name, as many characters as the card's name field takes. The
-# command topic is open to any MQTT client, and every name is published in the
-# retained snapshot list, logged and sent back in the result.
-_SNAPSHOT_NAME_MAX = 40
 _APPLIED_MODE_TIMEOUT_S = 5  # seconds to wait for the retained applied_mode
 # message — a single topic, not a full scan, so
 # far shorter than _MQTT_SCAN_TIMEOUT_S. Only
@@ -6360,8 +6356,8 @@ class EntityManager:
         name = name.strip()
         if not name:
             return False, "Snapshot name must not be empty."
-        if len(name) > _SNAPSHOT_NAME_MAX:
-            return False, f"Snapshot name must be at most {_SNAPSHOT_NAME_MAX} characters."
+        if len(name) > SNAPSHOT_NAME_MAX:
+            return False, f"Snapshot name must be at most {SNAPSHOT_NAME_MAX} characters."
 
         # _em_lock: mqtt_enabled_points is mutated by _enable_entity_locked/
         # _disable_entity_locked on other mgmt_executor worker threads (the
