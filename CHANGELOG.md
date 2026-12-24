@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **The e2e harness's wait for Home Assistant** (`run.sh` and `stacks.sh`) could never fail: when curl cannot connect it prints `000` and exits non-zero, and the fallback `|| echo 000` appended a second `000`, so `000000` counted as an answer. The wait ended on its first try and its "did not come up" error was unreachable. Developer tooling only.
 - **Menu notes on the Nibe Menus dashboard** no longer say that a setting or menu has no register (the diagram's heating and hot water switches, menu 7.1.4.3, EEBUS, the SMO S40's 30-85 °C hot water range) or guess why NIBE documents a wider range for the power at DOT. The reference data comes from one installation, so it cannot show that a register is absent elsewhere.
 - **Odd value ranges and stored tables in the dynamic-point map** no longer stop startup or exhaust memory. A switch or select whose range was a float (`0.0`), null or text raised while the table was built, a range of billions was enumerated into memory, a retained table nested too deeply raised, and entries holding non-number point ids were kept and failed later. Ranges that cannot be used fall back to a two-value switch, and such entries are skipped.
 - **A negative system type reading** (a register's "not available", -32768) is no longer reported as an unknown system type. It raised a "System type not recognised" notification asking you to open an issue with a meaningless code; it now counts as not read.
