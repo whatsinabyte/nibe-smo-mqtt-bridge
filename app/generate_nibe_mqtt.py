@@ -1533,7 +1533,7 @@ def _run_startup_sequence(
             lovelace_thread=lovelace_thread,
         )
     else:
-        remove_menu_dashboard()
+        remove_menu_dashboard(publisher)
 
     # ── Initial stats ─────────────────────────────────────────────────────────
     update_stats_and_health(entity_manager, publisher)

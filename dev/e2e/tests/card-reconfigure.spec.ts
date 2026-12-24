@@ -60,7 +60,8 @@ test('re-applying the card config keeps an open details modal on its point', asy
   await expect(firstRow).toBeVisible({ timeout: 60_000 });
   const pointId = await firstRow.getAttribute('data-id');
 
-  await firstRow.locator('button[data-action="details"]').click();
+  // The row itself opens the details (there is no Details button).
+  await firstRow.locator('td').nth(3).click();
   const details = card.locator('#details-modal');
   await expect(details).toBeVisible({ timeout: 10_000 });
 

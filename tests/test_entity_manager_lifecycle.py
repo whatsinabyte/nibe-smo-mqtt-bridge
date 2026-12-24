@@ -2331,6 +2331,20 @@ class TestRepublishRetainedState(unittest.TestCase):
         em._pub.forget_published_hashes.assert_called_once_with(100)
         em._pub.publish_entity_discovery.assert_called_once_with(point, em.bulk_data)
 
+    def test_republishes_the_menu_links_for_the_card(self):
+        """The card's Menu buttons come from a retained topic like the rest
+        of its state: a broker that lost it must get it back on reconnect."""
+        em, _ = self._em()
+        with (
+            patch.object(em, "_persist_wanted_points"),
+            patch.object(em, "_persist_reclassified_points"),
+            patch.object(em, "_persist_dynamic_map"),
+            patch.object(em, "_persist_active_dynamic"),
+            patch.object(em, "publish_snapshots"),
+        ):
+            em.republish_retained_state()
+        em._pub.republish_menu_links.assert_called_once_with()
+
     def test_republishes_management_catalog_and_card_state(self):
         from nibe_mqtt_publisher import BrowserTopic
 

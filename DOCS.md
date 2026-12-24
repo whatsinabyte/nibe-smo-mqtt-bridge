@@ -582,14 +582,15 @@ If you manually delete the Nibe Bridge dashboard, restart the app — it recreat
 - **Filters** — by type, status (enabled/disabled), and access (writable/read-only)
 - **Sorting** — click any column header; click again to reverse
 - **Enable / disable** — individually or in bulk via checkboxes
-- **Entity details** — full metadata including Modbus register, unit, value range, divisor, factory default, and last metadata update time
+- **Entity details** — tap a row (or card on a phone) for the full metadata: Modbus register, unit, value range, divisor, factory default, and last metadata update time
+- **Menu button** — in `menus` mode, a point that is on the Nibe Menus dashboard has a **Menu** button that jumps to its menu there. A point in several menus (about one in twenty) shows **Menu ▾**, which lists them; the details also say where it is found. Handy when you know a setting but not which menu it is in: search for it by name, then tap Menu. A menu your system does not show (the other hardware family, an accessory that is not added) gets no link. Points the dashboard adds below a controlling switch have no Menu button
 - **Writable badge** — entities that accept write commands are marked; changes go directly to the controller
 - **Changelog** — badge shows unread events: points the controller showed or hid (each identifying the controlling register that caused the change, where known), and firmware updates
 - **Mobile layout** — card-based view with larger touch targets on small screens
 
 ![Entity Manager card searching for "degree"](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search.png)
 
-The **Details** button opens the full metadata of a data point:
+Tapping a row opens the full metadata of a data point:
 
 ![Entity details of the outdoor temperature](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-details.png)
 

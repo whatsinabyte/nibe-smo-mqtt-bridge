@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Menu button in the Entity Manager card.** In `menus` mode a point that is on the Nibe Menus dashboard has a **Menu** button that jumps to its menu there, so a setting you know by name leads you to where it sits. A point in several menus shows **Menu ▾** and lists them; the details panel gets a "Found in" line with the same links. It replaces the **Details** button, which did what tapping the row already does, and frees room on a phone. Menus your system does not show get no link.
+
 ---
 
 ## [1.6.8] — 2026-12-22
