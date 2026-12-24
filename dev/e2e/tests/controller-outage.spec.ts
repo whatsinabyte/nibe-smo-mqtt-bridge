@@ -120,7 +120,19 @@ test('the controller going unreachable is reported, and destroys nothing', async
 
   await loginToHa(page);
 
-  const before = await fetchStates(token);
+  // The entity set must be at rest first. A spec before this one can leave the
+  // bridge changing mode, and Home Assistant then drops the entities that mode
+  // no longer has for a while afterwards; a list taken in the middle of that
+  // reads as "entities removed during the outage". Settled: unchanged over
+  // three reads 10 s apart.
+  let before = await fetchStates(token);
+  for (let still = 0, last = bridgeEntityIds(before).join(); still < 3; ) {
+    await new Promise((resolve) => setTimeout(resolve, 10_000));
+    before = await fetchStates(token);
+    const now = bridgeEntityIds(before).join();
+    still = now === last ? still + 1 : 0;
+    last = now;
+  }
   const entitiesBefore = bridgeEntityIds(before);
   expect(entitiesBefore.length, 'no bridge entities found to protect').toBeGreaterThan(1);
 
