@@ -2215,6 +2215,26 @@ class TestWantedPointsPersistence(unittest.TestCase):
         self.assertEqual(em._wanted_batch_depth, 0)
         self.assertFalse(em._wanted_dirty)
 
+    def test_enabling_a_point_announces_its_availability_once(self):
+        """The enable and the state update that follows it each sent "online"."""
+        em = _make_em()
+        em.all_points_by_id = {1: {"variableId": 1, "entity_type": "sensor", "display_title": "P1"}}
+        em.bulk_data = {
+            1: {"raw_value": 5, "string_value": "", "is_ok": True, "metadata": {}, "title": "P1"}
+        }
+        em._pub.publish_entity_discovery.return_value = {
+            "point_id": 1,
+            "entity_type": "sensor",
+            "command_topic": None,
+            "state_topic": "s/1",
+            "availability_topic": "a/1",
+            "point_data": em.all_points_by_id[1],
+        }
+        em.enable_entity(1)
+        sent = [c for c in em.mqtt.publish.call_args_list if c.args[0] == "a/1"]
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0].args[1], "online")
+
     def test_a_batch_that_changes_nothing_persists_nothing(self):
         em = _make_em()
         with patch.object(em, "_persist_wanted_points") as persist, em._wanted_batch():

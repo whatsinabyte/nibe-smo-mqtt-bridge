@@ -1462,7 +1462,7 @@ class EntityManager:
                 # Publish online for all restored entities so HA doesn't
                 # show them as unavailable on startup. State will be updated
                 # on the first bulk fetch poll.
-                self.mqtt.publish(entity_info["availability_topic"], "online", retain=True)
+                self._publish_availability(entity_info, "online")
 
             else:
                 failed_points.append(point_id)
@@ -1622,11 +1622,7 @@ class EntityManager:
 
         # Not "online" during an outage: the state published below is the last
         # value read, from before the API stopped answering.
-        self.mqtt.publish(
-            entity_info["availability_topic"],
-            "offline" if self._api_in_outage() else "online",
-            retain=True,
-        )
+        self._publish_availability(entity_info, "online")
         # Only call _update_entity_state if bulk data is available for this point.
         # If it isn't (e.g. first enable before the first successful API poll),
         # skip the state publish here — the next poll will handle it.
@@ -6060,11 +6056,7 @@ class EntityManager:
                         with self._active_entities_lock:
                             entity_info = self.active_entities_by_id.get(point_id)
                         if entity_info:
-                            self.mqtt.publish(
-                                entity_info["availability_topic"],
-                                "offline" if self._api_in_outage() else "online",
-                                retain=True,
-                            )
+                            self._publish_availability(entity_info, "online")
                             self._update_entity_state(entity_info)
                         self.active_dynamic_points.add(point_id)
                 else:
