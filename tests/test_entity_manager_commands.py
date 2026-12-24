@@ -424,6 +424,18 @@ class TestParseCommandPayload(unittest.TestCase):
         )
         self.assertEqual(self.em._parse_command_payload("99", ei, "t"), 99)
 
+    def test_number_beyond_32_bits_is_refused_even_without_a_range(self):
+        ei = self._ei(
+            "number",
+            metadata={"divisor": 1, "minValue": 0, "maxValue": 0},
+            is_degenerate_range=True,
+        )
+        for payload in ("1e30", "2147483648", "-2147483649"):
+            with self.subTest(payload=payload):
+                self.assertIsNone(self.em._parse_command_payload(payload, ei, "t"))
+        self.assertEqual(self.em._parse_command_payload("2147483647", ei, "t"), 2147483647)
+        self.assertEqual(self.em._parse_command_payload("-2147483648", ei, "t"), -(2**31))
+
     def test_number_non_numeric_returns_none(self):
         ei = self._ei("number", metadata={"divisor": 1})
         self.assertIsNone(self.em._parse_command_payload("nope", ei, "t"))
@@ -501,6 +513,18 @@ class TestParseCommandPayload(unittest.TestCase):
 
     def test_time_empty_returns_none(self):
         self.assertIsNone(self.em._parse_command_payload("", self._ei("time"), "t"))
+
+    def test_time_outside_the_day_returns_none(self):
+        """A payload like 99:99 or -1:30 is not a time of day; it was turned
+        into a number of seconds and written to the controller."""
+        for payload in ("24:00", "99:99", "-1:30", "10:60", "10:-5"):
+            with self.subTest(payload=payload):
+                self.assertIsNone(self.em._parse_command_payload(payload, self._ei("time"), "t"))
+
+    def test_time_at_the_edges_of_the_day_is_accepted(self):
+        ei = self._ei("time")
+        self.assertEqual(self.em._parse_command_payload("00:00", ei, "t"), 0)
+        self.assertEqual(self.em._parse_command_payload("23:59", ei, "t"), 86340)
 
     # unknown
     def test_unknown_entity_type_returns_none(self):

@@ -3958,6 +3958,8 @@ class EntityManager:
             try:
                 parts = payload.strip().split(":")
                 h, m = int(parts[0]), int(parts[1])
+                if not (0 <= h <= 23 and 0 <= m <= 59):
+                    raise ValueError("time of day out of range")
                 return h * 3600 + m * 60
             except (ValueError, IndexError):
                 # pragma: no mutate start
@@ -4024,6 +4026,13 @@ class EntityManager:
                 # raises OverflowError, and NaN raises ValueError.
                 # pragma: no mutate start
                 log_commands.warning("[%s] Invalid number: '%s'", cmd_id, payload)
+                # pragma: no mutate end
+                return None
+            if not -(2**31) <= value < 2**31:
+                # No register holds more than 32 bits. Points with a declared
+                # range are bounded below; points without one (0-0) were not.
+                # pragma: no mutate start
+                log_commands.warning("[%s] Number out of range: '%s'", cmd_id, payload)
                 # pragma: no mutate end
                 return None
             if not entity_info.get("is_degenerate_range"):
