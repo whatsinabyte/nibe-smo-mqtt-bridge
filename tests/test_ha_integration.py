@@ -24,6 +24,20 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 
 
+def _stop_after(watcher, waits):
+    """A stand-in for the watcher's backoff wait that stops it after ``waits``
+    of them: _run() has no failure ceiling, so a test whose connect always
+    fails would otherwise loop for ever."""
+    count = [0]
+
+    def wait(timeout=None):
+        count[0] += 1
+        if count[0] >= waits:
+            watcher._stop_event.set()
+
+    return wait
+
+
 class TestHaIntegrationConstantsProperties(unittest.TestCase):
     """Structural invariants for nibe_ha_integration class-level constants."""
 
@@ -54,7 +68,7 @@ class TestHaIntegrationConstantsProperties(unittest.TestCase):
         self.assertGreater(self.cls._MAX_BACKOFF, 0)
 
     def test_max_consecutive_failures_positive(self):
-        self.assertGreater(self.cls._MAX_CONSEC_FAILURES, 0)
+        self.assertGreater(self.cls._WARN_AFTER_FAILURES, 0)
 
     def test_refresh_debounce_positive(self):
         self.assertGreater(self.cls._REFRESH_DEBOUNCE_S, 0)
@@ -6437,7 +6451,7 @@ class TestRegistryWatcherWrongShapedData(unittest.TestCase):
     """HA's websocket sends valid JSON, but any part of it can have another
     shape than documented. An odd registry entry used to fail every connect
     (AttributeError), which counts toward giving up for good after
-    _MAX_CONSEC_FAILURES; a frame that was not an object dropped the
+    _WARN_AFTER_FAILURES; a frame that was not an object dropped the
     connection instead of being discarded like broken JSON."""
 
     def _make_watcher(self):
@@ -7155,7 +7169,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         with (
             patch.dict("os.environ", {}, clear=True),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
         ):
             w._run()
         self.assertEqual(captured, [""])
@@ -7183,19 +7197,28 @@ class TestRegistryWatcherRun(unittest.TestCase):
             w._run()
         self.assertEqual(call_count[0], 1)  # tried exactly once, then gave up
 
-    def test_consecutive_failures_give_up_after_max(self):
-        """After _MAX_CONSEC_FAILURES consecutive exceptions, _run returns."""
+    def test_consecutive_failures_never_give_up(self):
+        """Home Assistant Core down for longer than a restart (an update, a
+        slow host) must not end the watcher: it kept to 10 attempts, about
+        13 minutes, and then never looked again until the bridge restarted."""
         w = self._make_watcher()
+        attempts = []
+
+        def fake_connect(_token):
+            attempts.append(1)
+            raise RuntimeError("connection refused")
+
+        def fake_wait(timeout=None):
+            if len(attempts) >= 25:
+                w._stop_event.set()
+
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch.object(
-                w, "_connect_and_subscribe", side_effect=RuntimeError("connection refused")
-            ),
-            patch.object(w._stop_event, "wait"),
-        ):  # skip real sleep
+            patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
+            patch.object(w._stop_event, "wait", side_effect=fake_wait),
+        ):
             w._run()
-        # after MAX_CONSEC_FAILURES=10 attempts it returns; stop_event not set
-        self.assertFalse(w._stop_event.is_set())
+        self.assertEqual(len(attempts), 25)
 
     def test_empty_recv_raises_with_exact_connection_error_text(self):
         w = self._make_watcher()
@@ -7321,23 +7344,60 @@ class TestRegistryWatcherRun(unittest.TestCase):
             )
         )
 
-    def test_give_up_logged_with_exact_warning_text_and_count(self):
+    def test_one_warning_after_the_tenth_failure_in_a_row(self):
         from nibe_ha_integration import HAEntityRegistryWatcher
 
         w = self._make_watcher()
+        attempts = []
+
+        def fake_connect(_token):
+            attempts.append(1)
+            raise RuntimeError("refused")
+
+        def fake_wait(timeout=None):
+            if len(attempts) >= 15:
+                w._stop_event.set()
+
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch.object(w, "_connect_and_subscribe", side_effect=RuntimeError("refused")),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
+            patch.object(w._stop_event, "wait", side_effect=fake_wait),
             self.assertLogs("nibe.registry", level="WARNING") as cm,
         ):
             w._run()
+        warned = [m for m in cm.output if "consecutive failures" in m]
+        self.assertEqual(len(warned), 1)
         expected = (
-            f"Registry watcher: {HAEntityRegistryWatcher._MAX_CONSEC_FAILURES} "
-            "consecutive failures — giving up. HA-side entity enable/disable "
-            "events will not be detected."
+            f"Registry watcher: {HAEntityRegistryWatcher._WARN_AFTER_FAILURES} "
+            "consecutive failures — HA-side entity enable/disable events will not be "
+            "detected until Home Assistant answers. Still retrying every "
+            f"{HAEntityRegistryWatcher._MAX_BACKOFF}s."
         )
-        self.assertTrue(any(msg.splitlines()[0].endswith(expected) for msg in cm.output))
+        self.assertTrue(warned[0].splitlines()[0].endswith(expected))
+
+    def test_a_reconnect_after_a_long_outage_is_logged(self):
+        w = self._make_watcher()
+        ws = MagicMock()
+        ws.recv.return_value = ""
+        attempts = []
+
+        def fake_connect(_token):
+            attempts.append(1)
+            if len(attempts) <= 10:
+                raise RuntimeError("refused")
+            w._stop_event.set()
+            return ws
+
+        with (
+            patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
+            patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
+            self.assertLogs("nibe.registry", level="INFO") as cm,
+        ):
+            w._run()
+        self.assertTrue(
+            any("reconnected after 10 failed attempts" in m for m in cm.output), cm.output
+        )
 
     def test_reconnect_warning_includes_the_real_exception_text(self):
         w = self._make_watcher()
@@ -7360,7 +7420,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         self.assertTrue(
             any(
                 "Registry watcher disconnected (specific reason) — reconnecting in " in msg
-                and "(failure 1/10)" in msg
+                and msg.endswith("(failure 1)")
                 for msg in cm.output
             )
         )
@@ -7384,11 +7444,10 @@ class TestRegistryWatcherRun(unittest.TestCase):
             mock_wait.side_effect = fake_wait
             w._run()
         mock_log.info.assert_called_once_with(
-            "Registry watcher disconnected (%s) — reconnecting in %ds (failure %d/%d)",
+            "Registry watcher disconnected (%s) — reconnecting in %ds (failure %d)",
             real_err,
             w._INITIAL_BACKOFF,
             1,
-            w._MAX_CONSEC_FAILURES,
         )
 
     def test_handle_event_error_warning_has_exact_text_and_real_exception(self):
@@ -7448,7 +7507,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
         ):  # skip real sleep
             w._run()
         self.assertEqual(call_count[0], 2)
@@ -7479,7 +7538,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
         ):
             w._run()
         self.assertEqual(inner_call[0], 1)  # recv called once before empty break
@@ -7491,8 +7550,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         a bare `break` straight to the outer loop's immediate reconnect.
         Without this, a proxy that closes cleanly on every attempt (restart
         loop, rate-limiting, HA Core not yet ready at startup) spins in a
-        zero-delay reconnect loop that can never trip _MAX_CONSEC_FAILURES
-        and give up."""
+        zero-delay reconnect loop that never backs off."""
         w = self._make_watcher()
         ws = MagicMock()
         ws.recv.return_value = ""  # every connect's recv immediately closes
@@ -7502,7 +7560,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
             patch.object(w._stop_event, "wait") as mock_wait,
         ):
             # Stop after a few reconnect attempts rather than running until
-            # _MAX_CONSEC_FAILURES (10) — set the stop event once we've seen
+            # the warning threshold (10) — set the stop event once we've seen
             # enough backoff waits to prove the throttle is engaged.
             def fake_wait(timeout=None):
                 if mock_wait.call_count >= 3:
@@ -7632,12 +7690,8 @@ class TestRegistryWatcherRun(unittest.TestCase):
 
     def test_consec_failures_resets_to_zero_on_reconnect_then_counts_again(self):
         """After a successful reconnect, consec_failures must reset to
-        exactly 0 — not some other fixed value. Pins the EXACT number of
-        post-reset failures tolerated before give-up (_MAX_CONSEC_FAILURES,
-        i.e. 10): a reset to 1 instead of 0 would give up one attempt
-        early, which a loose '>= budget' check wouldn't catch."""
-        from nibe_ha_integration import HAEntityRegistryWatcher
-
+        exactly 0 — not some other fixed value: the failure that follows it is
+        number 1 again."""
         w = self._make_watcher()
         ws = MagicMock()
         attempt = [0]
@@ -7648,21 +7702,23 @@ class TestRegistryWatcherRun(unittest.TestCase):
                 raise RuntimeError("first failure")
             if attempt[0] == 2:
                 return ws  # succeeds — must reset consec_failures to 0
+            if attempt[0] == 4:
+                w._stop_event.set()
             raise RuntimeError(f"failure after reset #{attempt[0]}")
 
         ws.recv.return_value = ""  # immediately disconnects after the success
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
+            patch("nibe_ha_integration.log_registry") as mock_log,
         ):
             w._run()
-        # Attempt 1: fails (consec_failures 0->1).
-        # Attempt 2: connect succeeds (resets consec_failures to 0), but its
-        # immediate empty recv() is itself a failure, bumping 0->1 again.
-        # Attempts 3..11 (9 more): each a fresh connect failure, bumping
-        # 1->10, at which point the give-up path returns without attempt 12.
-        self.assertEqual(attempt[0], 1 + HAEntityRegistryWatcher._MAX_CONSEC_FAILURES)
+        # Attempt 1 fails (0->1). Attempt 2 connects (reset to 0), but its
+        # immediate empty recv() is itself a failure (0->1 again). Attempt 3
+        # fails (1->2).
+        counts = [c.args[3] for c in mock_log.info.call_args_list if len(c.args) > 3]
+        self.assertEqual(counts, [1, 1, 2])
 
     def test_ping_timeout_uses_elapsed_time_not_sum(self):
         """The keepalive check must be `now - ping_sent_at` (elapsed time
@@ -8006,13 +8062,13 @@ class TestRegistryWatcherRun(unittest.TestCase):
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
             self.assertLogs("nibe.registry", level="INFO") as cm,
         ):
             w._run()
-        # Second reconnect warning must report "failure 2/10" — a `=1`
-        # mutation would report 1/10 again; a `-=1` would report -1/10.
-        self.assertTrue(any("failure 2/10" in msg for msg in cm.output))
+        # Second reconnect message must report "failure 2" — a `=1`
+        # mutation would report 1 again; a `-=1` would report -1.
+        self.assertTrue(any(msg.endswith("(failure 2)") for msg in cm.output))
 
     def test_handle_event_receives_empty_dict_default_when_event_key_absent(self):
         """msg.get('event', {}) must default to an empty dict — not None —
@@ -8181,7 +8237,7 @@ class TestHandleEventExceptionIsolation(unittest.TestCase):
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "the-real-token"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
         ):
             w._run()
         self.assertTrue(captured)
@@ -8210,47 +8266,57 @@ class TestHandleEventExceptionIsolation(unittest.TestCase):
         # _INITIAL_BACKOFF=2, doubling: 2, 4, 8, ...
         self.assertEqual(waits, [2, 4, 8])
 
-    def test_backoff_sequence_caps_at_max_backoff_before_giving_up(self):
+    def test_backoff_sequence_caps_at_max_backoff(self):
         """The doubling-with-cap formula (backoff = min(backoff*2,
         _MAX_BACKOFF)) is only exercised up to 8s by the 3-step doubling
         test above — it never reaches _MAX_BACKOFF=300. With
         _INITIAL_BACKOFF=2, the cap is first hit on the 8th wait (256*2=512
-        > 300), so run the watcher through all 10 failures (the real
-        give-up threshold) and check every wait against a formula computed
+        > 300), so run the watcher through 10 failures and check every wait against a formula computed
         independently of the code under test, not read back from it."""
         w = self._make_watcher()
         waits = []
+
+        def record_wait(timeout=None):
+            waits.append(timeout)
+            if len(waits) >= 10:
+                w._stop_event.set()
+
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(
                 w, "_connect_and_subscribe", side_effect=RuntimeError("connection refused")
             ),
-            patch.object(
-                w._stop_event, "wait", side_effect=lambda timeout=None: waits.append(timeout)
-            ),
+            patch.object(w._stop_event, "wait", side_effect=record_wait),
         ):
             w._run()
-        expected = [min(2 * (2**i), 300) for i in range(9)]
+        expected = [min(2 * (2**i), 300) for i in range(10)]
         self.assertEqual(waits, expected)
         self.assertEqual(waits[-1], 300, "backoff must be capped, not left to grow unbounded")
 
-    def test_gives_up_at_exactly_max_consec_failures_not_one_before(self):
-        """The give-up threshold is '>=' _MAX_CONSEC_FAILURES (10) — must
-        NOT give up after only 9 failures, and MUST give up at exactly 10."""
-        w = self._make_watcher()
-        attempts = []
+    def test_the_warning_comes_at_exactly_the_threshold_not_one_before(self):
+        """Nine failures in a row are not yet worth a warning; the tenth is."""
+        for stop_after, warned in ((9, False), (10, True)):
+            with self.subTest(stop_after=stop_after):
+                w = self._make_watcher()
+                attempts = []
 
-        def fake_connect(_token):
-            attempts.append(1)
-            raise RuntimeError("connection refused")
+                def fake_connect(_token, attempts=attempts):
+                    attempts.append(1)
+                    raise RuntimeError("connection refused")
 
-        with (
-            patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
-        ):
-            w._run()
-        self.assertEqual(len(attempts), 10)
+                def fake_wait(timeout=None, attempts=attempts, w=w, stop_after=stop_after):
+                    if len(attempts) >= stop_after:
+                        w._stop_event.set()
+
+                with (
+                    patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
+                    patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
+                    patch.object(w._stop_event, "wait", side_effect=fake_wait),
+                    patch("nibe_ha_integration.log_registry") as mock_log,
+                ):
+                    w._run()
+                self.assertEqual(len(attempts), stop_after)
+                self.assertEqual(mock_log.warning.called, warned)
 
 
 class TestRefreshRegistryAuthHandshake(unittest.TestCase):

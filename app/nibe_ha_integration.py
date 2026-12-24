@@ -697,16 +697,21 @@ class HAEntityRegistryWatcher:
         # pragma: no mutate end
         return ws
 
-    _MAX_CONSEC_FAILURES = 10
+    # After this many failures in a row the watcher says so once (a warning),
+    # then keeps retrying every _MAX_BACKOFF seconds for as long as it runs.
+    _WARN_AFTER_FAILURES = 10
     _PING_INTERVAL_S = 30  # send a ping after this many seconds of silence
     _PING_TIMEOUT_S = 15  # reconnect if no pong arrives within this long
 
     def _run(self) -> None:
         """Main loop: connect → recv events → reconnect on failure.
 
-        Gives up after _MAX_CONSEC_FAILURES consecutive connection failures
-        to avoid looping forever when the supervisor WebSocket is permanently
-        unavailable. The counter resets to zero on any successful connection.
+        Never gives up: Home Assistant Core being down for longer than a
+        restart takes (an update, a slow host) must not leave HA-side
+        enable/disable events undetected until the bridge itself restarts.
+        Failures back off to one attempt every _MAX_BACKOFF seconds, with one
+        warning after _WARN_AFTER_FAILURES in a row. The counter resets to
+        zero on any successful connection.
         """
         token = os.environ.get("SUPERVISOR_TOKEN", "")
         backoff = self._INITIAL_BACKOFF
@@ -718,6 +723,12 @@ class HAEntityRegistryWatcher:
                 ws = self._connect_and_subscribe(token)
                 with self._ws_lock:
                     self._current_ws = ws
+                if consec_failures >= self._WARN_AFTER_FAILURES:
+                    # pragma: no mutate start
+                    log_registry.info(
+                        "Registry watcher reconnected after %d failed attempts", consec_failures
+                    )
+                    # pragma: no mutate end
                 backoff = self._INITIAL_BACKOFF
                 consec_failures = 0
 
@@ -761,8 +772,7 @@ class HAEntityRegistryWatcher:
                         # counter, so a proxy that closes cleanly on every
                         # attempt (restart loop, rate-limiting, HA Core not
                         # yet ready at startup) would spin in a zero-delay
-                        # reconnect loop that can never trip
-                        # _MAX_CONSEC_FAILURES and give up.
+                        # reconnect loop that never backs off.
                         raise ConnectionError("WebSocket closed by server (empty recv)")
                     try:
                         msg = json.loads(raw)
@@ -802,22 +812,22 @@ class HAEntityRegistryWatcher:
                 if self._stop_event.is_set():
                     break
                 consec_failures += 1
-                if consec_failures >= self._MAX_CONSEC_FAILURES:
+                if consec_failures == self._WARN_AFTER_FAILURES:
                     # pragma: no mutate start
                     log_registry.warning(
-                        "Registry watcher: %d consecutive failures — giving up. "
-                        "HA-side entity enable/disable events will not be detected.",
+                        "Registry watcher: %d consecutive failures — HA-side entity "
+                        "enable/disable events will not be detected until Home Assistant "
+                        "answers. Still retrying every %ds.",
                         consec_failures,
+                        self._MAX_BACKOFF,
                     )
                     # pragma: no mutate end
-                    return
                 # pragma: no mutate start
                 log_registry.info(
-                    "Registry watcher disconnected (%s) — reconnecting in %ds (failure %d/%d)",
+                    "Registry watcher disconnected (%s) — reconnecting in %ds (failure %d)",
                     e,
                     backoff,
                     consec_failures,
-                    self._MAX_CONSEC_FAILURES,
                 )
                 # pragma: no mutate end
                 self._stop_event.wait(timeout=backoff)
@@ -880,7 +890,7 @@ class HAEntityRegistryWatcher:
             return {}
         for entry in result:
             # One odd entry must not fail the fetch: a failed fetch at connect
-            # counts toward giving up for good (_MAX_CONSEC_FAILURES).
+            # counts as a failed attempt (_WARN_AFTER_FAILURES).
             if not isinstance(entry, dict):
                 continue
             uid = (
