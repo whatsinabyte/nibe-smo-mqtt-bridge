@@ -1206,6 +1206,30 @@ class TestAvailabilityDuringOutage(unittest.TestCase):
         em.update_all_states(force=True)
         self.assertEqual(self._availability(em), {100: "online", 200: "online"})
 
+    def test_a_point_enabled_during_the_outage_is_never_published_available(self):
+        """Enabling a point publishes it with the last value read; that value
+        is from before the API stopped answering, so it is unavailable from
+        the start, not "online" for a moment first."""
+        em = self._em_after_a_good_poll()
+        point = {
+            "variableId": 300,
+            "display_title": "New",
+            "entity_type": "sensor",
+            "entity_category": "diagnostic",
+            "is_writable": False,
+            "is_dynamic": False,
+            "metadata": {"divisor": 1},
+        }
+        em.all_points_by_id[300] = point
+        em._pub.publish_entity_discovery.return_value = self._entity(300, "sensor")
+        self._fail_polls(em, 3)
+        em.mqtt.publish.reset_mock()
+        em.enable_entity(300)
+        published = [
+            c.args[1] for c in em.mqtt.publish.call_args_list if c.args[0] == "nibe/avail/300"
+        ]
+        self.assertEqual(published, ["offline"])
+
     def test_mqtt_reconnect_during_the_outage_stays_unavailable(self):
         em = self._em_after_a_good_poll()
         self._fail_polls(em, 3)

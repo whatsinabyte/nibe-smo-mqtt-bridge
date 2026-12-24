@@ -2932,6 +2932,36 @@ class TestReconcileDynamicPointsAlreadyEnabledCase(unittest.TestCase):
         # doesn't ALSO pick up a spurious None member.
         self.assertEqual(em.active_dynamic_points, {point_id})
 
+    def test_already_enabled_during_an_outage_is_not_published_online(self):
+        em = _make_em()
+        em.initial_discovery_complete = True
+        em.api_failure_threshold = 3
+        em.api_consecutive_failures = 3
+        point_id = 2001
+        entity_info = {
+            "point_id": point_id,
+            "entity_type": "sensor",
+            "availability_topic": f"nibe/avail/{point_id}",
+            "state_topic": f"nibe/state/{point_id}",
+            "command_topic": None,
+            "point_data": {},
+        }
+        em.bulk_data[point_id] = self._bulk_entry(point_id)
+        em.mqtt_enabled_points.add(point_id)
+        em.active_dynamic_points.add(point_id)
+        em.active_entities_by_id[point_id] = entity_info
+        em.dynamic_point_map.expected_active_dynamic_points = MagicMock(return_value={point_id})
+        em.dynamic_point_map.all_known_dynamic_point_ids = MagicMock(return_value=set())
+
+        with patch.object(em, "_update_entity_state"):
+            em._reconcile_dynamic_points()
+
+        em.mqtt.publish.assert_any_call(f"nibe/avail/{point_id}", "offline", retain=True)
+        self.assertNotIn(
+            unittest.mock.call(f"nibe/avail/{point_id}", "online", retain=True),
+            em.mqtt.publish.call_args_list,
+        )
+
 
 class TestReconcileDynamicPointsAbsentEnabledCase(unittest.TestCase):
     """Reconcile case 2: expected but absent from bulk and in mqtt_enabled_points

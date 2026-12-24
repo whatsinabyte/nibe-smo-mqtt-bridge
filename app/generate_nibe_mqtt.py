@@ -275,8 +275,23 @@ def load_config(cli_args: argparse.Namespace | None = None) -> BridgeConfig:
         return str(v) if v else None
 
     def _opt_int(options: dict, key: str) -> int | None:
+        """The option as a whole number, or None when absent or not one.
+
+        A value that is not a number is ignored with a warning, never raised:
+        the options are read in one block, and an error there would drop every
+        option after it — among them the TLS settings, which would then read
+        as "not configured" and connect unverified and unencrypted. Home
+        Assistant validates the file against config.yaml's schema; a file
+        written by hand (a standalone container) is not.
+        """
         v = options.get(key)
-        return int(str(v)) if v is not None else None
+        if v is None:
+            return None
+        try:
+            return int(str(v))
+        except ValueError:
+            deferred_warnings.append(f"options.json: {key}={v!r} is not a whole number — ignored")
+            return None
 
     def _validated_poll(value: int, source: str) -> int:
         """Clip poll interval to nearest valid value and warn if not exact."""
@@ -364,16 +379,17 @@ def load_config(cli_args: argparse.Namespace | None = None) -> BridgeConfig:
             )
             if "debug_mode" in opts:
                 cfg.debug_mode = bool(opts["debug_mode"])
-            if opts.get("poll_interval"):
-                cfg.poll_interval = _validated_poll(int(opts["poll_interval"]), "options.json")
-            if opts.get("api_failure_threshold"):
+            poll_interval = _opt_int(opts, "poll_interval")
+            if poll_interval:
+                cfg.poll_interval = _validated_poll(poll_interval, "options.json")
+            failure_threshold = _opt_int(opts, "api_failure_threshold")
+            if failure_threshold:
                 # Upper bound (100) mirrors config.yaml's schema: int(1,100).
-                cfg.api_failure_threshold = max(1, min(100, int(opts["api_failure_threshold"])))
-            if opts.get("changelog_retention_days"):
+                cfg.api_failure_threshold = max(1, min(100, failure_threshold))
+            retention_days = _opt_int(opts, "changelog_retention_days")
+            if retention_days:
                 # Upper bound (3650) mirrors config.yaml's schema: int(1,3650).
-                cfg.changelog_retention_days = max(
-                    1, min(3650, int(opts["changelog_retention_days"]))
-                )
+                cfg.changelog_retention_days = max(1, min(3650, retention_days))
             if opts.get("nibe_ca_cert"):
                 cfg.nibe_ca_cert = str(opts["nibe_ca_cert"])
             if opts.get("mqtt_tls") is True:
@@ -1104,6 +1120,17 @@ def _build_infrastructure(
         sys.exit(1)
     except FileNotFoundError:
         # nibe_ca_cert is set but the file is missing; already logged.
+        sys.exit(1)
+    except OSError as e:
+        # nibe_ca_cert is set but can't be read: a directory, no permission.
+        # pragma: no mutate start
+        log_startup.error(
+            "Could not read nibe_ca_cert %s: %s — not connecting without verification. "
+            "Correct the path, or leave nibe_ca_cert blank to connect without verification.",
+            cfg.nibe_ca_cert,
+            e,
+        )
+        # pragma: no mutate end
         sys.exit(1)
     api_client = NibeApiClient(cfg.api_base_url, cfg.nibe_auth, ssl_context, cfg.language)
 

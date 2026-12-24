@@ -283,6 +283,26 @@ class TestSaveSnapshot(unittest.TestCase):
         self.assertFalse(ok)
         self.assertIn("empty", msg.lower())
 
+    def test_save_rejects_a_name_longer_than_the_card_allows(self):
+        """The card's name field takes 40 characters; the command topic is open
+        to any MQTT client, and a name goes into the retained snapshot list."""
+        em = self._em_with_enabled([1])
+        ok, msg = em.save_snapshot("x" * 41, path=self._path)
+        self.assertFalse(ok)
+        self.assertEqual(msg, "Snapshot name must be at most 40 characters.")
+        self.assertEqual(em._load_snapshots(path=self._path), [])
+        em.mqtt.publish.assert_not_called()
+
+    def test_save_accepts_a_name_of_exactly_the_limit(self):
+        em = self._em_with_enabled([1])
+        ok, _ = em.save_snapshot("x" * 40, path=self._path)
+        self.assertTrue(ok)
+
+    def test_the_limit_counts_the_stripped_name(self):
+        em = self._em_with_enabled([1])
+        ok, _ = em.save_snapshot("  " + "x" * 40 + "  ", path=self._path)
+        self.assertTrue(ok)
+
     def test_save_rejects_when_at_cap(self):
         em = self._em_with_enabled([1])
         import nibe_entity_manager as nem

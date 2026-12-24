@@ -203,6 +203,10 @@ _RUNNING_TOTALS_SAVE_S = 3600  # how often the last values are written to disk
 # S135 (802). See _check_firmware_update.
 _FIRMWARE_VERSION_POINTS = (2509, 2453, 14987, 802)
 _SNAPSHOTS_MAX = 10  # maximum number of named snapshots
+# Longest snapshot name, as many characters as the card's name field takes. The
+# command topic is open to any MQTT client, and every name is published in the
+# retained snapshot list, logged and sent back in the result.
+_SNAPSHOT_NAME_MAX = 40
 _APPLIED_MODE_TIMEOUT_S = 5  # seconds to wait for the retained applied_mode
 # message — a single topic, not a full scan, so
 # far shorter than _MQTT_SCAN_TIMEOUT_S. Only
@@ -1514,6 +1518,11 @@ class EntityManager:
         ):  # pragma: no mutate — None and False are both falsy here
             self._stats_writable_count = max(0, self._stats_writable_count - 1)
 
+    def _api_in_outage(self) -> bool:
+        """Whether the API has failed api_failure_threshold polls in a row:
+        no entity may then be published available (see _publish_availability)."""
+        return self.api_consecutive_failures >= self.api_failure_threshold
+
     def _enable_entity_locked(self, point_id: int) -> bool:
         """Implementation of enable_entity — caller must hold _em_lock."""
         point = self.all_points_by_id.get(point_id)
@@ -1554,7 +1563,13 @@ class EntityManager:
 
         self._increment_stats(point)
 
-        self.mqtt.publish(entity_info["availability_topic"], "online", retain=True)
+        # Not "online" during an outage: the state published below is the last
+        # value read, from before the API stopped answering.
+        self.mqtt.publish(
+            entity_info["availability_topic"],
+            "offline" if self._api_in_outage() else "online",
+            retain=True,
+        )
         # Only call _update_entity_state if bulk data is available for this point.
         # If it isn't (e.g. first enable before the first successful API poll),
         # skip the state publish here — the next poll will handle it.
@@ -2239,7 +2254,7 @@ class EntityManager:
         topic = entity_info.get("availability_topic")
         # During an outage nothing may claim to be available: the poll's
         # entity loop and an MQTT reconnect both still hold the last values.
-        if self.api_consecutive_failures >= self.api_failure_threshold:
+        if self._api_in_outage():
             payload = "offline"
         if not topic or self._availability_sent.get(topic) == payload:
             return
@@ -5950,7 +5965,9 @@ class EntityManager:
                             entity_info = self.active_entities_by_id.get(point_id)
                         if entity_info:
                             self.mqtt.publish(
-                                entity_info["availability_topic"], "online", retain=True
+                                entity_info["availability_topic"],
+                                "offline" if self._api_in_outage() else "online",
+                                retain=True,
                             )
                             self._update_entity_state(entity_info)
                         self.active_dynamic_points.add(point_id)
@@ -6343,6 +6360,8 @@ class EntityManager:
         name = name.strip()
         if not name:
             return False, "Snapshot name must not be empty."
+        if len(name) > _SNAPSHOT_NAME_MAX:
+            return False, f"Snapshot name must be at most {_SNAPSHOT_NAME_MAX} characters."
 
         # _em_lock: mqtt_enabled_points is mutated by _enable_entity_locked/
         # _disable_entity_locked on other mgmt_executor worker threads (the

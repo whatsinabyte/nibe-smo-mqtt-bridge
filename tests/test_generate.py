@@ -413,6 +413,40 @@ class TestLoadConfig(unittest.TestCase):
         cfg = self._load(options={"poll_interval": "60"})
         self.assertEqual(cfg.poll_interval, 60)
 
+    def test_a_bad_number_in_options_json_does_not_drop_the_options_after_it(self):
+        """The options are read in one block. A hand-written file (a standalone
+        container; Home Assistant validates its own) with a bad number used to
+        lose every option after it, the TLS settings among them: the bridge
+        then connected unverified and unencrypted, and fell back to the default
+        mode, with only a warning."""
+        for key in ("nibe_port", "mqtt_port", "poll_interval", "api_failure_threshold"):
+            with self.subTest(key=key):
+                options = {
+                    key: "abc",
+                    "nibe_ca_cert": "/homeassistant/nibe-ca.pem",
+                    "mqtt_tls": True,
+                    "mqtt_ca_cert": "/homeassistant/mqtt-ca.pem",
+                    "mode": "menus",
+                    "changelog_retention_days": 30,
+                }
+                cfg = self._load(options=options)
+                self.assertEqual(cfg.nibe_ca_cert, "/homeassistant/nibe-ca.pem")
+                self.assertTrue(cfg.mqtt_tls)
+                self.assertEqual(cfg.mqtt_ca_cert, "/homeassistant/mqtt-ca.pem")
+                self.assertEqual(cfg.mode, "menus")
+                self.assertEqual(cfg.changelog_retention_days, 30)
+                self.assertTrue(any(f"{key}='abc'" in line for line in cfg.warnings))
+
+    def test_a_bad_number_leaves_that_option_at_its_default(self):
+        cfg = self._load(options={"nibe_port": "abc", "poll_interval": "x"})
+        self.assertEqual(cfg.api_port, 8443)
+        self.assertEqual(cfg.poll_interval, 30)
+
+    def test_numbers_written_as_text_still_work(self):
+        cfg = self._load(options={"nibe_port": "9443", "api_failure_threshold": "5"})
+        self.assertEqual(cfg.api_port, 9443)
+        self.assertEqual(cfg.api_failure_threshold, 5)
+
     def test_options_json_invalid_poll_interval_snaps_to_nearest(self):
         cfg = self._load(options={"poll_interval": "45"})
         self.assertIn(cfg.poll_interval, {15, 30, 60, 120, 300})
@@ -4194,6 +4228,42 @@ class TestBuildInfrastructure(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 1)
         mock_client.assert_not_called()
         mock_fetch.assert_not_called()
+
+    def test_exits_with_a_message_when_the_ca_cert_cannot_be_read(self):
+        """A directory or a file the add-on may not read as nibe_ca_cert is
+        an OSError that is neither a bad PEM (ssl.SSLError) nor a missing
+        file: it must stop with a message, not a traceback."""
+        from generate_nibe_mqtt import _build_infrastructure
+
+        for error in (IsADirectoryError(21, "Is a directory"), PermissionError(13, "denied")):
+            with self.subTest(error=type(error).__name__):
+                cfg = self._cfg(nibe_ca_cert="/homeassistant/nibe-ca.pem")
+                with (
+                    patch("generate_nibe_mqtt._build_ssl_context", side_effect=error),
+                    patch("generate_nibe_mqtt.NibeApiClient") as mock_client,
+                    self.assertLogs("nibe.startup", level="ERROR") as logs,
+                    self.assertRaises(SystemExit) as ctx,
+                ):
+                    _build_infrastructure(cfg)
+                self.assertEqual(ctx.exception.code, 1)
+                mock_client.assert_not_called()
+                self.assertIn("/homeassistant/nibe-ca.pem", logs.output[0])
+
+    def test_exits_when_the_ca_cert_path_is_a_directory(self):
+        import tempfile
+
+        from generate_nibe_mqtt import _build_infrastructure
+
+        with tempfile.TemporaryDirectory() as directory:
+            cfg = self._cfg(nibe_ca_cert=directory)
+            with (
+                patch("generate_nibe_mqtt.NibeApiClient") as mock_client,
+                self.assertLogs("nibe.startup", level="ERROR"),
+                self.assertRaises(SystemExit) as ctx,
+            ):
+                _build_infrastructure(cfg)
+        self.assertEqual(ctx.exception.code, 1)
+        mock_client.assert_not_called()
 
     def test_exits_on_api_auth_error(self):
         """HTTP 401/403 from the Nibe API must call sys.exit(1)."""
