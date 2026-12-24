@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A failed Lovelace resource lookup** no longer registers the card again. When Home Assistant did not answer the list of resources, the bridge created a new registration anyway, which could leave two versions of the card loaded (Safari then reports "already defined"). It now skips registration and tries again at the next start.
 - **Out-of-range commands from Home Assistant** are refused. A time such as `99:99` was converted to seconds and written, and a number on a point without a declared range accepted any size (for example `1e30`). Times must be 00:00–23:59 and numbers must fit in 32 bits.
 - **Stopping the add-on while it starts up** now ends cleanly. The stop signal was only handled once startup had finished, so a stop during startup ended the process at once and left every entity that had already been restored showing "online" with its last value. The handler is now set before startup, and an interrupted startup publishes the restored entities and the bridge as offline.
 - **A `nibe_ca_cert` that is a folder, or a file the add-on may not read, now stops the add-on with a message** naming the path, like a missing file does, instead of a traceback.
