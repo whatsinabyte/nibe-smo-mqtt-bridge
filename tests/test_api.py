@@ -3089,11 +3089,67 @@ class TestRequestUnexpectedErrorLogsTraceback(unittest.TestCase):
         ctx.verify_mode = ssl.CERT_NONE
         self.client = NibeApiClient("https://192.0.2.1:8443", "Basic x", ctx)
 
+    def test_a_cut_off_or_non_json_reply_is_retried_and_is_not_a_bug(self):
+        """An overloaded controller cuts a reply off (IncompleteRead) or sends
+        an error page with status 200 (not JSON). That is transient like a
+        reset connection: retried once, logged as a warning, no traceback."""
+        import http.client
+
+        def reply(body=None, exc=None):
+            r = MagicMock()
+            if exc:
+                r.read.side_effect = exc
+            else:
+                r.read.return_value = body
+            return r
+
+        cases = {
+            "cut off": reply(exc=http.client.IncompleteRead(b"{", 10)),
+            "not json": reply(body=b"<html>busy</html>"),
+        }
+        for name, response in cases.items():
+            with self.subTest(case=name):
+                with (
+                    patch("urllib.request.urlopen", return_value=response) as urlopen,
+                    patch("nibe_api.time.sleep"),
+                    self.assertLogs("nibe.api", level="WARNING") as ctx,
+                ):
+                    result = self.client.request("https://192.0.2.1:8443/test")
+                self.assertIsNone(result)
+                self.assertEqual(urlopen.call_count, 2)
+                self.assertTrue(all(r.levelname == "WARNING" for r in ctx.records), ctx.output)
+                self.assertTrue(all(r.exc_info is None for r in ctx.records))
+                self.assertIn("cut off or was not valid JSON", self.client.last_error)
+
+    def test_a_reply_that_is_not_an_object_reads_as_no_alarms_or_no_reply(self):
+        with patch.object(self.client, "request", return_value=["x"]):
+            self.assertIsNone(self.client.fetch_notifications())
+        for body, expected in (
+            ({"alarms": None}, []),
+            ({"alarms": "x"}, []),
+            ({"alarms": [{"a": 1}]}, [{"a": 1}]),
+        ):
+            with patch.object(self.client, "request", return_value=body):
+                self.assertEqual(self.client.fetch_notifications(), expected)
+
+    def test_a_write_reply_of_the_wrong_shape_is_a_failed_write_not_a_crash(self):
+        entity = {"is_writable": True, "metadata": {"minValue": 0, "maxValue": 10}}
+        for body in (b"[]", b"null", b'{"5": {"value": null}}', b"<html>"):
+            with self.subTest(body=body):
+                response = MagicMock()
+                response.read.return_value = body
+                with (
+                    patch("urllib.request.urlopen", return_value=response),
+                    patch("nibe_api.log_commands.exception") as exc,
+                ):
+                    self.assertFalse(self.client.write_point(5, 1, entity))
+                exc.assert_not_called()
+
     def test_unexpected_error_log_record_carries_exc_info(self):
         """A non-network, non-HTTPError exception from urlopen must produce
         a log record with exc_info populated (a real (type, value, tb) tuple)."""
         with (
-            patch("urllib.request.urlopen", side_effect=ValueError("boom")),
+            patch("urllib.request.urlopen", side_effect=RuntimeError("boom")),
             self.assertLogs("nibe.api", level="ERROR") as ctx,
         ):
             result = self.client.request("https://192.0.2.1:8443/test")
@@ -3109,7 +3165,7 @@ class TestRequestUnexpectedErrorLogsTraceback(unittest.TestCase):
         so both `self.last_error = None` and `_describe_network_error(None)`
         would otherwise go unnoticed even though they produce a useless
         "API Unreachable" notification instead of the real diagnostic."""
-        with patch("urllib.request.urlopen", side_effect=ValueError("boom")):
+        with patch("urllib.request.urlopen", side_effect=RuntimeError("boom")):
             self.client.request("https://192.0.2.1:8443/test")
         self.assertIsNotNone(self.client.last_error)
         self.assertIn("boom", self.client.last_error)

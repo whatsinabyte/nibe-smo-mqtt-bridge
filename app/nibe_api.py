@@ -36,6 +36,8 @@ import time
 import urllib.error
 import urllib.request
 
+from nibe_utils import as_object
+
 log_api = logging.getLogger("nibe.api")
 log_commands = logging.getLogger("nibe.commands")
 
@@ -61,6 +63,8 @@ def _describe_network_error(e: Exception) -> str:
         hint = "connection actively refused (wrong port, or the API service isn't running)"
     elif isinstance(e, ConnectionResetError):
         hint = "connection reset by the device"
+    elif isinstance(e, (http.client.HTTPException, ValueError)):
+        hint = "the controller's response was cut off or was not valid JSON"
     elif isinstance(e, urllib.error.URLError) and isinstance(e.reason, OSError):
         # DNS failures and low-level socket errors surface as URLError
         # wrapping the real OSError/gaierror in .reason. str(e) is never
@@ -316,7 +320,17 @@ class NibeApiClient:
                     if last_attempt or not retryable:
                         return None
 
-                except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
+                except (
+                    urllib.error.URLError,
+                    ConnectionError,
+                    TimeoutError,
+                    OSError,
+                    # A reply cut off mid-body (IncompleteRead) or not JSON at all
+                    # (a busy controller's error page): transient like a reset
+                    # connection, not a bug in the bridge.
+                    http.client.HTTPException,
+                    ValueError,
+                ) as e:
                     self.last_error = _describe_network_error(e)
                     # pragma: no mutate start
                     log_api.warning(
@@ -406,11 +420,13 @@ class NibeApiClient:
         except urllib.error.HTTPError:
             # request() has set last_error, and logged an authentication failure.
             return None
-        if response is None:
+        if not isinstance(response, dict):
             return None
-        # `or []` covers an absent key and an explicit "alarms": null alike;
-        # the sole caller (update_alarm_state) only guards a None response.
-        return response.get("alarms") or []
+        # An absent key, an explicit "alarms": null and any other wrong shape
+        # all read as no alarms; the sole caller (update_alarm_state) only
+        # guards a None response.
+        alarms = response.get("alarms")
+        return alarms if isinstance(alarms, list) else []
 
     # ------------------------------------------------------------------ #
     # Write methods                                                        #
@@ -497,7 +513,7 @@ class NibeApiClient:
                 method="PATCH",
             )
             # pragma: no mutate end
-            data_json = json.loads(self._urlopen_serialized(req).decode())
+            data_json = as_object(json.loads(self._urlopen_serialized(req).decode()))
             point_resp = data_json.get(str(point_id))
 
             # Accept both the documented string response and the actual full-object
@@ -505,7 +521,7 @@ class NibeApiClient:
             if point_resp == "modified":
                 return True
             if isinstance(point_resp, dict):
-                dv = point_resp.get("value", {})
+                dv = as_object(point_resp.get("value"))
                 if dv.get("isOk"):
                     # pragma: no mutate start
                     log_commands.debug(
@@ -588,7 +604,14 @@ class NibeApiClient:
                 log_commands.error("Write HTTP %d for point %d: %s", e.code, point_id, body)
                 # pragma: no mutate end
             return False
-        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
+        except (
+            urllib.error.URLError,
+            ConnectionError,
+            TimeoutError,
+            OSError,
+            http.client.HTTPException,
+            ValueError,
+        ) as e:
             # pragma: no mutate start
             log_commands.error("Network error writing point %d: %s", point_id, e)
             # pragma: no mutate end
@@ -651,7 +674,14 @@ class NibeApiClient:
                 log_commands.error("Notifications reset failed: HTTP %d", e.code)
                 # pragma: no mutate end
             return False
-        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
+        except (
+            urllib.error.URLError,
+            ConnectionError,
+            TimeoutError,
+            OSError,
+            http.client.HTTPException,
+            ValueError,
+        ) as e:
             log_commands.error("Network error resetting notifications: %s", e)  # pragma: no mutate
             return False
         except Exception:
@@ -729,7 +759,14 @@ class NibeApiClient:
                 log_commands.error("Device mode %s failed: HTTP %d — %s", mode_type, e.code, body)
                 # pragma: no mutate end
             return False
-        except (urllib.error.URLError, ConnectionError, TimeoutError, OSError) as e:
+        except (
+            urllib.error.URLError,
+            ConnectionError,
+            TimeoutError,
+            OSError,
+            http.client.HTTPException,
+            ValueError,
+        ) as e:
             # pragma: no mutate start
             log_commands.error("Network error setting device mode %s: %s", mode_type, e)
             # pragma: no mutate end
