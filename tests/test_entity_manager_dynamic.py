@@ -3933,3 +3933,75 @@ class TestBulkValueOfTheWrongType(unittest.TestCase):
                     "point_data": em.all_points_by_id[40004],
                 }
                 em._update_entity_state(info)  # must not raise
+
+
+class TestBulkFieldsOfTheWrongType(unittest.TestCase):
+    """A field of the wrong type in one point's reply must not break the poll
+    or the point's own update."""
+
+    BASE = {  # noqa: RUF012
+        "divisor": 10,
+        "minValue": 0,
+        "maxValue": 100,
+        "unit": "°C",
+        "variableSize": "s16",
+        "isWritable": True,
+        "change": 1,
+        "decimal": 1,
+    }
+    ODD = (None, "x", "7", [1], {"a": 1}, True, -1, float("inf"))
+
+    def _run(self, em, point):
+        em._api.fetch_bulk_points.return_value = {"40004": point}
+        self.assertTrue(em._fetch_bulk_data(detect_changes=False))
+        indexed = em.all_points_by_id[40004]
+        info = {
+            "point_id": 40004,
+            "entity_type": indexed["entity_type"],
+            "state_topic": "s",
+            "availability_topic": "a",
+            "command_topic": "c",
+            "point_data": indexed,
+            "metadata": indexed["metadata"],
+        }
+        em._update_entity_state(info)  # must not raise
+        em._parse_command_payload("5", info, "c")  # must not raise
+
+    def test_metadata_fields(self):
+        from conftest import _make_em
+
+        for field in ("divisor", "minValue", "maxValue", "unit", "variableSize", "change"):
+            for odd in self.ODD:
+                with self.subTest(field=field, value=odd):
+                    point = {
+                        "title": "T",
+                        "description": "d",
+                        "metadata": {**self.BASE, field: odd},
+                        "value": {"isOk": True, "integerValue": 5, "stringValue": "s"},
+                    }
+                    self._run(_make_em(), point)
+
+    def test_title_and_description(self):
+        from conftest import _make_em
+
+        for field in ("title", "description"):
+            for odd in (None, True, 5, ["x"]):
+                with self.subTest(field=field, value=odd):
+                    point = {
+                        "title": "T",
+                        "description": "d",
+                        "metadata": dict(self.BASE),
+                        "value": {"isOk": True, "integerValue": 5, "stringValue": "s"},
+                    }
+                    point[field] = odd
+                    self._run(_make_em(), point)
+
+    def test_a_clean_reply_keeps_its_metadata_object(self):
+        from nibe_entity_detection import typed_metadata
+
+        meta = dict(self.BASE)
+        self.assertIs(typed_metadata(meta), meta)
+        self.assertEqual(
+            typed_metadata({**meta, "divisor": 0}),
+            {k: v for k, v in meta.items() if k != "divisor"},
+        )

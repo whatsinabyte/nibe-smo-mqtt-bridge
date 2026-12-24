@@ -98,6 +98,7 @@ from nibe_entity_detection import (
     is_writable_point,
     meaningful_default,
     reverse_divisor,
+    typed_metadata,
 )
 from nibe_mqtt_publisher import BrowserTopic, MqttDiscoveryPublisher, t_attributes, t_config
 from nibe_system_detection import (
@@ -266,6 +267,13 @@ def _decompress_payload(payload: bytes | str) -> bytes:
 # ============================================================================
 # STARTUP MODE DECISION (pure — unit-testable without mocking main())
 # ============================================================================
+
+
+def _text_or(value: Any, default: str) -> str:
+    """``value`` when it is text, else ``default``: a title or description of
+    another type (null, a number) would break the classification of its point
+    and, with it, the whole poll."""
+    return value if isinstance(value, str) else default
 
 
 def _value_fields(value_data: dict) -> tuple[Any, str, bool]:
@@ -3156,8 +3164,8 @@ class EntityManager:
         # title and description never change between firmware updates.
         # Cache the clean_string result; only recompute when the raw
         # string from the API actually differs.
-        raw_title = point_data.get("title", f"Point {point_id}")
-        raw_desc = point_data.get("description", "")
+        raw_title = _text_or(point_data.get("title"), f"Point {point_id}")
+        raw_desc = _text_or(point_data.get("description"), "")
         cached_strings = self._point_string_cache.get(point_id)
         if (
             cached_strings is None
@@ -3612,9 +3620,9 @@ class EntityManager:
         enabled_new_pids: list[int] = []
         with self._em_lock, self._suppress_enabled_state():
             for point_id, point_data in new_points:
-                metadata = as_object(point_data.get("metadata"))
-                title = clean_string(point_data.get("title", f"Point {point_id}"))
-                description = clean_string(point_data.get("description", ""))
+                metadata = typed_metadata(as_object(point_data.get("metadata")))
+                title = clean_string(_text_or(point_data.get("title"), f"Point {point_id}"))
+                description = clean_string(_text_or(point_data.get("description"), ""))
                 processed = self._classify_and_index(point_id, metadata, title, description, True)
                 entity_type = processed["entity_type"]
                 self._pub.publish_point_metadata(processed)
