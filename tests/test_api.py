@@ -65,6 +65,18 @@ class TestWritePointValidation(unittest.TestCase):
     def test_non_writable_false(self):
         self.assertFalse(self.c.write_point(1, 50, self._ei(writable=False)))
 
+    def test_a_text_value_is_refused_without_a_request(self):
+        """No text write is supported: a string used to go out as an
+        "integerValue" (or raise TypeError against a range)."""
+        for ei in (self._ei(), {**self._ei(), "metadata": {}}, self._ei(degen=True)):
+            for value in ("hello", None, True, [1]):
+                with (
+                    self.subTest(value=value),
+                    patch("nibe_api.urllib.request.urlopen") as urlopen,
+                ):
+                    self.assertFalse(self.c.write_point(1, value, ei))
+                    urlopen.assert_not_called()
+
     def test_below_min_false(self):
         self.assertFalse(self.c.write_point(1, -10, self._ei()))
 

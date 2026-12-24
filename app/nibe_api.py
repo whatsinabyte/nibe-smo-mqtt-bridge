@@ -460,6 +460,19 @@ class NibeApiClient:
             log_commands.warning("Point %d is not writable", point_id)  # pragma: no mutate
             return False
 
+        # The request below carries a number. A text value would go out as an
+        # "integerValue" holding text: no text write is supported (see
+        # nibe_entity_detection), so it is refused instead of sent.
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            # pragma: no mutate start
+            log_commands.warning(
+                "Point %d: writing %s values is not supported — not sent",
+                point_id,
+                type(value).__name__,
+            )
+            # pragma: no mutate end
+            return False
+
         min_val = metadata.get("minValue")
         max_val = metadata.get("maxValue")
         is_degenerate = entity_info.get("is_degenerate_range")
