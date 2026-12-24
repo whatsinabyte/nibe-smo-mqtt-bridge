@@ -2335,6 +2335,35 @@ class TestFirmwareUpdateEntry(unittest.TestCase):
             f.write(json.dumps(record))
         self.em._firmware_record_loaded = False
 
+    def test_a_damaged_record_is_replaced_not_raised_on(self):
+        """A record whose points, dynamic points or checksum have the wrong
+        shape is read as no record: the check neither raises nor writes an
+        entry, and the next one stores a fresh record."""
+        self.settle(self.STATIC)
+        with open(self.nem._FIRMWARE_RECORD_FILE, encoding="utf-8") as f:
+            good = json.load(f)
+        for key, damaged in (
+            ("points", "x"),
+            ("points", ["a"]),
+            ("points", {"10": "x"}),
+            ("points", {"a": ["T", "sensor", {}]}),
+            ("points", {"10": ["T", "sensor", 5]}),
+            ("dynamic", [1]),
+            ("dynamic_present", "x"),
+            ("checksum", 5),
+        ):
+            with self.subTest(key=key, damaged=damaged):
+                self.write_record({**good, key: damaged})
+                self.em._firmware_record = None  # as after a restart
+                self.em._update_changelog_history.reset_mock()
+                self.set_points(self.STATIC, version=1038)
+                self.settle(self.STATIC)  # must not raise
+                self.em._update_changelog_history.assert_not_called()
+                with open(self.nem._FIRMWARE_RECORD_FILE, encoding="utf-8") as f:
+                    replaced = json.load(f)
+                self.assertTrue(self.nem._is_firmware_record(replaced))
+                self.assertTrue(replaced["points"])
+
     def test_update_entry_items_are_complete_and_sorted(self):
         """Added and removed items carry title and type; a dynamic point
         sorting before a static one is still in id order."""

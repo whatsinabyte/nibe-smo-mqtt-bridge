@@ -3909,7 +3909,7 @@ class TestBulkValueOfTheWrongType(unittest.TestCase):
     def test_wrong_typed_value_is_read_as_not_ok(self):
         from conftest import _make_em
 
-        for odd in (None, "7", [1], True):
+        for odd in (None, "7", [1], True, float("inf"), float("nan")):
             with self.subTest(value=odd):
                 em = _make_em()
                 em._api.fetch_bulk_points.return_value = {

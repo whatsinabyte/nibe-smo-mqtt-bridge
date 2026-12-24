@@ -53,6 +53,7 @@ import gzip
 import hashlib
 import json
 import logging
+import math
 import os
 import sys
 import threading
@@ -283,7 +284,11 @@ def _value_fields(value_data: dict) -> tuple[Any, str, bool]:
     raw_value = value_data.get("integerValue", 0)
     string_value = value_data.get("stringValue", "")
     is_ok = value_data.get("isOk", False)
-    if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
+    if (
+        isinstance(raw_value, bool)
+        or not isinstance(raw_value, (int, float))
+        or (isinstance(raw_value, float) and not math.isfinite(raw_value))
+    ):
         raw_value, is_ok = 0, False
     if not isinstance(string_value, str):
         string_value = ""
@@ -456,6 +461,35 @@ def _fingerprint_checksum(points: dict) -> str:
     — titles follow the language and entity types are the bridge's own."""
     payload = json.dumps({key: entry[2] for key, entry in points.items()}, sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _is_firmware_record(loaded: object) -> bool:
+    """Whether a firmware record read from its file has the shape the
+    comparison relies on. One that doesn't (a damaged file) is treated as no
+    record, and replaced by the next check, instead of raising in every poll."""
+    if not isinstance(loaded, dict) or not isinstance(loaded.get("versions"), dict):
+        return False
+
+    def described(entries: object) -> bool:
+        return isinstance(entries, dict) and all(
+            isinstance(key, str)
+            and key.isdigit()
+            and isinstance(entry, list)
+            and len(entry) >= 2
+            and (len(entry) < 3 or isinstance(entry[2], dict))
+            for key, entry in entries.items()
+        )
+
+    present = loaded.get("dynamic_present")
+    return (
+        described(loaded.get("points", {}))
+        and described(loaded.get("dynamic", {}))
+        and (
+            present is None
+            or (isinstance(present, list) and all(isinstance(k, str) for k in present))
+        )
+        and isinstance(loaded.get("checksum", ""), str)
+    )
 
 
 def _load_point_ids_file(path: str) -> set[int]:
@@ -5804,7 +5838,7 @@ class EntityManager:
             try:
                 with open(_FIRMWARE_RECORD_FILE, encoding="utf-8") as f:
                     loaded = json.loads(f.read())
-                if isinstance(loaded, dict) and isinstance(loaded.get("versions"), dict):
+                if _is_firmware_record(loaded):
                     self._firmware_record = loaded
             except (OSError, ValueError):
                 pass
