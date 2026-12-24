@@ -33,6 +33,7 @@ create_management_handlers(mqtt_client, entity_manager, publisher, mgmt_executor
 
 import concurrent.futures
 import functools
+import http.client
 import json
 import logging
 import os
@@ -58,7 +59,7 @@ from nibe_system_detection import (
     describe,
 )
 from nibe_test_runner import run_test_suite
-from nibe_utils import SNAPSHOT_NAME_MAX, as_object
+from nibe_utils import SNAPSHOT_NAME_MAX, as_object, clip
 from nibe_utils import fmt_ts as _fmt_ts
 
 if TYPE_CHECKING:
@@ -136,6 +137,9 @@ def _get_ha_base_url() -> str:
         urllib.error.URLError,
         OSError,
         TimeoutError,
+        # A reply cut off or malformed at the HTTP level (IncompleteRead,
+        # BadStatusLine) is not an OSError.
+        http.client.HTTPException,
         json.JSONDecodeError,
         UnicodeDecodeError,
         AttributeError,
@@ -213,6 +217,9 @@ def _get_ha_language() -> str:
         urllib.error.URLError,
         OSError,
         TimeoutError,
+        # A reply cut off or malformed at the HTTP level (IncompleteRead,
+        # BadStatusLine) is not an OSError.
+        http.client.HTTPException,
         json.JSONDecodeError,
         UnicodeDecodeError,
         AttributeError,
@@ -1263,7 +1270,9 @@ class ManagementCommandHandler:
         value = message.payload.decode().strip().lower()
         if value not in ("normal", "away"):
             # pragma: no mutate start
-            log_commands.error("Invalid smart mode value: %r — expected 'normal' or 'away'", value)
+            log_commands.error(
+                "Invalid smart mode value: %r — expected 'normal' or 'away'", clip(value)
+            )
             # pragma: no mutate end
             return
 
@@ -1360,7 +1369,7 @@ class ManagementCommandHandler:
                     _publish_stats(self._em, self._pub)
             except ValueError:
                 # pragma: no mutate start
-                log_commands.warning("handle_enable: invalid point id '%s'", raw)
+                log_commands.warning("handle_enable: invalid point id '%s'", clip(raw))
                 # pragma: no mutate end
 
         self._submit(_do)
@@ -1375,7 +1384,7 @@ class ManagementCommandHandler:
                     _publish_stats(self._em, self._pub)
             except ValueError:
                 # pragma: no mutate start
-                log_commands.warning("handle_disable: invalid point id '%s'", raw)
+                log_commands.warning("handle_disable: invalid point id '%s'", clip(raw))
                 # pragma: no mutate end
 
         self._submit(_do)
@@ -1426,7 +1435,7 @@ class ManagementCommandHandler:
             # own thread, since this handler runs directly in the paho
             # message callback rather than the isolated command executor.
             # pragma: no mutate start
-            log_commands.error("snapshot_cmd: expected a JSON object, got %r", cmd)
+            log_commands.error("snapshot_cmd: expected a JSON object, got %s", clip(repr(cmd)))
             # pragma: no mutate end
             return
 
@@ -1456,7 +1465,7 @@ class ManagementCommandHandler:
                     log_commands.error(
                         "snapshot_cmd restore: unknown mode %r — expected 'flush' or 'merge', "
                         "using flush",
-                        mode,
+                        clip(mode),
                     )
                     # pragma: no mutate end
                     mode = "flush"
@@ -1469,7 +1478,7 @@ class ManagementCommandHandler:
                 # pragma: no mutate start
                 log_commands.error(
                     "snapshot_cmd: unknown action %r — expected 'save', 'restore', or 'delete'",
-                    action,
+                    clip(action),
                 )
                 # pragma: no mutate end
                 return

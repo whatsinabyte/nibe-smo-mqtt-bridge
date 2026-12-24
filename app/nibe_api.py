@@ -281,7 +281,11 @@ class NibeApiClient:
                         req, context=self.ssl_context, timeout=30
                     )
                     self.last_error = None
-                    result: dict | None = json.loads(response.read().decode())
+                    result = json.loads(response.read().decode())
+                    if not isinstance(result, dict):
+                        # Every endpoint answers with an object. Anything else
+                        # (a list, null) is a bad reply, retried like one.
+                        raise ValueError("the reply is not a JSON object")  # noqa: TRY004
                     return result
 
                 except urllib.error.HTTPError as e:
@@ -426,7 +430,9 @@ class NibeApiClient:
         # all read as no alarms; the sole caller (update_alarm_state) only
         # guards a None response.
         alarms = response.get("alarms")
-        return alarms if isinstance(alarms, list) else []
+        # An element that is not an object is no alarm: one odd entry must not
+        # fail the whole alarm poll (update_alarm_state reads each one's fields).
+        return [a for a in alarms if isinstance(a, dict)] if isinstance(alarms, list) else []
 
     # ------------------------------------------------------------------ #
     # Write methods                                                        #

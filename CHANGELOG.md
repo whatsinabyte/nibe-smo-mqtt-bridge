@@ -19,6 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A compressor size that reads as not available is no longer shown in the heat pump's name.** A reading of 0 or below (a register's -32768) would have given a name like "S2125--32768".
 - **One entry with an infinite number no longer fails the whole saved dynamic-point table.** `Infinity` is valid JSON to Python, and `int()` of it raises `OverflowError`, which the per-entry guard did not catch: the table was dropped and learned again.
 - **A reply cut off mid-body, or not JSON, no longer counts as a bug in the bridge.** A busy controller sometimes cuts a reply short or answers `200` with an error page. That was logged as an error with a traceback ("this is likely a bug") and not retried; it is now retried once like a dropped connection, and reported as a warning. A write reply or an alarm list of the wrong shape likewise fails the write, or reads as no alarms, instead of raising.
+- **A truncated reply from Home Assistant's Supervisor no longer stops the add-on at startup.** Looking up HA's language or address caught a dropped connection but not a reply cut off at the HTTP level (`IncompleteRead`, `BadStatusLine`), which ended startup with a traceback instead of falling back to English.
+- **A management command with a very long payload is no longer logged at its full length** (enable, disable, smart mode and the snapshot command).
 
 ---
 

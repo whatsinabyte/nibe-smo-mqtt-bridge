@@ -142,3 +142,13 @@ def atomic_write_text(path: str, payload: str) -> None:
 # command topic is open to any MQTT client, and a name is published in the
 # retained snapshot list, logged and sent back in the result.
 SNAPSHOT_NAME_MAX = 40
+
+
+def clip(value: object, limit: int = 80) -> str:
+    """``value`` as text for a log line, cut to ``limit`` characters.
+
+    The command topics are open to any MQTT client, and a log line that
+    echoes what was sent would otherwise be as long as the sender chose.
+    """
+    text = str(value)
+    return text if len(text) <= limit else text[:limit] + "…"

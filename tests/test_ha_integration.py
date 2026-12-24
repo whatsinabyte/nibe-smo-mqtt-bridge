@@ -11030,6 +11030,21 @@ class TestGetHaBaseUrl(unittest.TestCase):
     • Caches the result after first successful fetch
     """
 
+    def test_a_reply_cut_off_at_the_http_level_returns_empty_and_does_not_raise(self):
+        import http.client
+
+        import nibe_ha_integration as _hi
+
+        for exc in (http.client.IncompleteRead(b"", 5), http.client.BadStatusLine("x")):
+            with self.subTest(exc=type(exc).__name__):
+                _hi._ha_base_url = None
+                _hi._ha_base_url_retry_after = 0.0
+                with (
+                    patch.dict("os.environ", {"SUPERVISOR_TOKEN": "t"}),
+                    patch("urllib.request.urlopen", side_effect=exc),
+                ):
+                    self.assertEqual(_hi._get_ha_base_url(), "")
+
     def setUp(self):
         # Reset the module-level cache before each test
         import nibe_ha_integration as _hi
@@ -11328,6 +11343,23 @@ class TestGetHaLanguage(unittest.TestCase):
 
         _hi._ha_language = None
         _hi._ha_language_retry_after = 0.0
+
+    def test_a_reply_cut_off_at_the_http_level_returns_empty_and_does_not_raise(self):
+        """IncompleteRead and BadStatusLine are not OSErrors. This runs at
+        startup (load_config); it must never crash it."""
+        import http.client
+
+        import nibe_ha_integration as _hi
+
+        for exc in (http.client.IncompleteRead(b"", 5), http.client.BadStatusLine("x")):
+            with self.subTest(exc=type(exc).__name__):
+                _hi._ha_language = None
+                _hi._ha_language_retry_after = 0.0
+                with (
+                    patch.dict("os.environ", {"SUPERVISOR_TOKEN": "t"}),
+                    patch("urllib.request.urlopen", side_effect=exc),
+                ):
+                    self.assertEqual(_hi._get_ha_language(), "")
 
     def _mock_api(self, response_dict):
         mock_resp = MagicMock()
@@ -12212,6 +12244,49 @@ class TestHandleSnapshotCmd(unittest.TestCase):
                 for msg in cm.output
             )
         )
+
+    def test_a_long_payload_is_not_echoed_to_the_log_at_its_full_length(self):
+        """The command topics are open to any MQTT client: a rejected command
+        is logged cut short, not at the length the sender chose."""
+        import json
+
+        long = "x" * 5000
+        for payload in (
+            {"action": long, "name": "a"},
+            {"action": "restore", "name": "a", "mode": long},
+        ):
+            with self.subTest(payload=list(payload)):
+                with (
+                    self.assertLogs("nibe.commands", level="ERROR") as cm,
+                    patch.object(self.em, "restore_snapshot", return_value=(True, "ok")),
+                ):
+                    self._send(payload)
+                self.assertTrue(all(len(line) < 400 for line in cm.output), cm.output)
+        msg = MagicMock()
+        msg.payload = json.dumps(long).encode()
+        from nibe_ha_integration import ManagementCommandHandler
+
+        handler = ManagementCommandHandler(self.em.mqtt, self.em, self.pub, self.exe)
+        with self.assertLogs("nibe.commands", level="ERROR") as cm:
+            handler._handle_snapshot_cmd(None, None, msg)
+        self.assertTrue(all(len(line) < 400 for line in cm.output), cm.output)
+
+    def test_a_long_enable_disable_or_smart_mode_payload_is_logged_cut_short(self):
+        from nibe_ha_integration import ManagementCommandHandler
+
+        handler = ManagementCommandHandler(self.em.mqtt, self.em, self.pub, self.exe)
+        for name in ("_handle_enable", "_handle_disable", "_handle_smart_mode"):
+            with self.subTest(handler=name):
+                msg = MagicMock()
+                msg.payload = b"9" * 5000 + b"x"
+                with self.assertLogs("nibe.commands", level="WARNING") as cm:
+                    getattr(handler, name)(None, None, msg)
+                    self.exe.shutdown(wait=True)
+                    import concurrent.futures
+
+                    self.exe = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+                    handler = ManagementCommandHandler(self.em.mqtt, self.em, self.pub, self.exe)
+                self.assertTrue(all(len(line) < 400 for line in cm.output), cm.output)
 
     def test_a_name_longer_than_the_limit_is_ignored_for_every_action(self):
         """No snapshot can have such a name; it must not be logged or echoed in

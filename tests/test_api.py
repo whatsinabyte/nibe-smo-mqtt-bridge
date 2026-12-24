@@ -3121,6 +3121,21 @@ class TestRequestUnexpectedErrorLogsTraceback(unittest.TestCase):
                 self.assertTrue(all(r.exc_info is None for r in ctx.records))
                 self.assertIn("cut off or was not valid JSON", self.client.last_error)
 
+    def test_a_reply_that_is_valid_json_but_not_an_object_is_a_bad_reply(self):
+        """Every endpoint answers with an object; a list or null would fail
+        whatever reads it with .get(). It is retried like a cut-off reply."""
+        for body in (b"[1]", b"null", b'"x"', b"5"):
+            with self.subTest(body=body):
+                response = MagicMock()
+                response.read.return_value = body
+                with (
+                    patch("urllib.request.urlopen", return_value=response) as urlopen,
+                    patch("nibe_api.time.sleep"),
+                    self.assertLogs("nibe.api", level="WARNING"),
+                ):
+                    self.assertIsNone(self.client.request("https://192.0.2.1:8443/test"))
+                self.assertEqual(urlopen.call_count, 2)
+
     def test_a_reply_that_is_not_an_object_reads_as_no_alarms_or_no_reply(self):
         with patch.object(self.client, "request", return_value=["x"]):
             self.assertIsNone(self.client.fetch_notifications())
@@ -3128,6 +3143,7 @@ class TestRequestUnexpectedErrorLogsTraceback(unittest.TestCase):
             ({"alarms": None}, []),
             ({"alarms": "x"}, []),
             ({"alarms": [{"a": 1}]}, [{"a": 1}]),
+            ({"alarms": [{"a": 1}, "x", None, 3]}, [{"a": 1}]),
         ):
             with patch.object(self.client, "request", return_value=body):
                 self.assertEqual(self.client.fetch_notifications(), expected)
