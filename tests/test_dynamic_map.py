@@ -3218,3 +3218,59 @@ class TestToFileTempName(unittest.TestCase):
         with patch("nibe_dynamic_map.atomic_write_text") as write:
             self.assertTrue(m.to_file("/data/map.json"))
         write.assert_called_once_with("/data/map.json", m.serialise())
+
+
+class TestOddFirmwareRangesAndStoredEntries:
+    # imported here: the file imports the module under test lazily
+    """A range or a stored table that is not what the firmware or this
+    bridge wrote must not stop startup or exhaust memory."""
+
+    def _populate(self, meta):
+        from nibe_dynamic_map import DynamicPointMap
+
+        m = DynamicPointMap()
+        m.populate_from_bulk({1: {"metadata": meta, "display_title": "x"}}, {1: "select"})
+        return m[1].unprocessed_values
+
+    def test_whole_number_floats_are_read_as_ints(self):
+        assert self._populate({"minValue": 0.0, "maxValue": 2.0}) == {0, 1, 2}
+
+    def test_unusable_ranges_fall_back_to_a_two_value_switch(self):
+        for meta in (
+            {"minValue": None, "maxValue": 1},
+            {"minValue": "0", "maxValue": "1"},
+            {"minValue": 0, "maxValue": None},
+            {"minValue": 0.5, "maxValue": 2},
+            {"minValue": float("nan"), "maxValue": 1},
+            {"minValue": True, "maxValue": 1},
+            {"minValue": 5, "maxValue": 1},
+            {"minValue": 0, "maxValue": 2**40},
+        ):
+            assert self._populate(meta) == {0, 1}, meta
+
+    def test_flush_survives_an_unusable_range(self):
+        from nibe_dynamic_map import DynamicPointMap
+
+        m = DynamicPointMap()
+        m.populate_from_bulk({1: {"metadata": {}}}, {1: "switch"})
+        m.flush({1: {"metadata": {"minValue": None, "maxValue": 3}}}, {1: "switch"})
+        assert m[1].unprocessed_values == {0, 1}
+
+    def test_json_nested_too_deeply_is_not_raised_on(self):
+        from nibe_dynamic_map import DynamicPointMap
+
+        assert DynamicPointMap().deserialise("[" * 200000) == 0
+
+    def test_an_entry_with_odd_values_is_skipped_or_cleaned(self):
+        from nibe_dynamic_map import DynamicPointMap
+
+        m = DynamicPointMap()
+        loaded = m.deserialise(
+            '{"1": {"point_id": 1, "is_controlling": "yes",'
+            ' "dynamic_points_by_value": {"0": [5]}},'
+            ' "2": {"point_id": 2, "dynamic_points_by_value": {"0": ["a", {"x": 1}]}}}'
+        )
+        assert loaded == 1
+        assert m[1].is_controlling is None
+        assert 2 not in m
+        assert m.expected_active_dynamic_points({1: 0}) == set()

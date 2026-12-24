@@ -174,6 +174,14 @@ class TestDetectSystem(unittest.TestCase):
         for bad in (0, None, True, "17", 17.0):
             self.assertIsNone(sd.detect_system(bad, bad).controller_code)
 
+    def test_a_negative_reading_is_not_an_unknown_type(self):
+        """-32768 is a register's "not available"; it was reported as an
+        unknown type code, with a notification asking for an issue."""
+        det = sd.detect_system(-32768, -1)
+        self.assertFalse(det.codes_read)
+        self.assertEqual(det.unknown_codes, ())
+        self.assertEqual(sd.describe(det), "Not read yet")
+
     @given(
         st.one_of(st.none(), st.integers(-5, 200)),
         st.one_of(st.none(), st.integers(-5, 200)),
