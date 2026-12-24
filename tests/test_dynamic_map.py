@@ -77,6 +77,15 @@ class TestDynamicPointEntrySerialiseProperties(unittest.TestCase):
 class TestDynamicPointMapSerialiseProperties(unittest.TestCase):
     """Hypothesis properties for DynamicPointMap serialise/deserialise."""
 
+    def test_an_infinite_number_in_one_entry_skips_only_that_entry(self):
+        """json.loads accepts Infinity; int() of it raises OverflowError."""
+        good = {"point_id": 5, "title": "ok"}
+        from nibe_dynamic_map import DynamicPointMap
+
+        m = DynamicPointMap()
+        loaded = m.deserialise(json.dumps({"1": {"point_id": float("inf")}, "5": good}))
+        self.assertEqual(loaded, 1)
+
     @given(st.text())
     def test_deserialise_never_raises_on_arbitrary_input(self, json_str):
         """deserialise must never raise — it must handle any string gracefully."""

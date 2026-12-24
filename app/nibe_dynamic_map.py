@@ -502,7 +502,7 @@ class DynamicPointMap:
                     entry = DynamicPointEntry.from_dict(entry_dict)
                     self._table[entry.point_id] = entry
                     loaded += 1
-                except (KeyError, ValueError, TypeError, AttributeError) as e:
+                except (KeyError, ValueError, TypeError, AttributeError, OverflowError) as e:
                     # KeyError: 'point_id' missing. ValueError/TypeError: a
                     # field failed int()/list() conversion. AttributeError:
                     # entry_dict isn't a dict (e.g. a bare string/int/list

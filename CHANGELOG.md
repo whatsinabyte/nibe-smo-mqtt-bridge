@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A snapshot name is limited to 40 characters**, as many as the card's name field takes. The command topic is open to any MQTT client, and a name was saved, logged and published in the retained snapshot list however long it was.
 - **A snapshot command with a name over 40 characters, or a field of the wrong type, is ignored cleanly.** Restore and delete logged and echoed such a name at whatever length was sent, and a number or null where text belongs raised an error with a traceback in the log.
 - **A compressor size that reads as not available is no longer shown in the heat pump's name.** A reading of 0 or below (a register's -32768) would have given a name like "S2125--32768".
+- **One entry with an infinite number no longer fails the whole saved dynamic-point table.** `Infinity` is valid JSON to Python, and `int()` of it raises `OverflowError`, which the per-entry guard did not catch: the table was dropped and learned again.
 
 ---
 
