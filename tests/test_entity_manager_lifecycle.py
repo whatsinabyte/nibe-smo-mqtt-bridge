@@ -2192,6 +2192,46 @@ class TestWantedPointsPersistence(unittest.TestCase):
         em._mark_wanted(7)
         self.assertEqual(em.mqtt.publish.call_count, 1)
 
+    def test_a_mode_switch_persists_the_wanted_set_once(self):
+        """Switching to a mode of many points wrote the file and published the
+        retained list for every point; it is now one write, with every point in it."""
+        em = _make_em()
+        ids = list(range(1, 201))
+        em.all_points_by_id = {
+            i: {"variableId": i, "entity_type": "sensor", "display_title": f"P{i}"} for i in ids
+        }
+        em._pub.publish_entity_discovery.side_effect = lambda point, _bulk: {
+            "point_id": point["variableId"],
+            "command_topic": None,
+            "availability_topic": f"a/{point['variableId']}",
+        }
+        with (
+            patch("nibe_entity_manager.MODES", {"all": frozenset(ids)}),
+            patch.object(em, "_persist_wanted_points") as persist,
+        ):
+            em.apply_mode("all")
+        persist.assert_called_once()
+        self.assertEqual(em._wanted_points, set(ids))
+        self.assertEqual(em._wanted_batch_depth, 0)
+        self.assertFalse(em._wanted_dirty)
+
+    def test_a_batch_that_changes_nothing_persists_nothing(self):
+        em = _make_em()
+        with patch.object(em, "_persist_wanted_points") as persist, em._wanted_batch():
+            pass
+        persist.assert_not_called()
+
+    def test_a_batch_persists_even_when_it_fails(self):
+        em = _make_em()
+        with (
+            patch.object(em, "_persist_wanted_points") as persist,
+            self.assertRaises(RuntimeError),
+            em._wanted_batch(),
+        ):
+            em._mark_wanted(3)
+            raise RuntimeError
+        persist.assert_called_once()
+
     def test_unmark_wanted_removes_and_persists_once(self):
         em = _make_em()
         em._wanted_points = {7}

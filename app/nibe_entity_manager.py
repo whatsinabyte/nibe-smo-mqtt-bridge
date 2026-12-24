@@ -772,6 +772,10 @@ class EntityManager:
         # _setup_dynamic_map_loading), with _WANTED_POINTS_FILE as a
         # filesystem fallback (see discover_points()).
         self._wanted_points: set[int] = set()
+        # While > 0 (a mode switch or snapshot restore, under _em_lock) a change
+        # to _wanted_points is persisted once at the end, not for every point.
+        self._wanted_batch_depth: int = 0
+        self._wanted_dirty: bool = False
         # Forces one _reconcile_wanted_points run on the first successful poll
         # after startup; after that it only runs on a fetch that contains a
         # point the previous fetch didn't (see update_all_states).
@@ -1813,33 +1817,34 @@ class EntityManager:
                     self._suppress_enabled_state_depth += 1  # pragma: no mutate
 
             try:
-                for point_id in to_enable:
-                    if self._enable_entity_locked(point_id):
-                        self._mark_wanted(point_id)
-                for point_id in to_disable:
-                    self._disable_entity_locked(point_id)
-                    # Mode-driven disable is intentional user override, not a
-                    # firmware-absence artifact — undoing it via
-                    # _reconcile_wanted_points would fight the mode switch.
-                    self._unmark_wanted(point_id)
-                if self.mode_switch_behavior != "merge":
-                    # Points that were enabled but absent at startup (see
-                    # _absent_at_startup) aren't in mqtt_enabled_points, so
-                    # to_disable never includes them — yet the mode excludes
-                    # them just the same. Left alone they stay wanted and keep
-                    # their retained config, and would be re-enabled on return
-                    # despite the new mode.
-                    for point_id in (set(self._absent_at_startup) - target) - protected:
-                        self._clear_retained_discovery(point_id)
-                        self._pub.invalidate_config_hash(point_id)
+                with self._wanted_batch():
+                    for point_id in to_enable:
+                        if self._enable_entity_locked(point_id):
+                            self._mark_wanted(point_id)
+                    for point_id in to_disable:
+                        self._disable_entity_locked(point_id)
+                        # Mode-driven disable is intentional user override, not a
+                        # firmware-absence artifact — undoing it via
+                        # _reconcile_wanted_points would fight the mode switch.
                         self._unmark_wanted(point_id)
-                        del self._absent_at_startup[point_id]
-                    # Likewise points disabled after the absence grace period:
-                    # still wanted (so a return re-enables them), but not
-                    # enabled, so to_disable never covers them either.
-                    # Dynamic points are left to the dynamic path.
-                    for point_id in self._excluded_wanted_points(target, protected):
-                        self._unmark_wanted(point_id)
+                    if self.mode_switch_behavior != "merge":
+                        # Points that were enabled but absent at startup (see
+                        # _absent_at_startup) aren't in mqtt_enabled_points, so
+                        # to_disable never includes them — yet the mode excludes
+                        # them just the same. Left alone they stay wanted and keep
+                        # their retained config, and would be re-enabled on return
+                        # despite the new mode.
+                        for point_id in (set(self._absent_at_startup) - target) - protected:
+                            self._clear_retained_discovery(point_id)
+                            self._pub.invalidate_config_hash(point_id)
+                            self._unmark_wanted(point_id)
+                            del self._absent_at_startup[point_id]
+                        # Likewise points disabled after the absence grace period:
+                        # still wanted (so a return re-enables them), but not
+                        # enabled, so to_disable never covers them either.
+                        # Dynamic points are left to the dynamic path.
+                        for point_id in self._excluded_wanted_points(target, protected):
+                            self._unmark_wanted(point_id)
             finally:
                 if not was_suppressed:
                     with self._suppress_lock:
@@ -5464,7 +5469,7 @@ class EntityManager:
         """Record point_id as user-wanted and persist, if not already recorded."""
         if point_id not in self._wanted_points:
             self._wanted_points.add(point_id)
-            self._persist_wanted_points()
+            self._wanted_changed()
 
     def _excluded_wanted_points(self, keep: set[int], protected: set[int]) -> set[int]:
         """Wanted points a replacing selection (a replace-mode switch, a flush
@@ -5484,7 +5489,28 @@ class EntityManager:
         """Remove point_id from the wanted set and persist, if it was present."""
         if point_id in self._wanted_points:
             self._wanted_points.discard(point_id)
+            self._wanted_changed()
+
+    def _wanted_changed(self) -> None:
+        """Persist _wanted_points now, or once the batch in progress ends."""
+        if self._wanted_batch_depth > 0:
+            self._wanted_dirty = True
+        else:
             self._persist_wanted_points()
+
+    @contextmanager
+    def _wanted_batch(self) -> Generator[None, None, None]:
+        """Persist _wanted_points once at the end of a bulk change, not for
+        each of its points: switching to a mode of 900 points wrote the file
+        and published the retained list 900 times. Call under _em_lock."""
+        self._wanted_batch_depth += 1
+        try:
+            yield
+        finally:
+            self._wanted_batch_depth -= 1
+            if self._wanted_batch_depth == 0 and self._wanted_dirty:
+                self._wanted_dirty = False
+                self._persist_wanted_points()
 
     def _reconcile_wanted_points(self, current_point_ids: set[int]) -> None:
         """Re-enable any wanted point that is present in the current bulk
@@ -6546,24 +6572,25 @@ class EntityManager:
                     self._suppress_enabled_state_depth += 1  # pragma: no mutate
 
             try:
-                if mode == "flush":
-                    # Disable everything not in the snapshot (protect dynamic points)
-                    to_disable = (self.mqtt_enabled_points - valid_ids) - protected
-                    for pid in to_disable:
-                        self._disable_entity_locked(pid)
-                        # Snapshot-driven disable is intentional user override —
-                        # same reasoning as apply_mode's to_disable loop.
-                        self._unmark_wanted(pid)
-                    # And points the snapshot excludes that are wanted but not
-                    # enabled (see _excluded_wanted_points).
-                    for pid in self._excluded_wanted_points(valid_ids, protected):
-                        self._unmark_wanted(pid)
+                with self._wanted_batch():
+                    if mode == "flush":
+                        # Disable everything not in the snapshot (protect dynamic points)
+                        to_disable = (self.mqtt_enabled_points - valid_ids) - protected
+                        for pid in to_disable:
+                            self._disable_entity_locked(pid)
+                            # Snapshot-driven disable is intentional user override —
+                            # same reasoning as apply_mode's to_disable loop.
+                            self._unmark_wanted(pid)
+                        # And points the snapshot excludes that are wanted but not
+                        # enabled (see _excluded_wanted_points).
+                        for pid in self._excluded_wanted_points(valid_ids, protected):
+                            self._unmark_wanted(pid)
 
-                # Enable all valid snapshot points not already enabled
-                to_enable = valid_ids - self.mqtt_enabled_points
-                for pid in to_enable:
-                    if self._enable_entity_locked(pid):
-                        self._mark_wanted(pid)
+                    # Enable all valid snapshot points not already enabled
+                    to_enable = valid_ids - self.mqtt_enabled_points
+                    for pid in to_enable:
+                        if self._enable_entity_locked(pid):
+                            self._mark_wanted(pid)
             finally:
                 if not was_suppressed:
                     with self._suppress_lock:
