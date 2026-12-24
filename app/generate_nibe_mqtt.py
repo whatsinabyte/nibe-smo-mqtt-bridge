@@ -1539,14 +1539,24 @@ def _run_startup_sequence(
         applied_mode=applied_mode,
         config_mode=initial_mode,
     )
-    _execute_startup_action(
-        entity_manager,
-        startup_action,
-        applied_mode,
-        initial_mode,
-        mqtt_client,
-        cfg.device_name,
-    )
+    if entity_manager.initial_discovery_complete:
+        _execute_startup_action(
+            entity_manager,
+            startup_action,
+            applied_mode,
+            initial_mode,
+            mqtt_client,
+            cfg.device_name,
+        )
+    else:
+        # Without the device's points there is nothing to restore or apply, and
+        # the mode would be recorded as applied: a mode changed in the options
+        # was then never applied once the device answered, as that decision
+        # (complete_deferred_discovery) found the mode already recorded.
+        log_restore.info(
+            "Device unreachable — the startup action ('%s') waits until it answers",
+            startup_action,
+        )
 
     entity_manager.publish_enabled_state()
     entity_manager.publish_snapshots()

@@ -6699,7 +6699,7 @@ class TestRunStartupSequence(unittest.TestCase):
             patch("generate_nibe_mqtt.ManagementCommandHandler"),
             patch("generate_nibe_mqtt._run_scan_with_retry", return_value=set(enabled_points)),
             patch("generate_nibe_mqtt.decide_startup_action", return_value="apply"),
-            patch("generate_nibe_mqtt._execute_startup_action"),
+            patch("generate_nibe_mqtt._execute_startup_action") as self.execute_startup_action,
             patch("generate_nibe_mqtt.update_stats_and_health"),
             patch("generate_nibe_mqtt.update_device_modes"),
             patch("generate_nibe_mqtt.remove_menu_dashboard"),
@@ -6709,6 +6709,7 @@ class TestRunStartupSequence(unittest.TestCase):
             self.MockPub, self.MockEM = MockPub, MockEM
             em_instance = MockEM.return_value
             em_instance.discover_points.return_value = discover_ok
+            em_instance.initial_discovery_complete = discover_ok
             em_instance.mqtt_enabled_points = set()
             em_instance.all_points = []
             em_instance.active_entities = []
@@ -6728,6 +6729,19 @@ class TestRunStartupSequence(unittest.TestCase):
             )
 
         return result, em_instance, pub_instance, MockWatcher
+
+    def test_the_startup_action_waits_while_the_device_is_unreachable(self):
+        """With no points there is nothing to restore or apply, and the new
+        mode would be recorded as applied: a mode changed in the options was
+        then lost, the decision once the device answered (restore) finding it
+        already recorded."""
+        _, em, *_ = self._run(discover_ok=False, enabled_points=frozenset({4}))
+        self.execute_startup_action.assert_not_called()
+        em.apply_startup_action.assert_not_called()
+
+    def test_the_startup_action_runs_once_the_device_answered(self):
+        self._run(discover_ok=True)
+        self.execute_startup_action.assert_called_once()
 
     def test_returns_five_tuple(self):
         """Must return (entity_manager, publisher, registry_watcher,
