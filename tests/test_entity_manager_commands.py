@@ -1007,6 +1007,27 @@ class TestHandleCommand(unittest.TestCase):
         em._handle_command(info, msg)
         self.assertNotIn(100, em.pending_writes)
 
+    def test_an_over_long_payload_is_dropped_and_not_logged_at_full_length(self):
+        """No entity takes a value this long; the topics are open to any MQTT
+        client, and the line used to be as long as the sender chose."""
+        em = _make_em()
+        for entity_type in ("switch", "number", "text", "select"):
+            with self.subTest(entity_type=entity_type):
+                info = self._entity_info(entity_type=entity_type)
+                msg = self._message(b"9" * 5000)
+                with self.assertLogs("nibe.commands", level="DEBUG") as cm:
+                    em._handle_command(info, msg)
+                self.assertNotIn(100, em.pending_writes)
+                self.assertTrue(all(len(line) < 400 for line in cm.output), cm.output)
+
+    def test_a_payload_of_exactly_the_limit_is_still_handled(self):
+        em = _make_em()
+        info = self._entity_info(entity_type="text")
+        msg = self._message(b"x" * 256)
+        with patch.object(em, "_write_executor"):
+            em._handle_command(info, msg)
+        self.assertIn(100, em.pending_writes)
+
     def test_valid_payload_registers_pending_write(self):
         em = _make_em()
         info = self._entity_info()

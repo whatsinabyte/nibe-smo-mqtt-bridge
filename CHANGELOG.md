@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A bad number in one environment variable (`NIBE_API_PORT=abc`) no longer drops the other numeric ones**, and the warning now names the variable. Each is read on its own, like the options.
 - **A configured `mqtt_ca_cert` that is not found is now said so in the log.** The add-on verifies against the system CA store instead, and a broker with a private CA then failed with only a bare SSL error.
 - **A controller reply whose `product` block is not an object, or whose name or serial number is not text, no longer stops startup.**
+- **A command with a payload over 256 characters is ignored.** No entity takes a value that long (the longest is a 64-character text register), and every command was logged at its full length at the default log level and kept as pending.
 
 ---
 

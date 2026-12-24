@@ -106,7 +106,7 @@ from nibe_system_detection import (
     heat_pump_size_from_bulk_data,
     with_size,
 )
-from nibe_utils import SNAPSHOT_NAME_MAX, as_object, atomic_write_text
+from nibe_utils import SNAPSHOT_NAME_MAX, as_object, atomic_write_text, clip
 from nibe_utils import fmt_ts as _fmt_ts
 
 log_api = logging.getLogger("nibe.api")
@@ -124,6 +124,7 @@ log_history = logging.getLogger("nibe.history")
 # Write commands
 _CMD_ID_LENGTH = 8  # hex chars in a correlation ID (uuid4 prefix)
 _TEXT_REGISTER_MAX_LEN = 64  # max chars for a Nibe string register
+_COMMAND_PAYLOAD_MAX = 256  # longer payloads are no command any entity takes
 
 # Every HA domain publish_entity_discovery can publish a point under — the
 # set of discovery topics a point's retained config could be sitting on when
@@ -4180,6 +4181,18 @@ class EntityManager:
             # pragma: no mutate start
             log_commands.warning("Malformed UTF-8 payload on topic %s — ignoring", message.topic)
             # pragma: no mutate end
+            return
+        if len(payload) > _COMMAND_PAYLOAD_MAX:
+            # No entity takes a value this long (the longest is a 64-character
+            # text register), and the command topics are open to any MQTT
+            # client: it would be logged, kept as pending and echoed back at
+            # the length the sender chose.
+            log_commands.warning(
+                "Command payload on topic %s is %d characters — ignoring (%s…)",
+                message.topic,
+                len(payload),
+                clip(payload, 40),
+            )
             return
 
         try:
