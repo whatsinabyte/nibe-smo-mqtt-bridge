@@ -21,6 +21,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A reply cut off mid-body, or not JSON, no longer counts as a bug in the bridge.** A busy controller sometimes cuts a reply short or answers `200` with an error page. That was logged as an error with a traceback ("this is likely a bug") and not retried; it is now retried once like a dropped connection, and reported as a warning. A write reply or an alarm list of the wrong shape likewise fails the write, or reads as no alarms, instead of raising.
 - **A truncated reply from Home Assistant's Supervisor no longer stops the add-on at startup.** Looking up HA's language or address caught a dropped connection but not a reply cut off at the HTTP level (`IncompleteRead`, `BadStatusLine`), which ended startup with a traceback instead of falling back to English.
 - **A management command with a very long payload is no longer logged at its full length** (enable, disable, smart mode and the snapshot command).
+- **A bad number in one environment variable (`NIBE_API_PORT=abc`) no longer drops the other numeric ones**, and the warning now names the variable. Each is read on its own, like the options.
+- **A configured `mqtt_ca_cert` that is not found is now said so in the log.** The add-on verifies against the system CA store instead, and a broker with a private CA then failed with only a bare SSL error.
+- **A controller reply whose `product` block is not an object, or whose name or serial number is not text, no longer stops startup.**
 
 ---
 

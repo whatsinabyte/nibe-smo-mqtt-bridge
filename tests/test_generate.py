@@ -841,10 +841,21 @@ class TestLoadConfig(unittest.TestCase):
     def test_unparseable_numeric_env_var_is_reported(self):
         cfg = self._load(env={"NIBE_API_PORT": "eighty"})
         self.assertEqual(cfg.api_port, 8443)
-        self.assertEqual(len(cfg.warnings), 1)
-        self.assertTrue(
-            cfg.warnings[0].startswith("Could not parse numeric environment variable: ")
+        self.assertEqual(cfg.warnings, ["NIBE_API_PORT='eighty' is not a whole number — ignored"])
+
+    def test_a_bad_numeric_env_var_does_not_drop_the_others(self):
+        cfg = self._load(
+            env={
+                "NIBE_API_PORT": "eighty",
+                "NIBE_MQTT_PORT": "1884",
+                "NIBE_POLL_INTERVAL": "60",
+                "NIBE_API_FAILURE_THRESHOLD": "7",
+            }
         )
+        self.assertEqual(cfg.api_port, 8443)
+        self.assertEqual(cfg.mqtt_port, 1884)
+        self.assertEqual(cfg.poll_interval, 60)
+        self.assertEqual(cfg.api_failure_threshold, 7)
 
     # ── CLI args ──────────────────────────────────────────────────────────────
 
@@ -2581,6 +2592,46 @@ class TestBuildMqttClientId(unittest.TestCase):
         self.assertEqual(_build_mqtt_client_id(device_id), device_id)
 
 
+class TestOddProductBlock(unittest.TestCase):
+    """The device info is JSON from a controller; "product" need not be an
+    object, nor its fields text. None of that may stop startup."""
+
+    ODD = (None, [], "x", 5, {"serialNumber": 123, "name": ["x"], "manufacturer": "N"})
+
+    def test_derive_device_id_falls_back(self):
+        import os
+        import tempfile
+
+        from generate_nibe_mqtt import _derive_device_id
+
+        for product in self.ODD:
+            with self.subTest(product=product), tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, "device_id")
+                self.assertEqual(
+                    _derive_device_id({"product": product}, "fallback", persist_path=path),
+                    "fallback",
+                )
+
+    def test_build_device_info_does_not_raise(self):
+        from nibe_entity_manager import _build_device_info
+
+        for product in self.ODD:
+            with self.subTest(product=product):
+                device = _build_device_info(
+                    {"product": product}, "nibe_x", "Nibe SMO S40", "https://h:1/api/v1/devices/0"
+                )
+                self.assertEqual(device["identifiers"], ["nibe_x"])
+
+    def test_fetch_api_response_does_not_raise(self):
+        from generate_nibe_mqtt import _fetch_api_response
+
+        for product in self.ODD:
+            with self.subTest(product=product):
+                api = MagicMock()
+                api.fetch_device_info.return_value = {"product": product}
+                self.assertEqual(_fetch_api_response(api), {"product": product})
+
+
 class TestConfigureMqttTls(unittest.TestCase):
     """_configure_mqtt_tls: four branches."""
 
@@ -2604,6 +2655,17 @@ class TestConfigureMqttTls(unittest.TestCase):
     def test_tls_enabled_no_ca_calls_tls_set_with_none(self):
         self.fn(self.mqtt, self._cfg(tls=True, ca=None))
         self.mqtt.tls_set.assert_called_once_with(ca_certs=None)
+
+    def test_a_configured_ca_that_is_not_found_is_reported(self):
+        """The system CA store is used instead, and verification still applies:
+        a broker with a private CA then fails with a bare SSL error. Say why."""
+        with self.assertLogs("nibe.mqtt", level="WARNING") as cm:
+            self.fn(self.mqtt, self._cfg(tls=True, ca="/nonexistent/ca.crt"))
+        self.assertTrue(any("/nonexistent/ca.crt not found" in line for line in cm.output))
+
+    def test_no_ca_configured_is_not_a_warning(self):
+        with self.assertNoLogs("nibe.mqtt", level="WARNING"):
+            self.fn(self.mqtt, self._cfg(tls=True, ca=None))
 
     def test_tls_enabled_nonexistent_ca_calls_tls_set_with_none(self):
         self.fn(self.mqtt, self._cfg(tls=True, ca="/nonexistent/ca.crt"))

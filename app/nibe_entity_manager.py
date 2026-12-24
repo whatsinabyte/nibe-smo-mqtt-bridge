@@ -6545,8 +6545,9 @@ def _build_device_info(
     This way the HA device card shows the correct model regardless of
     what the user named the device.
     """
-    product = api_response.get("product", {})
-    api_name = (product.get("name") or "").strip()
+    product = as_object(api_response.get("product"))
+    api_name_raw = product.get("name")
+    api_name = api_name_raw.strip() if isinstance(api_name_raw, str) else ""
     model_name = api_name or FALLBACK_MODEL
 
     # Use the config device_name as-is — it is always the user's explicit

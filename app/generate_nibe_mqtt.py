@@ -114,7 +114,7 @@ from nibe_mqtt_publisher import (
 )
 from nibe_system_detection import family_from_model_name
 from nibe_test_runner import abort_test_suite
-from nibe_utils import TLS_COMPAT_CIPHERS, atomic_write_text, device_cert_name
+from nibe_utils import TLS_COMPAT_CIPHERS, as_object, atomic_write_text, device_cert_name
 
 # ============================================================================
 # BRIDGE VERSION
@@ -427,24 +427,37 @@ def load_config(cli_args: argparse.Namespace | None = None) -> BridgeConfig:
         cfg.language = env["NIBE_LANGUAGE"]
     if env.get("NIBE_REMOVE_FRONTEND") == "1":
         cfg.remove_frontend = True
+
     # Numeric env vars get their own try/except, unlike the plain string
     # settings above — a misconfigured/non-numeric value here must not crash
     # the whole add-on at startup (load_config runs before any exception
     # handling is installed), matching the defensive pattern already used
     # for options.json above.
-    try:
-        if env.get("NIBE_API_PORT"):
-            cfg.api_port = int(env["NIBE_API_PORT"])
-        if env.get("NIBE_MQTT_PORT"):
-            cfg.mqtt_port = int(env["NIBE_MQTT_PORT"])
-        if env.get("NIBE_POLL_INTERVAL"):
-            cfg.poll_interval = _validated_poll(
-                int(env["NIBE_POLL_INTERVAL"]), "NIBE_POLL_INTERVAL"
-            )
-        if env.get("NIBE_API_FAILURE_THRESHOLD"):
-            cfg.api_failure_threshold = max(1, min(100, int(env["NIBE_API_FAILURE_THRESHOLD"])))
-    except (ValueError, TypeError) as e:
-        deferred_warnings.append(f"Could not parse numeric environment variable: {e}")
+    def _env_int(name: str) -> int | None:
+        """The variable as a whole number; None when unset, blank or not one
+        (with a warning). Each is read on its own, so a bad one cannot drop
+        the others."""
+        raw = env.get(name)
+        if not raw:
+            return None
+        try:
+            return int(raw)
+        except ValueError:
+            deferred_warnings.append(f"{name}={raw!r} is not a whole number — ignored")
+            return None
+
+    api_port = _env_int("NIBE_API_PORT")
+    if api_port is not None:
+        cfg.api_port = api_port
+    mqtt_port = _env_int("NIBE_MQTT_PORT")
+    if mqtt_port is not None:
+        cfg.mqtt_port = mqtt_port
+    poll_interval_env = _env_int("NIBE_POLL_INTERVAL")
+    if poll_interval_env is not None:
+        cfg.poll_interval = _validated_poll(poll_interval_env, "NIBE_POLL_INTERVAL")
+    threshold_env = _env_int("NIBE_API_FAILURE_THRESHOLD")
+    if threshold_env is not None:
+        cfg.api_failure_threshold = max(1, min(100, threshold_env))
 
     # ── 4. CLI arguments — log level and mode only ───────────────────────
     # run.sh passes --log-level and --mode; other settings come from
@@ -801,7 +814,8 @@ def _derive_device_id(response: dict, fallback: str, persist_path: str | None = 
     if persist_path is None:
         persist_path = _DEVICE_ID_FILE
 
-    serial = (response.get("product", {}).get("serialNumber") or "").strip()
+    serial_raw = as_object(response.get("product")).get("serialNumber")
+    serial = serial_raw.strip() if isinstance(serial_raw, str) else ""
     if serial:
         safe = "".join(c for c in serial.lower() if c.isalnum() or c == "_")
         device_id = f"nibe_{safe}"
@@ -876,6 +890,15 @@ def _configure_mqtt_tls(mqtt_client: Any, cfg: "BridgeConfig") -> None:
     """
     if cfg.mqtt_tls:
         ca = cfg.mqtt_ca_cert if (cfg.mqtt_ca_cert and os.path.exists(cfg.mqtt_ca_cert)) else None
+        if cfg.mqtt_ca_cert and ca is None:
+            # Falls back to the system CA store, which still verifies: a broker
+            # with a private CA then fails the handshake with a bare SSL error.
+            log_mqtt.warning(
+                "mqtt_ca_cert file %s not found — verifying against the system CA store "
+                "instead. The add-on sees Home Assistant's config folder as /homeassistant "
+                "(/config/mqtt-ca.pem is /homeassistant/mqtt-ca.pem here).",
+                cfg.mqtt_ca_cert,
+            )
         mqtt_client.tls_set(ca_certs=ca)
         # pragma: no mutate start
         log_mqtt.info(
@@ -1027,7 +1050,7 @@ def _fetch_api_response(api_client: NibeApiClient) -> dict:
         # pragma: no mutate end
         return {}
 
-    product = response.get("product", {})
+    product = as_object(response.get("product"))
     # pragma: no mutate start
     log_startup.info(
         "Connected to %s %s (serial: %s, firmware: %s)",
