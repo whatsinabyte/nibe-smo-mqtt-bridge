@@ -268,6 +268,20 @@ def _decompress_payload(payload: bytes | str) -> bytes:
 # ============================================================================
 
 
+def _value_fields(value_data: dict) -> tuple[Any, str, bool]:
+    """A point's ``(integer value, text value, is ok)`` from its API value
+    block. A value of the wrong type (null, text) would raise in every poll's
+    entity loop and stop the entities after it: it is read as not ok."""
+    raw_value = value_data.get("integerValue", 0)
+    string_value = value_data.get("stringValue", "")
+    is_ok = value_data.get("isOk", False)
+    if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)):
+        raw_value, is_ok = 0, False
+    if not isinstance(string_value, str):
+        string_value = ""
+    return raw_value, string_value, is_ok
+
+
 def _response_values(response: dict) -> dict[int, int | None]:
     """Each point's integerValue in a bulk response, keyed by point id
     (None for a point without one)."""
@@ -3161,21 +3175,22 @@ class EntityManager:
         # one each poll.  Metadata, title, and description are only
         # updated when they differ (which is essentially never on a
         # running installation) to avoid redundant object churn.
+        raw_value, string_value, is_ok = _value_fields(value_data)
         existing = self.bulk_data.get(point_id)
         if existing is None:
             self.bulk_data[point_id] = {
-                "raw_value": value_data.get("integerValue", 0),
-                "string_value": value_data.get("stringValue", ""),
-                "is_ok": value_data.get("isOk", False),
+                "raw_value": raw_value,
+                "string_value": string_value,
+                "is_ok": is_ok,
                 "metadata": metadata,
                 "title": title,
                 "description": description,
                 "timestamp": now,
             }
         else:
-            existing["raw_value"] = value_data.get("integerValue", 0)
-            existing["string_value"] = value_data.get("stringValue", "")
-            existing["is_ok"] = value_data.get("isOk", False)
+            existing["raw_value"] = raw_value
+            existing["string_value"] = string_value
+            existing["is_ok"] = is_ok
             existing["timestamp"] = now
             existing["title"] = title
             existing["description"] = description
@@ -4704,10 +4719,14 @@ class EntityManager:
             return
         # Fresh firmware metadata, so it gets the same corrections as at
         # discovery and on every poll (apply_metadata_overrides).
+        raw_value, string_value, is_ok = _value_fields(dv)
+        if not is_ok:
+            log_commands.warning("Force readback for point %d: value not OK", point_id)
+            return
         self._process_and_publish_state(
             entity_info,
-            dv.get("integerValue", 0),
-            dv.get("stringValue", ""),
+            raw_value,
+            string_value,
             apply_metadata_overrides(point_id, as_object(response.get("metadata"))),
             force=True,
         )

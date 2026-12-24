@@ -3901,3 +3901,35 @@ class TestUntitledDynamicPointDisappearing(unittest.TestCase):
         removed = []
         em._remove_disappeared_points({8021}, removed)
         self.assertEqual(removed[0]["title"], "Point 8021")
+
+
+class TestBulkValueOfTheWrongType(unittest.TestCase):
+    """A point whose value is null or text must not stop the entity loop."""
+
+    def test_wrong_typed_value_is_read_as_not_ok(self):
+        from conftest import _make_em
+
+        for odd in (None, "7", [1], True):
+            with self.subTest(value=odd):
+                em = _make_em()
+                em._api.fetch_bulk_points.return_value = {
+                    "40004": {
+                        "title": "T",
+                        "description": "",
+                        "metadata": {"divisor": 10, "variableSize": "s16"},
+                        "value": {"isOk": True, "integerValue": odd, "stringValue": ["x"]},
+                    }
+                }
+                self.assertTrue(em._fetch_bulk_data(detect_changes=False))
+                entry = em.bulk_data[40004]
+                self.assertFalse(entry["is_ok"])
+                self.assertEqual(entry["raw_value"], 0)
+                self.assertEqual(entry["string_value"], "")
+                info = {
+                    "point_id": 40004,
+                    "entity_type": "sensor",
+                    "state_topic": "s",
+                    "availability_topic": "a",
+                    "point_data": em.all_points_by_id[40004],
+                }
+                em._update_entity_state(info)  # must not raise

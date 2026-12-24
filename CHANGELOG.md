@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A configured `mqtt_ca_cert` that is not found is now said so in the log.** The add-on verifies against the system CA store instead, and a broker with a private CA then failed with only a bare SSL error.
 - **A controller reply whose `product` block is not an object, or whose name or serial number is not text, no longer stops startup.**
 - **A command with a payload over 256 characters is ignored.** No entity takes a value that long (the longest is a 64-character text register), and every command was logged at its full length at the default log level and kept as pending.
+- **A point whose value is null or text no longer stops the others.** A reply carrying such a value for one point (`integerValue` that is not a number) made every poll raise in the entity loop, so the entities after it were never updated. The point is now read as not ok (unavailable), also in the readback after a write.
 
 ---
 
