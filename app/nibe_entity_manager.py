@@ -4704,9 +4704,15 @@ class EntityManager:
                 entity_info.get("point_data", {}).get("display_title") or f"point {point_id}"
             )
             if self.mqtt and not self._write_notification_active:
+                # Nothing is sent for a text point (write_point refuses it).
+                reason = (
+                    "Writing text to the controller is not supported, so nothing was sent."
+                    if entity_type == "text"
+                    else "The controller rejected or did not respond."
+                )
                 msg = (
                     f"Could not write value '{payload}' to {point_title} "
-                    f"(point {point_id}). The controller rejected or did not respond. "
+                    f"(point {point_id}). {reason} "
                     f"The entity has been reverted to its last known value. "
                     f"This notification will clear automatically on the next "
                     f"successful write."

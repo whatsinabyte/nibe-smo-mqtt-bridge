@@ -1542,6 +1542,30 @@ class TestHandleCommandWorkerFailurePath(unittest.TestCase):
         msg = em._notify.call_args.kwargs["message"]
         self.assertIn("point 555", msg)
 
+    def test_a_refused_text_write_says_nothing_was_sent(self):
+        """The generic "controller rejected or did not respond" would be wrong
+        for a text point: no text write is sent at all."""
+        em = _make_em()
+        em._api.write_point.return_value = False
+        em._api.fetch_point.return_value = None
+        em._handle_command_worker(
+            {**self._entity_info(point_id=100, display_title="Name"), "entity_type": "text"},
+            "hello",
+            "hello",
+            "cmd1",
+        )
+        msg = em._notify.call_args.kwargs["message"]
+        self.assertIn("not supported", msg)
+        self.assertIn("nothing was sent", msg)
+        self.assertNotIn("rejected or did not respond", msg)
+
+    def test_a_failed_number_write_still_blames_the_controller(self):
+        em = _make_em()
+        em._api.write_point.return_value = False
+        em._api.fetch_point.return_value = None
+        em._handle_command_worker(self._entity_info(point_id=100), 1, "1", "cmd1")
+        self.assertIn("rejected or did not respond", em._notify.call_args.kwargs["message"])
+
     def test_write_failed_bridge_alert_message_matches_notification_message(self):
         """The bridge alert's 'message' field must be the same user-facing
         text sent to HA, not None or a dropped kwarg — downstream bridge
