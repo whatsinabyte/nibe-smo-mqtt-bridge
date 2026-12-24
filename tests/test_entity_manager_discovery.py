@@ -2101,3 +2101,31 @@ class TestRawApiResponseToFinalDiscoveryPayload(unittest.TestCase):
         # config scaled, not as the raw un-divided integers.
         self.assertEqual(published_config["min"], 5.0)
         self.assertEqual(published_config["max"], 30.0)
+
+
+class TestMarkRetainedUnavailable(unittest.TestCase):
+    """MqttDiscoveryPublisher.mark_retained_unavailable: the entities found on
+    the broker at startup are announced offline."""
+
+    def test_publishes_offline_under_each_retained_domain(self):
+        from nibe_mqtt_publisher import MqttDiscoveryPublisher
+
+        mqtt = MagicMock()
+        pub = MqttDiscoveryPublisher(mqtt, {}, "dev", "Dev")
+        pub.seed_entity_type_from_retained(7, "sensor")
+        pub.seed_entity_type_from_retained(7, "binary_sensor")
+        pub.seed_entity_type_from_retained(9, "switch")
+        count = pub.mark_retained_unavailable([7, 9, 11])  # 11: nothing retained
+        self.assertEqual(count, 3)
+        self.assertEqual(
+            sorted(c.args for c in mqtt.publish.call_args_list),
+            sorted(
+                [
+                    ("homeassistant/binary_sensor/nibe_7/available", "offline"),
+                    ("homeassistant/sensor/nibe_7/available", "offline"),
+                    ("homeassistant/switch/nibe_9/available", "offline"),
+                ]
+            ),
+        )
+        for call in mqtt.publish.call_args_list:
+            self.assertTrue(call.kwargs["retain"])

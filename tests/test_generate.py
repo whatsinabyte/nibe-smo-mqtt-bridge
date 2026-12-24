@@ -6739,6 +6739,16 @@ class TestRunStartupSequence(unittest.TestCase):
         self.execute_startup_action.assert_not_called()
         em.apply_startup_action.assert_not_called()
 
+    def test_existing_entities_are_marked_unavailable_while_the_device_is_unreachable(self):
+        """A power cut restarts the host and the controller together; the
+        entities keep the "online" retained from before until it answers."""
+        _, _em, pub, _ = self._run(discover_ok=False, enabled_points=frozenset({4, 2}))
+        pub.mark_retained_unavailable.assert_called_once_with([2, 4])
+
+    def test_nothing_is_marked_unavailable_once_the_device_answered(self):
+        _, _em, pub, _ = self._run(discover_ok=True, enabled_points=frozenset({4}))
+        pub.mark_retained_unavailable.assert_not_called()
+
     def test_the_startup_action_runs_once_the_device_answered(self):
         self._run(discover_ok=True)
         self.execute_startup_action.assert_called_once()

@@ -1557,6 +1557,11 @@ def _run_startup_sequence(
             "Device unreachable — the startup action ('%s') waits until it answers",
             startup_action,
         )
+        # Entities left by the previous run still show their last value as
+        # available (a power cut skips the clean shutdown that clears them).
+        marked = publisher.mark_retained_unavailable(sorted(mqtt_enabled_points))
+        if marked:
+            log_restore.info("Marked %d existing entities unavailable until it does", marked)
 
     entity_manager.publish_enabled_state()
     entity_manager.publish_snapshots()
