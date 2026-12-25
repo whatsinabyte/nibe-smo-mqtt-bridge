@@ -60,6 +60,22 @@
     {
       "pattern": "^\\[[0-9a-f]+\\] Number out of range: ",
       "why": "write-round-trip.spec.ts publishes an out-of-range number to a command topic, as any MQTT client could, and expects it refused."
+    },
+    {
+      "pattern": "^options\\.json: .* is not a whole number",
+      "why": "bad-options.spec.ts hands the bridge a poll interval that is not a number on purpose."
+    },
+    {
+      "pattern": "^(mode|log_level|mode_switch_behavior)='.*' is not valid",
+      "why": "bad-options.spec.ts hands the bridge option values that do not exist on purpose."
+    },
+    {
+      "pattern": "^Could not read /data/options\\.json",
+      "why": "bad-options.spec.ts hands the bridge an options file that is not JSON on purpose."
+    },
+    {
+      "pattern": "Is a directory",
+      "why": "unwritable-data.spec.ts replaces the bridge's state files by directories on purpose, so every write fails with this errno text; the spec itself limits how often one complaint may repeat."
     }
   ]
 }
