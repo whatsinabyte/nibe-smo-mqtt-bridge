@@ -1,9 +1,7 @@
 import { test, expect } from '@playwright/test';
-import * as fs from 'fs';
-import * as path from 'path';
 import { execSync } from 'child_process';
 import { readToken } from './support/ha-login';
-import { enabledPoints, liveEntities, notAvailablePoints } from './support/health';
+import { enabledPoints, liveEntities, unenabledSensors } from './support/health';
 import { BRIDGE_CONTAINER, bridgeLogsSince, mockRawValue, setMockValue } from './support/stack';
 import { entityFor, haCall, haState, mqttPublish } from './support/dynamic-scenarios';
 
@@ -27,23 +25,9 @@ const SCALED = 32341; // a °C setpoint with divisor 10
 const WRITES = 12;
 const CHURN = 30;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const REFERENCE_DUMP = path.join(__dirname, '..', '..', '..', 'reference-dumps', 'all_points_en.json');
 
 const bridgeStartedAt = () =>
   execSync(`docker inspect -f '{{.State.StartedAt}}' ${BRIDGE_CONTAINER}`, { encoding: 'utf-8' }).trim();
-
-/** Plain input-register points with a real value that the bridge has not enabled. */
-function churnPoints(): number[] {
-  const dump = JSON.parse(fs.readFileSync(REFERENCE_DUMP, 'utf-8'));
-  const enabled = new Set(enabledPoints());
-  const notFitted = notAvailablePoints();
-  return Object.values<any>(dump)
-    .filter((p) => p.metadata.modbusRegisterType === 'MODBUS_INPUT_REGISTER')
-    .map((p) => p.metadata.variableId as number)
-    .filter((id) => !enabled.has(id) && !notFitted.has(id))
-    .sort((a, b) => a - b)
-    .slice(0, CHURN);
-}
 
 test('a burst of writes ends on the last one, with nothing left behind', async () => {
   test.setTimeout(300_000);
@@ -84,7 +68,7 @@ test('a burst of writes ends on the last one, with nothing left behind', async (
 test('enabling and disabling a crowd of points in quick succession leaves a consistent set', async () => {
   test.setTimeout(480_000);
   const token = readToken();
-  const points = churnPoints();
+  const points = unenabledSensors(CHURN);
   expect(points.length, 'precondition: not enough points to churn').toBe(CHURN);
   const startedBefore = bridgeStartedAt();
   const since = new Date().toISOString();

@@ -57,3 +57,16 @@ export async function withoutValue(token: string, enabled: number[], live: Map<n
     .filter((e) => e.state === undefined || e.state === 'unavailable')
     .map((e) => `${e.point} ${e.entity ?? 'no entity'}: ${e.state ?? 'missing'}`);
 }
+
+/** Plain input-register points with a real value that the bridge has not enabled. */
+export function unenabledSensors(count: number): number[] {
+  const dump = JSON.parse(fs.readFileSync(REFERENCE_DUMP, 'utf-8'));
+  const enabled = new Set(enabledPoints());
+  const notFitted = notAvailablePoints();
+  return Object.values<any>(dump)
+    .filter((p) => p.metadata.modbusRegisterType === 'MODBUS_INPUT_REGISTER')
+    .map((p) => p.metadata.variableId as number)
+    .filter((id) => !enabled.has(id) && !notFitted.has(id))
+    .sort((a, b) => a - b)
+    .slice(0, count);
+}

@@ -6,3 +6,9 @@ playwright-report/
 seed-out-*/
 test-durations.json
 bridge-logs/
+
+# A previous release extracted for tests/upgrade-path.spec.ts (inside the repo so the Docker VM shares it).
+.release-*/
+
+# Options files the language matrix writes for itself.
+bridge/options-tmp-*.json

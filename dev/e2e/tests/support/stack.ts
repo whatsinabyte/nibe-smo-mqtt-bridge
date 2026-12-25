@@ -2,6 +2,8 @@
 import './stacks';
 import { request as pwRequest } from '@playwright/test';
 import { execFileSync, execSync } from 'child_process';
+import * as fs from 'fs';
+import * as os from 'os';
 import * as path from 'path';
 
 /**
@@ -44,6 +46,38 @@ export async function recreateBridge(env: Record<string, string>): Promise<void>
     await sleep(2000);
   }
   throw new Error('bridge did not report ready within 180s of being recreated');
+}
+
+/** Replace the bridge's container with one built from `env` — another code
+ * tree, say — and keep its /data, as an add-on upgrade does (the Supervisor
+ * keeps /data and replaces the code). recreateBridge starts from an empty
+ * /data, which is not what an upgrade is. options.json is a read-only mount,
+ * so it is left out of the copy. */
+export async function recreateBridgeKeepingData(env: Record<string, string>): Promise<void> {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nibe-data-'));
+  try {
+    execSync(`docker cp ${BRIDGE_CONTAINER}:/data/. "${tmp}"`, { stdio: 'ignore' });
+    stopBridge();
+    execSync('docker compose up --no-start --no-deps --force-recreate bridge', {
+      cwd: E2E_DIR,
+      env: { ...process.env, ...env },
+      stdio: 'ignore',
+    });
+    for (const name of fs.readdirSync(tmp)) {
+      if (name === 'options.json') continue;
+      execSync(`docker cp "${path.join(tmp, name)}" ${BRIDGE_CONTAINER}:/data/${name}`, { stdio: 'ignore' });
+    }
+    const since = new Date().toISOString();
+    execSync(`docker start ${BRIDGE_CONTAINER}`, { stdio: 'ignore' });
+    const deadline = Date.now() + 180_000;
+    while (Date.now() < deadline) {
+      if (bridgeLogsSince(since).includes('Bridge ready')) return;
+      await sleep(2000);
+    }
+    throw new Error('bridge did not report ready within 180s of the upgrade');
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
 }
 
 /** Stop the bridge the way the Supervisor does — SIGTERM, then a grace
