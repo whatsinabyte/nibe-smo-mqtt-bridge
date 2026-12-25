@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Starting without the controller no longer logs a "Failed to restore" warning.** With the controller unreachable every point lacks metadata, and so does a point a firmware update removed; each one is logged on its own, nothing failed and there is nothing to do, so the summary is an info line now and says what happened.
 - **A Home Assistant backup no longer fails when it runs while the test suite writes its report.** The report in `www/` was written in place by pytest-html and then rewritten for phones, so a backup that read it in between got a truncated file ("unexpected end of data") and the whole backup failed. The report is now built in a private work directory and each finished file is moved into `www/` in one step.
 - **The e2e harness's wait for Home Assistant** (`run.sh` and `stacks.sh`) could never fail: when curl cannot connect it prints `000` and exits non-zero, and the fallback `|| echo 000` appended a second `000`, so `000000` counted as an answer. The wait ended on its first try and its "did not come up" error was unreachable. Developer tooling only.
 - **Menu notes on the Nibe Menus dashboard** no longer say that a setting or menu has no register (the diagram's heating and hot water switches, menu 7.1.4.3, EEBUS, the SMO S40's 30-85 °C hot water range) or guess why NIBE documents a wider range for the power at DOT. The reference data comes from one installation, so it cannot show that a register is absent elsewhere.

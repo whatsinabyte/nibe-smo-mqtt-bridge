@@ -1486,7 +1486,10 @@ class EntityManager:
 
         if failed_points:
             # pragma: no mutate start
-            log_restore.warning("Failed to restore %d points", len(failed_points))
+            log_restore.info(
+                "%d point(s) had no metadata and were not restored (listed above)",
+                len(failed_points),
+            )
             # pragma: no mutate end
             for point_id in failed_points:
                 self.mqtt_enabled_points.discard(point_id)
