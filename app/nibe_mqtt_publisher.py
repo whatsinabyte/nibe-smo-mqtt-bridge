@@ -54,6 +54,10 @@ from nibe_entity_detection import (
 from nibe_system_detection import FALLBACK_MODEL
 from nibe_utils import fmt_ts as _fmt_ts
 
+# paho's MQTT_ERR_NO_CONN: the publish was refused because the client is not
+# connected (the publisher takes any client, so it does not import paho).
+_MQTT_ERR_NO_CONN = 4
+
 log_mqtt = logging.getLogger("nibe.mqtt")
 log_entities = logging.getLogger("nibe.entities")
 
@@ -534,7 +538,15 @@ class MqttDiscoveryPublisher:
         showing stale values with no indication of why.
         """
         result = self.mqtt.publish(topic, payload, retain=True)
-        if result.rc != 0:
+        if result.rc == _MQTT_ERR_NO_CONN:
+            # The broker is away: its disconnect was logged once when it
+            # happened, and the retained state is published again on
+            # reconnect. A line per topic per poll for as long as the outage
+            # lasts (14 of them every 15 s) said nothing more.
+            # pragma: no mutate start
+            log_mqtt.debug("State not published, MQTT is disconnected: %s", topic)
+            # pragma: no mutate end
+        elif result.rc != 0:
             # pragma: no mutate start
             log_mqtt.warning("State publish failed for topic %s (rc=%d)", topic, result.rc)
             # pragma: no mutate end

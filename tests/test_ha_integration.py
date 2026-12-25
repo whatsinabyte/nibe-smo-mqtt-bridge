@@ -101,6 +101,23 @@ class TestPubStateProperties(unittest.TestCase):
         )
         return pub, mqtt
 
+    def test_a_publish_while_disconnected_is_not_a_warning(self):
+        """The broker being away is logged once, when it goes; a line per
+        topic per poll for as long as it stays away adds nothing."""
+        pub, mqtt = self._pub()
+        mqtt.publish.return_value = MagicMock(rc=4)  # paho's MQTT_ERR_NO_CONN
+        with self.assertLogs("nibe.mqtt", level="DEBUG") as logs:
+            pub._pub_state("homeassistant/sensor/nibe_x/state", "1")
+        self.assertEqual([r.levelname for r in logs.records], ["DEBUG"])
+
+    def test_any_other_failed_publish_is_still_a_warning(self):
+        pub, mqtt = self._pub()
+        mqtt.publish.return_value = MagicMock(rc=3)  # MQTT_ERR_CONN_LOST
+        with self.assertLogs("nibe.mqtt", level="DEBUG") as logs:
+            pub._pub_state("homeassistant/sensor/nibe_x/state", "1")
+        self.assertEqual([r.levelname for r in logs.records], ["WARNING"])
+        self.assertIn("rc=3", logs.output[0])
+
     @given(st.text(min_size=1, max_size=100), st.text(max_size=200))
     def test_always_calls_mqtt_publish(self, topic, payload):
         pub, mqtt = self._pub()
