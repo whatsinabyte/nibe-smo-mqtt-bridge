@@ -138,6 +138,32 @@ Valid values: `essential`, `monitoring`, `advanced`, `menus`, `all`, `none`.
 
 ---
 
+### `nibe/browser/menu_links`
+
+**Retained.** For each point, the menus of the Nibe Menus dashboard it is shown in, so the card's **Menu** button can jump there. JSON.
+
+```json
+{
+  "slug": "nibe-menus",
+  "links": {
+    "606": [{"menu": "3.1.12", "title": "Statistics", "path": "menu-3-1-12"}],
+    "32341": [
+      {"menu": "1.1", "title": "Temperature", "path": "menu-1-1"},
+      {"menu": "1.3.4", "title": "Zones", "path": "menu-1-3"}
+    ]
+  }
+}
+```
+
+- `slug` — the dashboard's URL name; the card opens `/<slug>/<path>`
+- `links` — keyed by point id (a string); one entry per menu that lists the point, in menu order
+- `menu` / `title` — the menu's number and name, as the dashboard shows them
+- `path` — the dashboard view that holds the menu. A menu inside an unsplit menu has no view of its own, so its `path` is that of the view that holds it
+
+Only menus the dashboard really shows are listed: the other hardware family's menus and accessories that are not added are left out, unless `debug_mode` shows everything. Published after each dashboard build, and again with the rest of the retained state when the bridge reconnects to a broker. In any other mode it is published with empty `links`, which clears what an earlier run in `menus` mode left retained; the card then shows no Menu buttons. The card ignores a slug or path with anything but letters, digits, `-` and `_`.
+
+---
+
 ### `nibe/browser/card_version`
 
 **Retained.** The cache key of the card file Lovelace currently serves: the `?v=` of the registered resource URL, the first 12 hex digits of the file's SHA-256. Plain string — not JSON. Published at startup once the resource registration confirms that URL.
