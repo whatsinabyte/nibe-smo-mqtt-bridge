@@ -53,6 +53,7 @@ import gzip
 import hashlib
 import json
 import logging
+import math
 import os
 import sys
 import threading
@@ -98,6 +99,7 @@ from nibe_entity_detection import (
     is_writable_point,
     meaningful_default,
     reverse_divisor,
+    typed_metadata,
 )
 from nibe_mqtt_publisher import BrowserTopic, MqttDiscoveryPublisher, t_attributes, t_config
 from nibe_system_detection import (
@@ -106,7 +108,7 @@ from nibe_system_detection import (
     heat_pump_size_from_bulk_data,
     with_size,
 )
-from nibe_utils import as_object, atomic_write_text
+from nibe_utils import SNAPSHOT_NAME_MAX, as_object, atomic_write_text, clip
 from nibe_utils import fmt_ts as _fmt_ts
 
 log_api = logging.getLogger("nibe.api")
@@ -124,6 +126,7 @@ log_history = logging.getLogger("nibe.history")
 # Write commands
 _CMD_ID_LENGTH = 8  # hex chars in a correlation ID (uuid4 prefix)
 _TEXT_REGISTER_MAX_LEN = 64  # max chars for a Nibe string register
+_COMMAND_PAYLOAD_MAX = 256  # longer payloads are no command any entity takes
 
 # Every HA domain publish_entity_discovery can publish a point under — the
 # set of discovery topics a point's retained config could be sitting on when
@@ -265,6 +268,31 @@ def _decompress_payload(payload: bytes | str) -> bytes:
 # ============================================================================
 # STARTUP MODE DECISION (pure — unit-testable without mocking main())
 # ============================================================================
+
+
+def _text_or(value: Any, default: str) -> str:
+    """``value`` when it is text, else ``default``: a title or description of
+    another type (null, a number) would break the classification of its point
+    and, with it, the whole poll."""
+    return value if isinstance(value, str) else default
+
+
+def _value_fields(value_data: dict) -> tuple[Any, str, bool]:
+    """A point's ``(integer value, text value, is ok)`` from its API value
+    block. A value of the wrong type (null, text) would raise in every poll's
+    entity loop and stop the entities after it: it is read as not ok."""
+    raw_value = value_data.get("integerValue", 0)
+    string_value = value_data.get("stringValue", "")
+    is_ok = value_data.get("isOk", False)
+    if (
+        isinstance(raw_value, bool)
+        or not isinstance(raw_value, (int, float))
+        or (isinstance(raw_value, float) and not math.isfinite(raw_value))
+    ):
+        raw_value, is_ok = 0, False
+    if not isinstance(string_value, str):
+        string_value = ""
+    return raw_value, string_value, is_ok
 
 
 def _response_values(response: dict) -> dict[int, int | None]:
@@ -433,6 +461,35 @@ def _fingerprint_checksum(points: dict) -> str:
     — titles follow the language and entity types are the bridge's own."""
     payload = json.dumps({key: entry[2] for key, entry in points.items()}, sort_keys=True)
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def _is_firmware_record(loaded: object) -> bool:
+    """Whether a firmware record read from its file has the shape the
+    comparison relies on. One that doesn't (a damaged file) is treated as no
+    record, and replaced by the next check, instead of raising in every poll."""
+    if not isinstance(loaded, dict) or not isinstance(loaded.get("versions"), dict):
+        return False
+
+    def described(entries: object) -> bool:
+        return isinstance(entries, dict) and all(
+            isinstance(key, str)
+            and key.isdigit()
+            and isinstance(entry, list)
+            and len(entry) >= 2
+            and (len(entry) < 3 or isinstance(entry[2], dict))
+            for key, entry in entries.items()
+        )
+
+    present = loaded.get("dynamic_present")
+    return (
+        described(loaded.get("points", {}))
+        and described(loaded.get("dynamic", {}))
+        and (
+            present is None
+            or (isinstance(present, list) and all(isinstance(k, str) for k in present))
+        )
+        and isinstance(loaded.get("checksum", ""), str)
+    )
 
 
 def _load_point_ids_file(path: str) -> set[int]:
@@ -715,6 +772,10 @@ class EntityManager:
         # _setup_dynamic_map_loading), with _WANTED_POINTS_FILE as a
         # filesystem fallback (see discover_points()).
         self._wanted_points: set[int] = set()
+        # While > 0 (a mode switch or snapshot restore, under _em_lock) a change
+        # to _wanted_points is persisted once at the end, not for every point.
+        self._wanted_batch_depth: int = 0
+        self._wanted_dirty: bool = False
         # Forces one _reconcile_wanted_points run on the first successful poll
         # after startup; after that it only runs on a fetch that contains a
         # point the previous fetch didn't (see update_all_states).
@@ -1224,6 +1285,23 @@ class EntityManager:
         self._enabled_set_restored = True
         self._resend_dynamic_removals()
 
+    def restore_without_device(self) -> None:
+        """Startup with the controller unreachable: restore what the broker
+        holds, but leave the mode alone.
+
+        The mode is neither applied nor recorded as applied, so a mode changed
+        in the options is still applied once the controller answers
+        (complete_deferred_discovery decides that from the recorded mode). The
+        restore itself must still run: it takes the points that have no
+        metadata yet out of the enabled set and lets the dynamic ones' removal
+        be sent again. Without it a dynamic entity that Home Assistant had
+        disabled stayed in the enabled set, the registry watcher mirrored the
+        disable at startup, and the entity was never re-enabled.
+        """
+        self.restore_from_mqtt()
+        self._enabled_set_restored = True
+        self._resend_dynamic_removals()
+
     # ------------------------------------------------------------------ #
     # MQTT scan / restore                                                  #
     # ------------------------------------------------------------------ #
@@ -1401,14 +1479,17 @@ class EntityManager:
                 # Publish online for all restored entities so HA doesn't
                 # show them as unavailable on startup. State will be updated
                 # on the first bulk fetch poll.
-                self.mqtt.publish(entity_info["availability_topic"], "online", retain=True)
+                self._publish_availability(entity_info, "online")
 
             else:
                 failed_points.append(point_id)
 
         if failed_points:
             # pragma: no mutate start
-            log_restore.warning("Failed to restore %d points", len(failed_points))
+            log_restore.info(
+                "%d point(s) had no metadata and were not restored (listed above)",
+                len(failed_points),
+            )
             # pragma: no mutate end
             for point_id in failed_points:
                 self.mqtt_enabled_points.discard(point_id)
@@ -1514,6 +1595,11 @@ class EntityManager:
         ):  # pragma: no mutate — None and False are both falsy here
             self._stats_writable_count = max(0, self._stats_writable_count - 1)
 
+    def _api_in_outage(self) -> bool:
+        """Whether the API has failed api_failure_threshold polls in a row:
+        no entity may then be published available (see _publish_availability)."""
+        return self.api_consecutive_failures >= self.api_failure_threshold
+
     def _enable_entity_locked(self, point_id: int) -> bool:
         """Implementation of enable_entity — caller must hold _em_lock."""
         point = self.all_points_by_id.get(point_id)
@@ -1554,7 +1640,9 @@ class EntityManager:
 
         self._increment_stats(point)
 
-        self.mqtt.publish(entity_info["availability_topic"], "online", retain=True)
+        # Not "online" during an outage: the state published below is the last
+        # value read, from before the API stopped answering.
+        self._publish_availability(entity_info, "online")
         # Only call _update_entity_state if bulk data is available for this point.
         # If it isn't (e.g. first enable before the first successful API poll),
         # skip the state publish here — the next poll will handle it.
@@ -1745,33 +1833,34 @@ class EntityManager:
                     self._suppress_enabled_state_depth += 1  # pragma: no mutate
 
             try:
-                for point_id in to_enable:
-                    if self._enable_entity_locked(point_id):
-                        self._mark_wanted(point_id)
-                for point_id in to_disable:
-                    self._disable_entity_locked(point_id)
-                    # Mode-driven disable is intentional user override, not a
-                    # firmware-absence artifact — undoing it via
-                    # _reconcile_wanted_points would fight the mode switch.
-                    self._unmark_wanted(point_id)
-                if self.mode_switch_behavior != "merge":
-                    # Points that were enabled but absent at startup (see
-                    # _absent_at_startup) aren't in mqtt_enabled_points, so
-                    # to_disable never includes them — yet the mode excludes
-                    # them just the same. Left alone they stay wanted and keep
-                    # their retained config, and would be re-enabled on return
-                    # despite the new mode.
-                    for point_id in (set(self._absent_at_startup) - target) - protected:
-                        self._clear_retained_discovery(point_id)
-                        self._pub.invalidate_config_hash(point_id)
+                with self._wanted_batch():
+                    for point_id in to_enable:
+                        if self._enable_entity_locked(point_id):
+                            self._mark_wanted(point_id)
+                    for point_id in to_disable:
+                        self._disable_entity_locked(point_id)
+                        # Mode-driven disable is intentional user override, not a
+                        # firmware-absence artifact — undoing it via
+                        # _reconcile_wanted_points would fight the mode switch.
                         self._unmark_wanted(point_id)
-                        del self._absent_at_startup[point_id]
-                    # Likewise points disabled after the absence grace period:
-                    # still wanted (so a return re-enables them), but not
-                    # enabled, so to_disable never covers them either.
-                    # Dynamic points are left to the dynamic path.
-                    for point_id in self._excluded_wanted_points(target, protected):
-                        self._unmark_wanted(point_id)
+                    if self.mode_switch_behavior != "merge":
+                        # Points that were enabled but absent at startup (see
+                        # _absent_at_startup) aren't in mqtt_enabled_points, so
+                        # to_disable never includes them — yet the mode excludes
+                        # them just the same. Left alone they stay wanted and keep
+                        # their retained config, and would be re-enabled on return
+                        # despite the new mode.
+                        for point_id in (set(self._absent_at_startup) - target) - protected:
+                            self._clear_retained_discovery(point_id)
+                            self._pub.invalidate_config_hash(point_id)
+                            self._unmark_wanted(point_id)
+                            del self._absent_at_startup[point_id]
+                        # Likewise points disabled after the absence grace period:
+                        # still wanted (so a return re-enables them), but not
+                        # enabled, so to_disable never covers them either.
+                        # Dynamic points are left to the dynamic path.
+                        for point_id in self._excluded_wanted_points(target, protected):
+                            self._unmark_wanted(point_id)
             finally:
                 if not was_suppressed:
                     with self._suppress_lock:
@@ -2239,7 +2328,7 @@ class EntityManager:
         topic = entity_info.get("availability_topic")
         # During an outage nothing may claim to be available: the poll's
         # entity loop and an MQTT reconnect both still hold the last values.
-        if self.api_consecutive_failures >= self.api_failure_threshold:
+        if self._api_in_outage():
             payload = "offline"
         if not topic or self._availability_sent.get(topic) == payload:
             return
@@ -3121,7 +3210,7 @@ class EntityManager:
         # skipped by the caller, on ValueError.
         if not isinstance(point_data, dict):
             raise ValueError(  # noqa: TRY004 — _fetch_bulk_data skips a point on ValueError
-                f"point {point_id} is a {type(point_data).__name__}, not an object"
+                f"point {point_id} is a {type(point_data).__name__}, not an object"  # pragma: no mutate
             )
         value_data = as_object(point_data.get("value"))
         metadata = apply_metadata_overrides(point_id, as_object(point_data.get("metadata")))
@@ -3130,8 +3219,8 @@ class EntityManager:
         # title and description never change between firmware updates.
         # Cache the clean_string result; only recompute when the raw
         # string from the API actually differs.
-        raw_title = point_data.get("title", f"Point {point_id}")
-        raw_desc = point_data.get("description", "")
+        raw_title = _text_or(point_data.get("title"), f"Point {point_id}")
+        raw_desc = _text_or(point_data.get("description"), "")
         cached_strings = self._point_string_cache.get(point_id)
         if (
             cached_strings is None
@@ -3149,21 +3238,22 @@ class EntityManager:
         # one each poll.  Metadata, title, and description are only
         # updated when they differ (which is essentially never on a
         # running installation) to avoid redundant object churn.
+        raw_value, string_value, is_ok = _value_fields(value_data)
         existing = self.bulk_data.get(point_id)
         if existing is None:
             self.bulk_data[point_id] = {
-                "raw_value": value_data.get("integerValue", 0),
-                "string_value": value_data.get("stringValue", ""),
-                "is_ok": value_data.get("isOk", False),
+                "raw_value": raw_value,
+                "string_value": string_value,
+                "is_ok": is_ok,
                 "metadata": metadata,
                 "title": title,
                 "description": description,
                 "timestamp": now,
             }
         else:
-            existing["raw_value"] = value_data.get("integerValue", 0)
-            existing["string_value"] = value_data.get("stringValue", "")
-            existing["is_ok"] = value_data.get("isOk", False)
+            existing["raw_value"] = raw_value
+            existing["string_value"] = string_value
+            existing["is_ok"] = is_ok
             existing["timestamp"] = now
             existing["title"] = title
             existing["description"] = description
@@ -3585,9 +3675,9 @@ class EntityManager:
         enabled_new_pids: list[int] = []
         with self._em_lock, self._suppress_enabled_state():
             for point_id, point_data in new_points:
-                metadata = as_object(point_data.get("metadata"))
-                title = clean_string(point_data.get("title", f"Point {point_id}"))
-                description = clean_string(point_data.get("description", ""))
+                metadata = typed_metadata(as_object(point_data.get("metadata")))
+                title = clean_string(_text_or(point_data.get("title"), f"Point {point_id}"))
+                description = clean_string(_text_or(point_data.get("description"), ""))
                 processed = self._classify_and_index(point_id, metadata, title, description, True)
                 entity_type = processed["entity_type"]
                 self._pub.publish_point_metadata(processed)
@@ -3888,6 +3978,8 @@ class EntityManager:
             try:
                 parts = payload.strip().split(":")
                 h, m = int(parts[0]), int(parts[1])
+                if not (0 <= h <= 23 and 0 <= m <= 59):
+                    raise ValueError("time of day out of range")  # pragma: no mutate
                 return h * 3600 + m * 60
             except (ValueError, IndexError):
                 # pragma: no mutate start
@@ -3954,6 +4046,13 @@ class EntityManager:
                 # raises OverflowError, and NaN raises ValueError.
                 # pragma: no mutate start
                 log_commands.warning("[%s] Invalid number: '%s'", cmd_id, payload)
+                # pragma: no mutate end
+                return None
+            if not -(2**31) <= value < 2**31:
+                # No register holds more than 32 bits. Points with a declared
+                # range are bounded below; points without one (0-0) were not.
+                # pragma: no mutate start
+                log_commands.warning("[%s] Number out of range: '%s'", cmd_id, payload)
                 # pragma: no mutate end
                 return None
             if not entity_info.get("is_degenerate_range"):
@@ -4168,6 +4267,20 @@ class EntityManager:
         except UnicodeDecodeError:
             # pragma: no mutate start
             log_commands.warning("Malformed UTF-8 payload on topic %s — ignoring", message.topic)
+            # pragma: no mutate end
+            return
+        if len(payload) > _COMMAND_PAYLOAD_MAX:
+            # No entity takes a value this long (the longest is a 64-character
+            # text register), and the command topics are open to any MQTT
+            # client: it would be logged, kept as pending and echoed back at
+            # the length the sender chose.
+            # pragma: no mutate start
+            log_commands.warning(
+                "Command payload on topic %s is %d characters — ignoring (%s…)",
+                message.topic,
+                len(payload),
+                clip(payload, 40),
+            )
             # pragma: no mutate end
             return
 
@@ -4622,9 +4735,15 @@ class EntityManager:
                 entity_info.get("point_data", {}).get("display_title") or f"point {point_id}"
             )
             if self.mqtt and not self._write_notification_active:
+                # Nothing is sent for a text point (write_point refuses it).
+                reason = (
+                    "Writing text to the controller is not supported, so nothing was sent."
+                    if entity_type == "text"
+                    else "The controller rejected or did not respond."
+                )
                 msg = (
                     f"Could not write value '{payload}' to {point_title} "
-                    f"(point {point_id}). The controller rejected or did not respond. "
+                    f"(point {point_id}). {reason} "
                     f"The entity has been reverted to its last known value. "
                     f"This notification will clear automatically on the next "
                     f"successful write."
@@ -4680,10 +4799,16 @@ class EntityManager:
             return
         # Fresh firmware metadata, so it gets the same corrections as at
         # discovery and on every poll (apply_metadata_overrides).
+        raw_value, string_value, is_ok = _value_fields(dv)
+        if not is_ok:
+            # pragma: no mutate start
+            log_commands.warning("Force readback for point %d: value not OK", point_id)
+            # pragma: no mutate end
+            return
         self._process_and_publish_state(
             entity_info,
-            dv.get("integerValue", 0),
-            dv.get("stringValue", ""),
+            raw_value,
+            string_value,
             apply_metadata_overrides(point_id, as_object(response.get("metadata"))),
             force=True,
         )
@@ -5348,7 +5473,7 @@ class EntityManager:
             self._wanted_points,
             path or _WANTED_POINTS_FILE,
             BrowserTopic.WANTED_POINTS,
-            "wanted-points",
+            "wanted-points",  # pragma: no mutate
         )
         # pragma: no mutate start
         log_discovery.debug("Persisted %d wanted point(s)", len(self._wanted_points))
@@ -5361,7 +5486,7 @@ class EntityManager:
             self._binary_sensor_reclassified,
             path or _RECLASSIFIED_POINTS_FILE,
             BrowserTopic.RECLASSIFIED_POINTS,
-            "reclassified-points",
+            "reclassified-points",  # pragma: no mutate
         )
 
     def _persist_point_ids(self, point_ids: set[int], path: str, topic: str, what: str) -> None:
@@ -5379,7 +5504,7 @@ class EntityManager:
         """Record point_id as user-wanted and persist, if not already recorded."""
         if point_id not in self._wanted_points:
             self._wanted_points.add(point_id)
-            self._persist_wanted_points()
+            self._wanted_changed()
 
     def _excluded_wanted_points(self, keep: set[int], protected: set[int]) -> set[int]:
         """Wanted points a replacing selection (a replace-mode switch, a flush
@@ -5399,7 +5524,28 @@ class EntityManager:
         """Remove point_id from the wanted set and persist, if it was present."""
         if point_id in self._wanted_points:
             self._wanted_points.discard(point_id)
+            self._wanted_changed()
+
+    def _wanted_changed(self) -> None:
+        """Persist _wanted_points now, or once the batch in progress ends."""
+        if self._wanted_batch_depth > 0:
+            self._wanted_dirty = True
+        else:
             self._persist_wanted_points()
+
+    @contextmanager
+    def _wanted_batch(self) -> Generator[None, None, None]:
+        """Persist _wanted_points once at the end of a bulk change, not for
+        each of its points: switching to a mode of 900 points wrote the file
+        and published the retained list 900 times. Call under _em_lock."""
+        self._wanted_batch_depth += 1
+        try:
+            yield
+        finally:
+            self._wanted_batch_depth -= 1
+            if self._wanted_batch_depth == 0 and self._wanted_dirty:
+                self._wanted_dirty = False
+                self._persist_wanted_points()
 
     def _reconcile_wanted_points(self, current_point_ids: set[int]) -> None:
         """Re-enable any wanted point that is present in the current bulk
@@ -5753,7 +5899,7 @@ class EntityManager:
             try:
                 with open(_FIRMWARE_RECORD_FILE, encoding="utf-8") as f:
                     loaded = json.loads(f.read())
-                if isinstance(loaded, dict) and isinstance(loaded.get("versions"), dict):
+                if _is_firmware_record(loaded):
                     self._firmware_record = loaded
             except (OSError, ValueError):
                 pass
@@ -5949,9 +6095,7 @@ class EntityManager:
                         with self._active_entities_lock:
                             entity_info = self.active_entities_by_id.get(point_id)
                         if entity_info:
-                            self.mqtt.publish(
-                                entity_info["availability_topic"], "online", retain=True
-                            )
+                            self._publish_availability(entity_info, "online")
                             self._update_entity_state(entity_info)
                         self.active_dynamic_points.add(point_id)
                 else:
@@ -6312,7 +6456,7 @@ class EntityManager:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
             if isinstance(data, list):
-                return data
+                return [s for s in data if isinstance(s, dict)]
         except (OSError, json.JSONDecodeError):
             pass
         return []
@@ -6343,6 +6487,8 @@ class EntityManager:
         name = name.strip()
         if not name:
             return False, "Snapshot name must not be empty."
+        if len(name) > SNAPSHOT_NAME_MAX:
+            return False, f"Snapshot name must be at most {SNAPSHOT_NAME_MAX} characters."
 
         # _em_lock: mqtt_enabled_points is mutated by _enable_entity_locked/
         # _disable_entity_locked on other mgmt_executor worker threads (the
@@ -6428,7 +6574,12 @@ class EntityManager:
                 "then restore."
             )
 
-        saved_ids = set(snapshot.get("point_ids", []))
+        listed = snapshot.get("point_ids")
+        saved_ids = (
+            {i for i in listed if isinstance(i, int) and not isinstance(i, bool)}
+            if isinstance(listed, list)
+            else set()
+        )
         firmware_ids = set(self.all_points_by_id.keys())
         valid_ids = saved_ids & firmware_ids
         missing = saved_ids - firmware_ids
@@ -6452,24 +6603,25 @@ class EntityManager:
                     self._suppress_enabled_state_depth += 1  # pragma: no mutate
 
             try:
-                if mode == "flush":
-                    # Disable everything not in the snapshot (protect dynamic points)
-                    to_disable = (self.mqtt_enabled_points - valid_ids) - protected
-                    for pid in to_disable:
-                        self._disable_entity_locked(pid)
-                        # Snapshot-driven disable is intentional user override —
-                        # same reasoning as apply_mode's to_disable loop.
-                        self._unmark_wanted(pid)
-                    # And points the snapshot excludes that are wanted but not
-                    # enabled (see _excluded_wanted_points).
-                    for pid in self._excluded_wanted_points(valid_ids, protected):
-                        self._unmark_wanted(pid)
+                with self._wanted_batch():
+                    if mode == "flush":
+                        # Disable everything not in the snapshot (protect dynamic points)
+                        to_disable = (self.mqtt_enabled_points - valid_ids) - protected
+                        for pid in to_disable:
+                            self._disable_entity_locked(pid)
+                            # Snapshot-driven disable is intentional user override —
+                            # same reasoning as apply_mode's to_disable loop.
+                            self._unmark_wanted(pid)
+                        # And points the snapshot excludes that are wanted but not
+                        # enabled (see _excluded_wanted_points).
+                        for pid in self._excluded_wanted_points(valid_ids, protected):
+                            self._unmark_wanted(pid)
 
-                # Enable all valid snapshot points not already enabled
-                to_enable = valid_ids - self.mqtt_enabled_points
-                for pid in to_enable:
-                    if self._enable_entity_locked(pid):
-                        self._mark_wanted(pid)
+                    # Enable all valid snapshot points not already enabled
+                    to_enable = valid_ids - self.mqtt_enabled_points
+                    for pid in to_enable:
+                        if self._enable_entity_locked(pid):
+                            self._mark_wanted(pid)
             finally:
                 if not was_suppressed:
                     with self._suppress_lock:
@@ -6530,8 +6682,9 @@ def _build_device_info(
     This way the HA device card shows the correct model regardless of
     what the user named the device.
     """
-    product = api_response.get("product", {})
-    api_name = (product.get("name") or "").strip()
+    product = as_object(api_response.get("product"))
+    api_name_raw = product.get("name")
+    api_name = api_name_raw.strip() if isinstance(api_name_raw, str) else ""
     model_name = api_name or FALLBACK_MODEL
 
     # Use the config device_name as-is — it is always the user's explicit

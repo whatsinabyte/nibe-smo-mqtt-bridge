@@ -133,9 +133,11 @@ class DynamicPointEntry:
             entity_type=str(d.get("entity_type", "switch")),
             processed_values={int(v) for v in d.get("processed_values", [])},
             unprocessed_values={int(v) for v in d.get("unprocessed_values", [])},
-            is_controlling=d.get("is_controlling"),
+            is_controlling=d["is_controlling"]
+            if isinstance(d.get("is_controlling"), bool)
+            else None,
             dynamic_points_by_value={
-                int(k): list(v) for k, v in d.get("dynamic_points_by_value", {}).items()
+                int(k): [int(p) for p in v] for k, v in d.get("dynamic_points_by_value", {}).items()
             },
             firmware_removed=bool(d.get("firmware_removed")),
         )
@@ -146,6 +148,29 @@ class DynamicPointEntry:
 # ============================================================================
 
 _FILE_FALLBACK = "/data/dynamic_point_map.json"
+
+# The most values a switch or select is taken to have. Real ones have a
+# handful; a range of billions (a wrong reading, not a setting) would be
+# enumerated into memory at every start.
+_MAX_VALUES = 4096
+
+
+def _all_values(meta: object) -> set[int]:
+    """Every value a switch/select can take, from its firmware range. Falls
+    back to {0, 1} when the range is missing, reversed, not whole numbers or
+    larger than _MAX_VALUES."""
+    if not isinstance(meta, dict):
+        return {0, 1}
+    lo, hi = meta.get("minValue", 0), meta.get("maxValue", 1)
+    for bound in (lo, hi):
+        if isinstance(bound, bool) or not isinstance(bound, (int, float)):
+            return {0, 1}
+        if isinstance(bound, float) and not bound.is_integer():  # also NaN, inf
+            return {0, 1}
+    lo, hi = int(lo), int(hi)
+    if not 0 <= hi - lo < _MAX_VALUES:
+        return {0, 1}
+    return set(range(lo, hi + 1))
 
 
 class DynamicPointMap:
@@ -283,12 +308,7 @@ class DynamicPointMap:
                 continue
             if point_id in self._table:
                 continue
-            meta = point.get("metadata", {})
-            min_val = meta.get("minValue", 0)
-            max_val = meta.get("maxValue", 1)
-            all_vals: set[int] = set(range(min_val, max_val + 1))
-            if not all_vals:
-                all_vals = {0, 1}
+            all_vals = _all_values(point.get("metadata"))
             entry = DynamicPointEntry(
                 point_id=point_id,
                 title=point.get("display_title", f"Point {point_id}"),
@@ -457,12 +477,7 @@ class DynamicPointMap:
         log.info("DynamicPointMap: FLUSH requested — resetting all entries to unprocessed")
         # pragma: no mutate end
         for entry in self._table.values():
-            meta = all_points_by_id.get(entry.point_id, {}).get("metadata", {})
-            min_val = meta.get("minValue", 0)
-            max_val = meta.get("maxValue", 1)
-            all_vals: set[int] = set(range(min_val, max_val + 1))
-            if not all_vals:
-                all_vals = {0, 1}
+            all_vals = _all_values(all_points_by_id.get(entry.point_id, {}).get("metadata"))
             entry.processed_values = set()
             entry.unprocessed_values = all_vals
             entry.is_controlling = None
@@ -502,7 +517,7 @@ class DynamicPointMap:
                     entry = DynamicPointEntry.from_dict(entry_dict)
                     self._table[entry.point_id] = entry
                     loaded += 1
-                except (KeyError, ValueError, TypeError, AttributeError) as e:
+                except (KeyError, ValueError, TypeError, AttributeError, OverflowError) as e:
                     # KeyError: 'point_id' missing. ValueError/TypeError: a
                     # field failed int()/list() conversion. AttributeError:
                     # entry_dict isn't a dict (e.g. a bare string/int/list
@@ -513,7 +528,8 @@ class DynamicPointMap:
                     # pragma: no mutate end
             log.debug("DynamicPointMap: loaded %d entries from JSON", loaded)  # pragma: no mutate
             return loaded
-        except json.JSONDecodeError as e:
+        except (json.JSONDecodeError, RecursionError) as e:
+            # RecursionError: JSON nested deeper than the parser allows.
             log.warning("DynamicPointMap.deserialise: JSON parse error: %s", e)  # pragma: no mutate
             return 0
 

@@ -98,7 +98,7 @@ docker compose up -d --build mosquitto mock-nibe-api homeassistant
 
 echo "==> Waiting for HA to answer on http://localhost:18123/"
 for _ in $(seq 1 60); do
-    code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18123/ || echo 000)
+    code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18123/ || true)
     [ "$code" != "000" ] && break
     sleep 1
 done
@@ -167,7 +167,7 @@ docker restart nibe-e2e-homeassistant >/dev/null
 # that into one clear error naming the actual problem.
 ha_back=0
 for _ in $(seq 1 60); do
-    code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18123/ || echo 000)
+    code=$(curl -s -o /dev/null -w '%{http_code}' http://localhost:18123/ || true)
     if [ "$code" != "000" ]; then
         ha_back=1
         break

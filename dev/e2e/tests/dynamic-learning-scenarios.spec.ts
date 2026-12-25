@@ -219,7 +219,8 @@ test('G: an API failure during learning teaches nothing', async () => {
   await waitForLog(since, `Point ${SG_READY} value=1 is unprocessed`);
   await mock('/mock-control/fail', { count: 2 });
   // The API client answers an HTTP 500 with no response at all.
-  await waitForLog(since, 'Bulk fetch returned an unexpected response type');
+  // nibe.api has already warned with the URL; the bulk fetch itself logs the cause at debug.
+  await waitForLog(since, 'Bulk fetch failed: HTTP 500');
   await waitForLog(since, `Post-write scan window ended for point ${SG_READY}`, 150_000);
   await waitForLog(since, 'ended without a usable outcome');
   expect(learned(SG_READY)?.unprocessed, 'still to be learned').toContain(1);

@@ -2192,6 +2192,66 @@ class TestWantedPointsPersistence(unittest.TestCase):
         em._mark_wanted(7)
         self.assertEqual(em.mqtt.publish.call_count, 1)
 
+    def test_a_mode_switch_persists_the_wanted_set_once(self):
+        """Switching to a mode of many points wrote the file and published the
+        retained list for every point; it is now one write, with every point in it."""
+        em = _make_em()
+        ids = list(range(1, 201))
+        em.all_points_by_id = {
+            i: {"variableId": i, "entity_type": "sensor", "display_title": f"P{i}"} for i in ids
+        }
+        em._pub.publish_entity_discovery.side_effect = lambda point, _bulk: {
+            "point_id": point["variableId"],
+            "command_topic": None,
+            "availability_topic": f"a/{point['variableId']}",
+        }
+        with (
+            patch("nibe_entity_manager.MODES", {"all": frozenset(ids)}),
+            patch.object(em, "_persist_wanted_points") as persist,
+        ):
+            em.apply_mode("all")
+        persist.assert_called_once()
+        self.assertEqual(em._wanted_points, set(ids))
+        self.assertEqual(em._wanted_batch_depth, 0)
+        self.assertFalse(em._wanted_dirty)
+
+    def test_enabling_a_point_announces_its_availability_once(self):
+        """The enable and the state update that follows it each sent "online"."""
+        em = _make_em()
+        em.all_points_by_id = {1: {"variableId": 1, "entity_type": "sensor", "display_title": "P1"}}
+        em.bulk_data = {
+            1: {"raw_value": 5, "string_value": "", "is_ok": True, "metadata": {}, "title": "P1"}
+        }
+        em._pub.publish_entity_discovery.return_value = {
+            "point_id": 1,
+            "entity_type": "sensor",
+            "command_topic": None,
+            "state_topic": "s/1",
+            "availability_topic": "a/1",
+            "point_data": em.all_points_by_id[1],
+        }
+        em.enable_entity(1)
+        sent = [c for c in em.mqtt.publish.call_args_list if c.args[0] == "a/1"]
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0].args[1], "online")
+
+    def test_a_batch_that_changes_nothing_persists_nothing(self):
+        em = _make_em()
+        with patch.object(em, "_persist_wanted_points") as persist, em._wanted_batch():
+            pass
+        persist.assert_not_called()
+
+    def test_a_batch_persists_even_when_it_fails(self):
+        em = _make_em()
+        with (
+            patch.object(em, "_persist_wanted_points") as persist,
+            self.assertRaises(RuntimeError),
+            em._wanted_batch(),
+        ):
+            em._mark_wanted(3)
+            raise RuntimeError
+        persist.assert_called_once()
+
     def test_unmark_wanted_removes_and_persists_once(self):
         em = _make_em()
         em._wanted_points = {7}
@@ -2440,6 +2500,26 @@ class TestRepublishRetainedState(unittest.TestCase):
             em.republish_retained_state()
         resent.assert_called_once_with()
         em._pub.publish_entity_discovery.assert_called_once()
+
+    def test_restore_without_device_restores_but_leaves_the_mode_alone(self):
+        """Startup with the controller down: the broker's state is restored
+        and the dynamic removals are resent, but the mode is neither applied
+        nor recorded as applied, so a changed mode still applies once the
+        controller answers."""
+        em = _make_em()
+        em._enabled_set_restored = False
+        with (
+            patch.object(em, "restore_from_mqtt") as restore,
+            patch.object(em, "apply_mode") as apply_mode,
+            patch.object(em, "record_applied_mode") as record,
+            patch.object(em, "_resend_dynamic_removals") as resent,
+        ):
+            em.restore_without_device()
+        restore.assert_called_once_with()
+        resent.assert_called_once_with()
+        apply_mode.assert_not_called()
+        record.assert_not_called()
+        self.assertTrue(em._enabled_set_restored)
 
     def test_applied_mode_is_remembered_from_persist(self):
         em = _make_em()

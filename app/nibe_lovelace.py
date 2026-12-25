@@ -1902,6 +1902,14 @@ def _setup_lovelace_resource(ws: Any, next_id: Callable[[], int], versioned_url:
     Returns whether Lovelace now serves versioned_url.
     """
     resp = _ws_call(ws, next_id(), {"type": "lovelace/resources/list"})
+    if not resp.get("success"):
+        # Without the list there is no telling whether the card is already
+        # registered; creating one anyway would add a duplicate (which is
+        # what breaks Safari). The next start tries again.
+        # pragma: no mutate start
+        log_startup.warning("Lovelace resource list failed — not registering the card: %s", resp)
+        # pragma: no mutate end
+        return False
     resources = resp.get("result", [])
 
     # Find all existing registrations for this card (duplicates cause

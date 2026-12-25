@@ -33,6 +33,7 @@ create_management_handlers(mqtt_client, entity_manager, publisher, mgmt_executor
 
 import concurrent.futures
 import functools
+import http.client
 import json
 import logging
 import os
@@ -58,7 +59,7 @@ from nibe_system_detection import (
     describe,
 )
 from nibe_test_runner import run_test_suite
-from nibe_utils import as_object
+from nibe_utils import SNAPSHOT_NAME_MAX, as_object, clip
 from nibe_utils import fmt_ts as _fmt_ts
 
 if TYPE_CHECKING:
@@ -136,6 +137,9 @@ def _get_ha_base_url() -> str:
         urllib.error.URLError,
         OSError,
         TimeoutError,
+        # A reply cut off or malformed at the HTTP level (IncompleteRead,
+        # BadStatusLine) is not an OSError.
+        http.client.HTTPException,
         json.JSONDecodeError,
         UnicodeDecodeError,
         AttributeError,
@@ -213,6 +217,9 @@ def _get_ha_language() -> str:
         urllib.error.URLError,
         OSError,
         TimeoutError,
+        # A reply cut off or malformed at the HTTP level (IncompleteRead,
+        # BadStatusLine) is not an OSError.
+        http.client.HTTPException,
         json.JSONDecodeError,
         UnicodeDecodeError,
         AttributeError,
@@ -690,16 +697,21 @@ class HAEntityRegistryWatcher:
         # pragma: no mutate end
         return ws
 
-    _MAX_CONSEC_FAILURES = 10
+    # After this many failures in a row the watcher says so once (a warning),
+    # then keeps retrying every _MAX_BACKOFF seconds for as long as it runs.
+    _WARN_AFTER_FAILURES = 10
     _PING_INTERVAL_S = 30  # send a ping after this many seconds of silence
     _PING_TIMEOUT_S = 15  # reconnect if no pong arrives within this long
 
     def _run(self) -> None:
         """Main loop: connect → recv events → reconnect on failure.
 
-        Gives up after _MAX_CONSEC_FAILURES consecutive connection failures
-        to avoid looping forever when the supervisor WebSocket is permanently
-        unavailable. The counter resets to zero on any successful connection.
+        Never gives up: Home Assistant Core being down for longer than a
+        restart takes (an update, a slow host) must not leave HA-side
+        enable/disable events undetected until the bridge itself restarts.
+        Failures back off to one attempt every _MAX_BACKOFF seconds, with one
+        warning after _WARN_AFTER_FAILURES in a row. The counter resets to
+        zero on any successful connection.
         """
         token = os.environ.get("SUPERVISOR_TOKEN", "")
         backoff = self._INITIAL_BACKOFF
@@ -711,6 +723,12 @@ class HAEntityRegistryWatcher:
                 ws = self._connect_and_subscribe(token)
                 with self._ws_lock:
                     self._current_ws = ws
+                if consec_failures >= self._WARN_AFTER_FAILURES:
+                    # pragma: no mutate start
+                    log_registry.info(
+                        "Registry watcher reconnected after %d failed attempts", consec_failures
+                    )
+                    # pragma: no mutate end
                 backoff = self._INITIAL_BACKOFF
                 consec_failures = 0
 
@@ -754,8 +772,7 @@ class HAEntityRegistryWatcher:
                         # counter, so a proxy that closes cleanly on every
                         # attempt (restart loop, rate-limiting, HA Core not
                         # yet ready at startup) would spin in a zero-delay
-                        # reconnect loop that can never trip
-                        # _MAX_CONSEC_FAILURES and give up.
+                        # reconnect loop that never backs off.
                         raise ConnectionError("WebSocket closed by server (empty recv)")
                     try:
                         msg = json.loads(raw)
@@ -795,22 +812,22 @@ class HAEntityRegistryWatcher:
                 if self._stop_event.is_set():
                     break
                 consec_failures += 1
-                if consec_failures >= self._MAX_CONSEC_FAILURES:
+                if consec_failures == self._WARN_AFTER_FAILURES:
                     # pragma: no mutate start
                     log_registry.warning(
-                        "Registry watcher: %d consecutive failures — giving up. "
-                        "HA-side entity enable/disable events will not be detected.",
+                        "Registry watcher: %d consecutive failures — HA-side entity "
+                        "enable/disable events will not be detected until Home Assistant "
+                        "answers. Still retrying every %ds.",
                         consec_failures,
+                        self._MAX_BACKOFF,
                     )
                     # pragma: no mutate end
-                    return
                 # pragma: no mutate start
                 log_registry.info(
-                    "Registry watcher disconnected (%s) — reconnecting in %ds (failure %d/%d)",
+                    "Registry watcher disconnected (%s) — reconnecting in %ds (failure %d)",
                     e,
                     backoff,
                     consec_failures,
-                    self._MAX_CONSEC_FAILURES,
                 )
                 # pragma: no mutate end
                 self._stop_event.wait(timeout=backoff)
@@ -873,7 +890,7 @@ class HAEntityRegistryWatcher:
             return {}
         for entry in result:
             # One odd entry must not fail the fetch: a failed fetch at connect
-            # counts toward giving up for good (_MAX_CONSEC_FAILURES).
+            # counts as a failed attempt (_WARN_AFTER_FAILURES).
             if not isinstance(entry, dict):
                 continue
             uid = (
@@ -1263,7 +1280,9 @@ class ManagementCommandHandler:
         value = message.payload.decode().strip().lower()
         if value not in ("normal", "away"):
             # pragma: no mutate start
-            log_commands.error("Invalid smart mode value: %r — expected 'normal' or 'away'", value)
+            log_commands.error(
+                "Invalid smart mode value: %r — expected 'normal' or 'away'", clip(value)
+            )
             # pragma: no mutate end
             return
 
@@ -1360,7 +1379,7 @@ class ManagementCommandHandler:
                     _publish_stats(self._em, self._pub)
             except ValueError:
                 # pragma: no mutate start
-                log_commands.warning("handle_enable: invalid point id '%s'", raw)
+                log_commands.warning("handle_enable: invalid point id '%s'", clip(raw))
                 # pragma: no mutate end
 
         self._submit(_do)
@@ -1375,7 +1394,7 @@ class ManagementCommandHandler:
                     _publish_stats(self._em, self._pub)
             except ValueError:
                 # pragma: no mutate start
-                log_commands.warning("handle_disable: invalid point id '%s'", raw)
+                log_commands.warning("handle_disable: invalid point id '%s'", clip(raw))
                 # pragma: no mutate end
 
         self._submit(_do)
@@ -1426,24 +1445,37 @@ class ManagementCommandHandler:
             # own thread, since this handler runs directly in the paho
             # message callback rather than the isolated command executor.
             # pragma: no mutate start
-            log_commands.error("snapshot_cmd: expected a JSON object, got %r", cmd)
+            log_commands.error("snapshot_cmd: expected a JSON object, got %s", clip(repr(cmd)))
             # pragma: no mutate end
             return
 
-        action = cmd.get("action", "").strip().lower()
-        name = cmd.get("name", "").strip()
+        # A field of another type (a number, null) is as good as missing.
+        def _text(key: str, default: str = "") -> str:
+            value = cmd.get(key, default)
+            return value.strip() if isinstance(value, str) else default
+
+        action = _text("action").lower()
+        name = _text("name")
+        if len(name) > SNAPSHOT_NAME_MAX:
+            # No snapshot can have such a name, and it would be logged and
+            # echoed in the result at whatever length the sender chose.
+            log_commands.error(
+                "snapshot_cmd: name longer than %d characters — ignored",  # pragma: no mutate
+                SNAPSHOT_NAME_MAX,
+            )
+            return
 
         def _do() -> None:
             if action == "save":
                 ok, msg = self._em.save_snapshot(name)
             elif action == "restore":
-                mode = cmd.get("mode", "flush").strip().lower()
+                mode = _text("mode", "flush").lower()
                 if mode not in ("flush", "merge"):
                     # pragma: no mutate start
                     log_commands.error(
                         "snapshot_cmd restore: unknown mode %r — expected 'flush' or 'merge', "
                         "using flush",
-                        mode,
+                        clip(mode),
                     )
                     # pragma: no mutate end
                     mode = "flush"
@@ -1456,7 +1488,7 @@ class ManagementCommandHandler:
                 # pragma: no mutate start
                 log_commands.error(
                     "snapshot_cmd: unknown action %r — expected 'save', 'restore', or 'delete'",
-                    action,
+                    clip(action),
                 )
                 # pragma: no mutate end
                 return
@@ -1696,9 +1728,11 @@ def _regenerate_menus_if_accessories_changed(entity_manager: "EntityManager") ->
         return
     # Recorded first, so one change regenerates once; the build records it again.
     entity_manager.menu_dashboard_accessories = now
-    log_startup.info(  # pragma: no mutate
+    # pragma: no mutate start
+    log_startup.info(
         "Accessory menus changed (now reduced: %s): regenerating", ", ".join(now) or "none"
     )
+    # pragma: no mutate end
     regenerate()
 
 
@@ -1716,11 +1750,13 @@ def _regenerate_menus_if_family_changed(
         return
     # Recorded first, so one change regenerates once; the build records it again.
     entity_manager.menu_dashboard_family = (detection.family,)
-    log_startup.info(  # pragma: no mutate
+    # pragma: no mutate start
+    log_startup.info(
         "Menu family is now %s (dashboard was built for %s): regenerating",
         detection.family or "not filtered",
         built[0] or "not filtered",
     )
+    # pragma: no mutate end
     regenerate()
 
 

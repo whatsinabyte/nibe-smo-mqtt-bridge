@@ -35,7 +35,7 @@ stack_env() {
 wait_for_ha_port() {
     local code=000
     for _ in $(seq 1 90); do
-        code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$HA_PORT/" || echo 000)
+        code=$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$HA_PORT/" || true)
         [ "$code" != "000" ] && return 0
         sleep 1
     done

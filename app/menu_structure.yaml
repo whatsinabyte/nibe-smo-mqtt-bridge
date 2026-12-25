@@ -2237,11 +2237,11 @@ menus:
       - label: Include heating
         range: off/on
         point_id: null
-        note: Whether heating energy is included in the diagram. No register exposed.
+        note: Whether heating energy is included in the diagram.
       - label: Include hot water
         range: off/on
         point_id: null
-        note: Whether hot water energy is included in the diagram. No register exposed.
+        note: Whether hot water energy is included in the diagram.
       - label: Show outdoor temperature
         range: off/on
         point_id: 12392
@@ -3472,8 +3472,8 @@ menus:
           and low flow -- a shower being the example of high flow.
 
 
-          This is an indoor module setting. An SMO S40 controls hot water charging temperatures instead, in menu 7.1.1.1
-          and menu 7.1.1.2, and exposes no register spanning 30-85 °C.
+          This is an indoor module setting. An SMO S40 controls hot water charging temperatures in menu 7.1.1.1
+          and menu 7.1.1.2 instead.
 
           '
         settings:
@@ -3885,8 +3885,7 @@ menus:
           '
       - id: 7.1.4.3
         title: Fine-tuning the ventilation
-        description: 'Manual ventilation trim, for installations where the Start guide''s adjustment is not enough. This
-          firmware exposes no register for these settings.
+        description: 'Manual ventilation trim, for installations where the Start guide''s adjustment is not enough.
 
           '
         settings:
@@ -4123,8 +4122,8 @@ menus:
           range: 0 – 60 kW
           point_id: 55884
           note: 'The manually-set power value at DOT, used when "Power at DOT, manual value" above is enabled. The VVM
-            S330 installer manual documents a much wider 1–1,000 kW range for this same setting, presumably to cover
-            large multi-installation clusters; the SMO S40 range shown here reflects a single-unit installation.
+            S330 installer manual documents a much wider 1–1,000 kW range for this same setting; the range shown here is
+            the one the SMO S40 reports.
 
             '
       - id: 7.1.6.4
@@ -6409,7 +6408,7 @@ menus:
           note: Activates Modbus TCP/IP for external services.
       - id: 7.5.13.2
         title: EEBUS
-        description: 'Activates EEBUS communication. No register is exposed for it.
+        description: 'Activates EEBUS communication.
 
           '
         settings:

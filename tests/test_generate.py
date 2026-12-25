@@ -413,6 +413,50 @@ class TestLoadConfig(unittest.TestCase):
         cfg = self._load(options={"poll_interval": "60"})
         self.assertEqual(cfg.poll_interval, 60)
 
+    def test_a_bad_number_in_options_json_does_not_drop_the_options_after_it(self):
+        """The options are read in one block. A hand-written file (a standalone
+        container; Home Assistant validates its own) with a bad number used to
+        lose every option after it, the TLS settings among them: the bridge
+        then connected unverified and unencrypted, and fell back to the default
+        mode, with only a warning."""
+        for key in ("nibe_port", "mqtt_port", "poll_interval", "api_failure_threshold"):
+            with self.subTest(key=key):
+                options = {
+                    key: "abc",
+                    "nibe_ca_cert": "/homeassistant/nibe-ca.pem",
+                    "mqtt_tls": True,
+                    "mqtt_ca_cert": "/homeassistant/mqtt-ca.pem",
+                    "mode": "menus",
+                    "changelog_retention_days": 30,
+                }
+                cfg = self._load(options=options)
+                self.assertEqual(cfg.nibe_ca_cert, "/homeassistant/nibe-ca.pem")
+                self.assertTrue(cfg.mqtt_tls)
+                self.assertEqual(cfg.mqtt_ca_cert, "/homeassistant/mqtt-ca.pem")
+                self.assertEqual(cfg.mode, "menus")
+                self.assertEqual(cfg.changelog_retention_days, 30)
+                self.assertTrue(any(f"{key}='abc'" in line for line in cfg.warnings))
+
+    def test_a_bad_number_leaves_that_option_at_its_default(self):
+        cfg = self._load(options={"nibe_port": "abc", "poll_interval": "x"})
+        self.assertEqual(cfg.api_port, 8443)
+        self.assertEqual(cfg.poll_interval, 30)
+
+    def test_a_number_written_with_a_decimal_point_still_works(self):
+        cfg = self._load(options={"poll_interval": 60.0, "nibe_port": 9443.0})
+        self.assertEqual(cfg.poll_interval, 60)
+        self.assertEqual(cfg.api_port, 9443)
+
+    def test_infinity_is_ignored_not_raised(self):
+        cfg = self._load(options={"poll_interval": float("inf"), "mode": "menus"})
+        self.assertEqual(cfg.poll_interval, 30)
+        self.assertEqual(cfg.mode, "menus")
+
+    def test_numbers_written_as_text_still_work(self):
+        cfg = self._load(options={"nibe_port": "9443", "api_failure_threshold": "5"})
+        self.assertEqual(cfg.api_port, 9443)
+        self.assertEqual(cfg.api_failure_threshold, 5)
+
     def test_options_json_invalid_poll_interval_snaps_to_nearest(self):
         cfg = self._load(options={"poll_interval": "45"})
         self.assertIn(cfg.poll_interval, {15, 30, 60, 120, 300})
@@ -797,10 +841,21 @@ class TestLoadConfig(unittest.TestCase):
     def test_unparseable_numeric_env_var_is_reported(self):
         cfg = self._load(env={"NIBE_API_PORT": "eighty"})
         self.assertEqual(cfg.api_port, 8443)
-        self.assertEqual(len(cfg.warnings), 1)
-        self.assertTrue(
-            cfg.warnings[0].startswith("Could not parse numeric environment variable: ")
+        self.assertEqual(cfg.warnings, ["NIBE_API_PORT='eighty' is not a whole number — ignored"])
+
+    def test_a_bad_numeric_env_var_does_not_drop_the_others(self):
+        cfg = self._load(
+            env={
+                "NIBE_API_PORT": "eighty",
+                "NIBE_MQTT_PORT": "1884",
+                "NIBE_POLL_INTERVAL": "60",
+                "NIBE_API_FAILURE_THRESHOLD": "7",
+            }
         )
+        self.assertEqual(cfg.api_port, 8443)
+        self.assertEqual(cfg.mqtt_port, 1884)
+        self.assertEqual(cfg.poll_interval, 60)
+        self.assertEqual(cfg.api_failure_threshold, 7)
 
     # ── CLI args ──────────────────────────────────────────────────────────────
 
@@ -2537,6 +2592,46 @@ class TestBuildMqttClientId(unittest.TestCase):
         self.assertEqual(_build_mqtt_client_id(device_id), device_id)
 
 
+class TestOddProductBlock(unittest.TestCase):
+    """The device info is JSON from a controller; "product" need not be an
+    object, nor its fields text. None of that may stop startup."""
+
+    ODD = (None, [], "x", 5, {"serialNumber": 123, "name": ["x"], "manufacturer": "N"})
+
+    def test_derive_device_id_falls_back(self):
+        import os
+        import tempfile
+
+        from generate_nibe_mqtt import _derive_device_id
+
+        for product in self.ODD:
+            with self.subTest(product=product), tempfile.TemporaryDirectory() as d:
+                path = os.path.join(d, "device_id")
+                self.assertEqual(
+                    _derive_device_id({"product": product}, "fallback", persist_path=path),
+                    "fallback",
+                )
+
+    def test_build_device_info_does_not_raise(self):
+        from nibe_entity_manager import _build_device_info
+
+        for product in self.ODD:
+            with self.subTest(product=product):
+                device = _build_device_info(
+                    {"product": product}, "nibe_x", "Nibe SMO S40", "https://h:1/api/v1/devices/0"
+                )
+                self.assertEqual(device["identifiers"], ["nibe_x"])
+
+    def test_fetch_api_response_does_not_raise(self):
+        from generate_nibe_mqtt import _fetch_api_response
+
+        for product in self.ODD:
+            with self.subTest(product=product):
+                api = MagicMock()
+                api.fetch_device_info.return_value = {"product": product}
+                self.assertEqual(_fetch_api_response(api), {"product": product})
+
+
 class TestConfigureMqttTls(unittest.TestCase):
     """_configure_mqtt_tls: four branches."""
 
@@ -2560,6 +2655,17 @@ class TestConfigureMqttTls(unittest.TestCase):
     def test_tls_enabled_no_ca_calls_tls_set_with_none(self):
         self.fn(self.mqtt, self._cfg(tls=True, ca=None))
         self.mqtt.tls_set.assert_called_once_with(ca_certs=None)
+
+    def test_a_configured_ca_that_is_not_found_is_reported(self):
+        """The system CA store is used instead, and verification still applies:
+        a broker with a private CA then fails with a bare SSL error. Say why."""
+        with self.assertLogs("nibe.mqtt", level="WARNING") as cm:
+            self.fn(self.mqtt, self._cfg(tls=True, ca="/nonexistent/ca.crt"))
+        self.assertTrue(any("/nonexistent/ca.crt not found" in line for line in cm.output))
+
+    def test_no_ca_configured_is_not_a_warning(self):
+        with self.assertNoLogs("nibe.mqtt", level="WARNING"):
+            self.fn(self.mqtt, self._cfg(tls=True, ca=None))
 
     def test_tls_enabled_nonexistent_ca_calls_tls_set_with_none(self):
         self.fn(self.mqtt, self._cfg(tls=True, ca="/nonexistent/ca.crt"))
@@ -4194,6 +4300,42 @@ class TestBuildInfrastructure(unittest.TestCase):
         self.assertEqual(ctx.exception.code, 1)
         mock_client.assert_not_called()
         mock_fetch.assert_not_called()
+
+    def test_exits_with_a_message_when_the_ca_cert_cannot_be_read(self):
+        """A directory or a file the add-on may not read as nibe_ca_cert is
+        an OSError that is neither a bad PEM (ssl.SSLError) nor a missing
+        file: it must stop with a message, not a traceback."""
+        from generate_nibe_mqtt import _build_infrastructure
+
+        for error in (IsADirectoryError(21, "Is a directory"), PermissionError(13, "denied")):
+            with self.subTest(error=type(error).__name__):
+                cfg = self._cfg(nibe_ca_cert="/homeassistant/nibe-ca.pem")
+                with (
+                    patch("generate_nibe_mqtt._build_ssl_context", side_effect=error),
+                    patch("generate_nibe_mqtt.NibeApiClient") as mock_client,
+                    self.assertLogs("nibe.startup", level="ERROR") as logs,
+                    self.assertRaises(SystemExit) as ctx,
+                ):
+                    _build_infrastructure(cfg)
+                self.assertEqual(ctx.exception.code, 1)
+                mock_client.assert_not_called()
+                self.assertIn("/homeassistant/nibe-ca.pem", logs.output[0])
+
+    def test_exits_when_the_ca_cert_path_is_a_directory(self):
+        import tempfile
+
+        from generate_nibe_mqtt import _build_infrastructure
+
+        with tempfile.TemporaryDirectory() as directory:
+            cfg = self._cfg(nibe_ca_cert=directory)
+            with (
+                patch("generate_nibe_mqtt.NibeApiClient") as mock_client,
+                self.assertLogs("nibe.startup", level="ERROR"),
+                self.assertRaises(SystemExit) as ctx,
+            ):
+                _build_infrastructure(cfg)
+        self.assertEqual(ctx.exception.code, 1)
+        mock_client.assert_not_called()
 
     def test_exits_on_api_auth_error(self):
         """HTTP 401/403 from the Nibe API must call sys.exit(1)."""
@@ -6557,7 +6699,7 @@ class TestRunStartupSequence(unittest.TestCase):
             patch("generate_nibe_mqtt.ManagementCommandHandler"),
             patch("generate_nibe_mqtt._run_scan_with_retry", return_value=set(enabled_points)),
             patch("generate_nibe_mqtt.decide_startup_action", return_value="apply"),
-            patch("generate_nibe_mqtt._execute_startup_action"),
+            patch("generate_nibe_mqtt._execute_startup_action") as self.execute_startup_action,
             patch("generate_nibe_mqtt.update_stats_and_health"),
             patch("generate_nibe_mqtt.update_device_modes"),
             patch("generate_nibe_mqtt.remove_menu_dashboard"),
@@ -6567,6 +6709,7 @@ class TestRunStartupSequence(unittest.TestCase):
             self.MockPub, self.MockEM = MockPub, MockEM
             em_instance = MockEM.return_value
             em_instance.discover_points.return_value = discover_ok
+            em_instance.initial_discovery_complete = discover_ok
             em_instance.mqtt_enabled_points = set()
             em_instance.all_points = []
             em_instance.active_entities = []
@@ -6586,6 +6729,41 @@ class TestRunStartupSequence(unittest.TestCase):
             )
 
         return result, em_instance, pub_instance, MockWatcher
+
+    def test_the_startup_action_waits_while_the_device_is_unreachable(self):
+        """With no points there is nothing to restore or apply, and the new
+        mode would be recorded as applied: a mode changed in the options was
+        then lost, the decision once the device answered (restore) finding it
+        already recorded."""
+        _, em, *_ = self._run(discover_ok=False, enabled_points=frozenset({4}))
+        self.execute_startup_action.assert_not_called()
+        em.apply_startup_action.assert_not_called()
+
+    def test_the_broker_state_is_still_restored_while_the_device_is_unreachable(self):
+        """Only the mode waits. A dynamic entity Home Assistant had disabled
+        stayed in the enabled set without the restore, the registry watcher
+        mirrored the disable at startup, and nothing re-enabled it once the
+        controller answered."""
+        _, em, *_ = self._run(discover_ok=False, enabled_points=frozenset({4}))
+        em.restore_without_device.assert_called_once_with()
+
+    def test_nothing_is_restored_early_once_the_device_answered(self):
+        _, em, *_ = self._run(discover_ok=True, enabled_points=frozenset({4}))
+        em.restore_without_device.assert_not_called()
+
+    def test_existing_entities_are_marked_unavailable_while_the_device_is_unreachable(self):
+        """A power cut restarts the host and the controller together; the
+        entities keep the "online" retained from before until it answers."""
+        _, _em, pub, _ = self._run(discover_ok=False, enabled_points=frozenset({4, 2}))
+        pub.mark_retained_unavailable.assert_called_once_with([2, 4])
+
+    def test_nothing_is_marked_unavailable_once_the_device_answered(self):
+        _, _em, pub, _ = self._run(discover_ok=True, enabled_points=frozenset({4}))
+        pub.mark_retained_unavailable.assert_not_called()
+
+    def test_the_startup_action_runs_once_the_device_answered(self):
+        self._run(discover_ok=True)
+        self.execute_startup_action.assert_called_once()
 
     def test_returns_five_tuple(self):
         """Must return (entity_manager, publisher, registry_watcher,
@@ -9081,13 +9259,20 @@ class TestMain(unittest.TestCase):
     """main() wires the phases together; each phase has its own tests, so
     these patch them all and check only main's own logic."""
 
-    def _run_main(self, cli_level=None, cfg_level="warning", poll_side_effect=None, warnings=()):
+    def _run_main(
+        self,
+        cli_level=None,
+        cfg_level="warning",
+        poll_side_effect=None,
+        warnings=(),
+        startup_side_effect=None,
+    ):
         import generate_nibe_mqtt as gn
 
         args = MagicMock(log_level=cli_level, mode=None)
         cfg = gn.BridgeConfig(log_level=cfg_level, remove_frontend=True, warnings=list(warnings))
         mqtt_client = MagicMock()
-        infra = (MagicMock(), mqtt_client, {"r": 1}, "dev1", MagicMock(), MagicMock())
+        infra = (MagicMock(), mqtt_client, {"r": 1}, "dev1", [False], MagicMock())
         subsystems = tuple(MagicMock() for _ in range(5))
         calls = {}
         with (
@@ -9097,7 +9282,12 @@ class TestMain(unittest.TestCase):
             patch.object(gn, "_register_thread_dump_signal"),
             patch.object(gn, "_resolve_initial_mode", return_value="menus") as calls["mode"],
             patch.object(gn, "_build_infrastructure", return_value=infra) as calls["infra"],
-            patch.object(gn, "_run_startup_sequence", return_value=subsystems) as calls["startup"],
+            patch.object(
+                gn,
+                "_run_startup_sequence",
+                return_value=subsystems,
+                side_effect=startup_side_effect,
+            ) as calls["startup"],
             patch.object(gn, "_poll_loop", side_effect=poll_side_effect) as calls["poll"],
             patch.object(gn, "_shutdown") as calls["shutdown"],
             patch.object(gn.atexit, "register") as calls["atexit"],
@@ -9150,6 +9340,29 @@ class TestMain(unittest.TestCase):
                 handler(signum, None)
         calls["shutdown"].assert_called_once()
 
+    def test_the_signal_handlers_are_set_before_the_startup_sequence(self):
+        """Startup takes a while; a stop signal then found only the default
+        handler, which ended the process at once."""
+        import generate_nibe_mqtt as gn
+
+        seen = []
+
+        def startup(*_args):
+            seen.append(gn.signal.signal.call_count)
+            return tuple(MagicMock() for _ in range(5))
+
+        self._run_main(startup_side_effect=startup)
+        self.assertEqual(seen, [2])
+
+    def test_a_stop_during_startup_disconnects_without_the_normal_shutdown(self):
+        calls, _cfg, infra, _ = self._run_main(startup_side_effect=KeyboardInterrupt)
+        mqtt_client = infra[1]
+        calls["poll"].assert_not_called()
+        calls["shutdown"].assert_not_called()
+        mqtt_client.loop_stop.assert_called_once_with()
+        mqtt_client.disconnect.assert_called_once_with()
+        self.assertIs(infra[4][0], True)  # shutting_down: the atexit guard must not run twice
+
     def test_atexit_cleanup_swallows_a_failing_disconnect(self):
         calls, _cfg, infra, _ = self._run_main()
         mqtt_client = infra[1]
@@ -9161,3 +9374,81 @@ class TestMain(unittest.TestCase):
         with self.assertLogs("nibe.api", level="WARNING") as logs:
             self._run_main(warnings=["mode='x' is not valid"])
         self.assertIn("mode='x' is not valid", logs.output[0])
+
+
+class TestStopDuringStartup(unittest.TestCase):
+    """A stop signal during startup leaves no entity looking alive."""
+
+    def test_abort_publishes_the_restored_entities_and_the_bridge_offline(self):
+        import generate_nibe_mqtt as gn
+
+        em = _make_em()
+        em.active_entities_by_id = {
+            1: {"availability_topic": "a/1"},
+            2: {"availability_topic": "a/2"},
+            3: {"availability_topic": None},
+        }
+        mqtt = MagicMock()
+        gn._abort_startup(em, mqtt)
+        topics = sorted(c.args[0] for c in mqtt.publish.call_args_list)
+        self.assertEqual(topics, sorted(["a/1", "a/2", gn.MGMT_AVAIL_TOPIC]))
+        for call in mqtt.publish.call_args_list:
+            self.assertEqual(call.args[1], "offline")
+            self.assertTrue(call.kwargs["retain"])
+        self.assertTrue(em._shutdown_event.is_set())
+
+    def test_abort_without_an_entity_manager_still_publishes_the_bridge_offline(self):
+        import generate_nibe_mqtt as gn
+
+        mqtt = MagicMock()
+        gn._abort_startup(None, mqtt)
+        mqtt.publish.assert_called_once_with(gn.MGMT_AVAIL_TOPIC, "offline", retain=True)
+
+    def test_an_interrupted_startup_publishes_offline_for_the_manager_it_built(self):
+        import generate_nibe_mqtt as gn
+
+        em = MagicMock()
+
+        def interrupted(*args):
+            args[-1](em)  # the entity manager was built...
+            raise KeyboardInterrupt  # ...then the stop signal came
+
+        mqtt = MagicMock()
+        with (
+            patch.object(gn, "_startup_sequence", side_effect=interrupted),
+            patch.object(gn, "_abort_startup") as abort,
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            gn._run_startup_sequence(MagicMock(), MagicMock(), mqtt, {}, "d", "menus", MagicMock())
+        abort.assert_called_once()
+        self.assertIs(abort.call_args.args[0], em)
+        self.assertIs(abort.call_args.args[1], mqtt)
+
+    def test_an_interrupt_before_the_manager_exists_aborts_without_one(self):
+        import generate_nibe_mqtt as gn
+
+        with (
+            patch.object(gn, "_startup_sequence", side_effect=KeyboardInterrupt),
+            patch.object(gn, "_abort_startup") as abort,
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            gn._run_startup_sequence(
+                MagicMock(), MagicMock(), MagicMock(), {}, "d", "menus", MagicMock()
+            )
+        self.assertIsNone(abort.call_args.args[0])
+
+    def test_the_manager_is_still_passed_on_to_the_caller(self):
+        import generate_nibe_mqtt as gn
+
+        em, passed = MagicMock(), MagicMock()
+
+        def sequence(*args):
+            args[-1](em)
+            return ("done",)
+
+        with patch.object(gn, "_startup_sequence", side_effect=sequence):
+            result = gn._run_startup_sequence(
+                MagicMock(), MagicMock(), MagicMock(), {}, "d", "menus", passed
+            )
+        self.assertEqual(result, ("done",))
+        passed.assert_called_once_with(em)

@@ -38,12 +38,14 @@ import shutil
 import signal
 import subprocess  # deliberate: runs the pytest suite as an isolated subprocess, see module docstring  # nosec B404
 import sys
+import tempfile
 import time
 from collections.abc import Callable
 from threading import Event
 from typing import Any, cast
 
 from nibe_mqtt_publisher import MgmtTopic
+from nibe_utils import atomic_write_text
 from nibe_utils import fmt_ts as _fmt_ts
 
 log_commands = logging.getLogger("nibe.commands")
@@ -65,6 +67,19 @@ _current_proc: subprocess.Popen[str] | None = None
 # (misleading — no tests actually finished running) rather than what it
 # actually is. Reset at the start of every run.
 _abort_reason: str | None = None
+
+
+def _publish_report_assets(work_dir: str, www_dir: str) -> None:
+    """Copy the files pytest-html put in ``work_dir/assets`` (its stylesheet)
+    to ``www_dir/assets``, each in one atomic step."""
+    source = os.path.join(work_dir, "assets")
+    if not os.path.isdir(source):
+        return
+    target = os.path.join(www_dir, "assets")
+    os.makedirs(target, exist_ok=True)
+    for name in os.listdir(source):
+        with open(os.path.join(source, name), encoding="utf-8") as f:
+            atomic_write_text(os.path.join(target, name), f.read())
 
 
 def abort_test_suite(reason: str = "add-on shutting down") -> None:
@@ -239,6 +254,13 @@ def run_test_suite(
 
         t_start = time.monotonic()
         report_path = "/homeassistant/www/nibe_test_report.html"
+        # pytest-html writes its report (and an assets/ folder) in place, and
+        # the post-processing below rewrites it, so for a while the file in
+        # www/ is partial. A Home Assistant backup that reads it then fails
+        # ("unexpected end of data"). Everything is built in a private work
+        # directory instead and only finished files are moved into www/.
+        work_dir = tempfile.mkdtemp(prefix="nibe_test_report_")
+        work_report = os.path.join(work_dir, os.path.basename(report_path))
         try:
             # subprocess.Popen (rather than the simpler subprocess.run)
             # so the Popen handle can be stashed in _current_proc —
@@ -260,7 +282,7 @@ def run_test_suite(
                     "-m",
                     "pytest",
                     test_path,
-                    f"--html={report_path}",
+                    f"--html={work_report}",
                     "--tb=short",  # full traceback on failures
                     "--no-header",  # skip pytest version header
                     "-q",  # compact: N passed in Xs
@@ -375,9 +397,10 @@ def run_test_suite(
             _current_proc = None
 
         # Post-process the HTML report: inject a mobile viewport meta tag
-        # and relax the min-width so the report is readable on phones.
+        # and relax the min-width so the report is readable on phones. The
+        # result goes to www/ in one atomic step (see work_dir above).
         try:
-            with open(report_path, encoding="utf-8") as _f:
+            with open(work_report, encoding="utf-8") as _f:
                 _html = _f.read()
             _html = _html.replace(
                 '<meta charset="utf-8"/>',
@@ -386,16 +409,15 @@ def run_test_suite(
                 'content="width=device-width, initial-scale=1"/>',
             )
             _html = _html.replace("min-width: 800px", "min-width: 320px")
-
-            with open(report_path, "w", encoding="utf-8") as _f:
-                _f.write(_html)
+            _publish_report_assets(work_dir, os.path.dirname(report_path))
+            atomic_write_text(report_path, _html)
         except FileNotFoundError:
             # pragma: no mutate start
             log_commands.warning(
                 "Test suite HTML report not found at %s — "
                 "pytest-html may not be installed in the Docker image. "
                 "Check requirements-test.txt and rebuild the add-on.",
-                report_path,
+                work_report,
             )
             # pragma: no mutate end
         except (OSError, UnicodeDecodeError) as _e:
@@ -413,6 +435,7 @@ def run_test_suite(
                 _e,
             )
             # pragma: no mutate end
+        shutil.rmtree(work_dir, ignore_errors=True)
 
         # Explicit, unconditional existence check — independent of whether
         # the post-processing block above raised. This is the ground truth
