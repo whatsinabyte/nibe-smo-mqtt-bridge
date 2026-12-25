@@ -3235,6 +3235,20 @@ class TestOddFirmwareRangesAndStoredEntries:
     def test_whole_number_floats_are_read_as_ints(self):
         assert self._populate({"minValue": 0.0, "maxValue": 2.0}) == {0, 1, 2}
 
+    def test_the_map_counts_its_entries(self):
+        from nibe_dynamic_map import DynamicPointMap
+
+        m = DynamicPointMap()
+        assert len(m) == 0
+        m.populate_from_bulk(
+            {
+                1: {"metadata": {"minValue": 0, "maxValue": 1}, "display_title": "a"},
+                2: {"metadata": {"minValue": 0, "maxValue": 1}, "display_title": "b"},
+            },
+            {1: "select", 2: "select"},
+        )
+        assert len(m) == 2
+
     def test_unusable_ranges_fall_back_to_a_two_value_switch(self):
         for meta in (
             {"minValue": None, "maxValue": 1},

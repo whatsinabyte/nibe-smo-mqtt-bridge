@@ -97,7 +97,7 @@ jobs:
         run: mypy app/
 
       - name: Run test suite
-        run: pytest -n auto --dist=loadscope --cov=app --cov-report=term-missing
+        run: pytest -n auto --dist=loadscope --cov=app --cov-report=term-missing --cov-fail-under=99.5
 
   js-tests:
     runs-on: ubuntu-latest

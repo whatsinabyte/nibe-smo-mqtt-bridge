@@ -544,6 +544,13 @@ Mutation testing is used periodically to identify gaps in the test suite, not as
 ./run-mutmut.sh --verify <module>  # recheck that module's survivors with plain pytest
 ```
 
+**Check the test lists first.** A mutant is judged by its module's test files in `run-mutmut.sh` alone, so a line that only another file covers looks untested. After adding a test file, run the suite once with per-test coverage contexts and then the check (it exits 1 and names the files to add when a list is incomplete):
+
+```bash
+COVERAGE_FILE=/tmp/.coverage-ctx .venv-check/bin/python -m pytest tests -q -n auto --dist=loadscope --cov=app --cov-context=test
+COVERAGE_FILE=/tmp/.coverage-ctx .venv-check/bin/python dev/check_mutation_lists.py
+```
+
 **A "survived" verdict is only a hypothesis until `--verify` has rechecked it.** mutmut's own verdicts can be wrong in both directions (ARCHITECTURE.md §6). `--verify` applies each survivor to `app/<module>.py` in turn and runs the module's tests with plain pytest, so don't edit that file while it runs. Its verdicts land in `mutmut-results/<module>.verified.txt`, with the diffs in `mutmut-results/<module>-diffs/`.
 
 Current module list (`./run-mutmut.sh --list`): `nibe_mqtt_publisher`, `nibe_discovery_config`, `nibe_entity_detection`, `nibe_dynamic_map`, `nibe_api`, `nibe_entity_manager`, `nibe_ha_integration`, `nibe_lovelace`, `nibe_caching`, `nibe_test_runner`, `nibe_utils`, `generate_nibe_mqtt`, `nibe_connectivity_check`, `nibe_attribution`.

@@ -168,7 +168,7 @@ ARG="${1:-}"
 # exercise it — e.g. nibe_discovery_config.py's original phase 1 config
 # included test_lovelace.py alongside its own test file, so that stays.
 MODULES=(
-    "nibe_mqtt_publisher|tests/test_mqtt_publisher.py,tests/test_lovelace.py,tests/test_discovery_config.py,tests/test_entity_manager_discovery.py"
+    "nibe_mqtt_publisher|tests/test_mqtt_publisher.py,tests/test_system_notice.py,tests/test_lovelace.py,tests/test_discovery_config.py,tests/test_entity_manager_discovery.py"
     "nibe_discovery_config|tests/test_mqtt_publisher.py,tests/test_lovelace.py,tests/test_discovery_config.py"
     "nibe_entity_detection|tests/test_entity_detection.py,tests/test_dynamic_map.py,tests/test_api.py"
     "nibe_dynamic_map|tests/test_entity_detection.py,tests/test_dynamic_map.py,tests/test_api.py"
