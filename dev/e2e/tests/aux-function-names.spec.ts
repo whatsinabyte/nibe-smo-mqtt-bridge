@@ -8,8 +8,9 @@ import { HA_URL, pointEntityId, setMockValue, bridgeEnabled } from './support/st
  * Input AUX1 (3958) used to be a bare 0–69 number. It now carries the
  * function names an S1155 shows in menu 7.4 (GitHub issue #82): raw 20 must
  * read "SG ready A". A function nobody has named yet must stay a choice
- * under its number — the reference dump's 0 (no function assigned) reads
- * "0" — rather than making the select unavailable.
+ * under its number — 9, which no S-series menu names — rather than making
+ * the select unavailable. The reference dump's 0 (no function assigned)
+ * reads "Not used", in the language the stack runs in.
  */
 
 const POINT = 3958;
@@ -54,7 +55,8 @@ test('an AUX input is a select naming its function, unknown ones by number', asy
 
     for (const [raw, shown] of [
       [20, 'SG ready A'],
-      [DUMP_VALUE, '0'],
+      [9, '9'],
+      [DUMP_VALUE, 'Niet gebruikt'],
     ] as [number, string][]) {
       await setMockValue(POINT, raw);
       await expect

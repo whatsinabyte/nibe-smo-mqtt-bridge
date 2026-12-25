@@ -30,6 +30,7 @@ async function sensorReads(expected: string): Promise<void> {
   const attrs = JSON.parse(readRetained(ATTRS) ?? '{}');
   expect(attrs).toEqual({
     controller_type_code: 40,
+    heat_pump_size: 12,
     heat_pump_type_code: 17,
     menu_family: 'air_water',
     recognised: true,
