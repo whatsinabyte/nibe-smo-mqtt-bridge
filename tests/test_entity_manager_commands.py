@@ -1062,6 +1062,25 @@ class TestHandleCommand(unittest.TestCase):
         self.assertEqual(em.pending_writes[100]["value"], 1)
         self.assertEqual(em.pending_writes[100]["payload"], "ON")
 
+    def test_the_pending_write_remembers_what_the_controller_read_before(self):
+        """A write that never reads back is told apart by the value before it:
+        unchanged (not kept) or changed to something else."""
+        em = _make_em()
+        info = self._entity_info()
+        em.bulk_data[100] = {"raw_value": 7}
+        with patch.object(em, "_write_executor"):
+            em._handle_command(info, self._message(b"ON"))
+        self.assertEqual(em.pending_writes[100]["before"], 7)
+
+    def test_the_pending_write_has_no_before_value_for_an_unread_point(self):
+        em = _make_em()
+        info = self._entity_info()
+        em.bulk_data.pop(100, None)
+        with patch.object(em, "_write_executor"):
+            em._handle_command(info, self._message(b"ON"))
+        self.assertIn("before", em.pending_writes[100])
+        self.assertIsNone(em.pending_writes[100]["before"])
+
     def test_valid_payload_submits_to_executor(self):
         # _handle_command wraps the actual worker call in a logging closure
         # (_submit_write) before handing it to the executor, so submit()
@@ -1579,8 +1598,7 @@ class TestHandleCommandWorkerFailurePath(unittest.TestCase):
             "cmd1",
         )
         msg = em._notify.call_args.kwargs["message"]
-        self.assertIn("not supported", msg)
-        self.assertIn("nothing was sent", msg)
+        self.assertIn("Writing text to the controller is not supported, so nothing was sent.", msg)
         self.assertNotIn("rejected or did not respond", msg)
 
     def test_a_failed_number_write_still_blames_the_controller(self):
@@ -1588,7 +1606,9 @@ class TestHandleCommandWorkerFailurePath(unittest.TestCase):
         em._api.write_point.return_value = False
         em._api.fetch_point.return_value = None
         em._handle_command_worker(self._entity_info(point_id=100), 1, "1", "cmd1")
-        self.assertIn("rejected or did not respond", em._notify.call_args.kwargs["message"])
+        self.assertIn(
+            "The controller rejected or did not respond.", em._notify.call_args.kwargs["message"]
+        )
 
     def test_write_failed_bridge_alert_message_matches_notification_message(self):
         """The bridge alert's 'message' field must be the same user-facing

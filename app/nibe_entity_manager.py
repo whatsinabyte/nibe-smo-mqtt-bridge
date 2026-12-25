@@ -3190,7 +3190,7 @@ class EntityManager:
         # skipped by the caller, on ValueError.
         if not isinstance(point_data, dict):
             raise ValueError(  # noqa: TRY004 — _fetch_bulk_data skips a point on ValueError
-                f"point {point_id} is a {type(point_data).__name__}, not an object"
+                f"point {point_id} is a {type(point_data).__name__}, not an object"  # pragma: no mutate
             )
         value_data = as_object(point_data.get("value"))
         metadata = apply_metadata_overrides(point_id, as_object(point_data.get("metadata")))
@@ -3959,7 +3959,7 @@ class EntityManager:
                 parts = payload.strip().split(":")
                 h, m = int(parts[0]), int(parts[1])
                 if not (0 <= h <= 23 and 0 <= m <= 59):
-                    raise ValueError("time of day out of range")
+                    raise ValueError("time of day out of range")  # pragma: no mutate
                 return h * 3600 + m * 60
             except (ValueError, IndexError):
                 # pragma: no mutate start
@@ -4254,12 +4254,14 @@ class EntityManager:
             # text register), and the command topics are open to any MQTT
             # client: it would be logged, kept as pending and echoed back at
             # the length the sender chose.
+            # pragma: no mutate start
             log_commands.warning(
                 "Command payload on topic %s is %d characters — ignoring (%s…)",
                 message.topic,
                 len(payload),
                 clip(payload, 40),
             )
+            # pragma: no mutate end
             return
 
         try:
@@ -4779,7 +4781,9 @@ class EntityManager:
         # discovery and on every poll (apply_metadata_overrides).
         raw_value, string_value, is_ok = _value_fields(dv)
         if not is_ok:
+            # pragma: no mutate start
             log_commands.warning("Force readback for point %d: value not OK", point_id)
+            # pragma: no mutate end
             return
         self._process_and_publish_state(
             entity_info,
@@ -5449,7 +5453,7 @@ class EntityManager:
             self._wanted_points,
             path or _WANTED_POINTS_FILE,
             BrowserTopic.WANTED_POINTS,
-            "wanted-points",
+            "wanted-points",  # pragma: no mutate
         )
         # pragma: no mutate start
         log_discovery.debug("Persisted %d wanted point(s)", len(self._wanted_points))
@@ -5462,7 +5466,7 @@ class EntityManager:
             self._binary_sensor_reclassified,
             path or _RECLASSIFIED_POINTS_FILE,
             BrowserTopic.RECLASSIFIED_POINTS,
-            "reclassified-points",
+            "reclassified-points",  # pragma: no mutate
         )
 
     def _persist_point_ids(self, point_ids: set[int], path: str, topic: str, what: str) -> None:

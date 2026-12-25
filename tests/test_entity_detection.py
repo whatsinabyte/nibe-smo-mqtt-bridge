@@ -5406,3 +5406,71 @@ class TestDecodeCompressorLimits(unittest.TestCase):
             self.assertEqual(bit & (bit - 1), 0, bit)
         for ambiguous in (8, 64, 512):
             self.assertNotIn(ambiguous, COMPRESSOR_LIMIT_BITS)
+
+
+class TestTypedMetadata(unittest.TestCase):
+    """typed_metadata drops what a number or text field must not be, as if the
+    firmware had not sent it: one wrong-typed field must not fail every poll."""
+
+    def _tm(self, **fields):
+        from nibe_entity_detection import typed_metadata
+
+        return typed_metadata(fields)
+
+    def test_a_clean_dict_is_returned_as_it_is(self):
+        from nibe_entity_detection import typed_metadata
+
+        clean = {"divisor": 10, "minValue": -5, "maxValue": 5.5, "unit": "°C", "other": [1]}
+        self.assertIs(typed_metadata(clean), clean)
+
+    def test_every_number_field_loses_a_value_that_is_not_a_finite_number(self):
+        from nibe_entity_detection import _NUMBER_FIELDS
+
+        for key in _NUMBER_FIELDS:
+            for bad in ("5", None, True, [1], {"a": 1}, float("nan"), float("inf"), -float("inf")):
+                with self.subTest(key=key, bad=bad):
+                    self.assertEqual(self._tm(**{key: bad, "keep": 1}), {"keep": 1})
+
+    def test_every_number_field_keeps_ints_and_floats(self):
+        from nibe_entity_detection import _NUMBER_FIELDS
+
+        for key in _NUMBER_FIELDS:
+            if key == "divisor":
+                continue
+            for good in (0, -3, 7, 2.5, -0.5):
+                with self.subTest(key=key, good=good):
+                    self.assertEqual(self._tm(**{key: good}), {key: good})
+
+    def test_a_divisor_must_be_positive(self):
+        self.assertEqual(self._tm(divisor=0), {})
+        self.assertEqual(self._tm(divisor=-10), {})
+        self.assertEqual(self._tm(divisor=1), {"divisor": 1})
+        self.assertEqual(self._tm(divisor=0.5), {"divisor": 0.5})
+
+    def test_only_the_divisor_has_to_be_positive(self):
+        self.assertEqual(
+            self._tm(minValue=0, maxValue=-1, change=0),
+            {"minValue": 0, "maxValue": -1, "change": 0},
+        )
+
+    def test_every_text_field_loses_a_value_that_is_not_text(self):
+        from nibe_entity_detection import _TEXT_FIELDS
+
+        for key in _TEXT_FIELDS:
+            for bad in (5, None, ["x"], True, 1.5):
+                with self.subTest(key=key, bad=bad):
+                    self.assertEqual(self._tm(**{key: bad, "keep": 1}), {"keep": 1})
+            self.assertEqual(self._tm(**{key: "text"}), {key: "text"})
+            self.assertEqual(self._tm(**{key: ""}), {key: ""})
+
+    def test_fields_it_does_not_know_are_left_alone(self):
+        self.assertEqual(
+            self._tm(whatever=None, isWritable="yes"), {"whatever": None, "isWritable": "yes"}
+        )
+
+    def test_the_input_is_not_changed(self):
+        original = {"divisor": "x", "minValue": 1}
+        from nibe_entity_detection import typed_metadata
+
+        typed_metadata(original)
+        self.assertEqual(original, {"divisor": "x", "minValue": 1})

@@ -1579,15 +1579,19 @@ def _startup_sequence(
         # the mode would be recorded as applied: a mode changed in the options
         # was then never applied once the device answered, as that decision
         # (complete_deferred_discovery) found the mode already recorded.
+        # pragma: no mutate start
         log_restore.info(
             "Device unreachable — the startup action ('%s') waits until it answers",
             startup_action,
         )
+        # pragma: no mutate end
         # Entities left by the previous run still show their last value as
         # available (a power cut skips the clean shutdown that clears them).
         marked = publisher.mark_retained_unavailable(sorted(mqtt_enabled_points))
         if marked:
+            # pragma: no mutate start
             log_restore.info("Marked %d existing entities unavailable until it does", marked)
+            # pragma: no mutate end
 
     entity_manager.publish_enabled_state()
     entity_manager.publish_snapshots()
@@ -1794,7 +1798,9 @@ def _abort_startup(entity_manager: EntityManager | None, mqtt_client: Any) -> No
     write executor is told to stop. (Before this the signal found only the
     default handler, which ended the process at once and left every entity
     "online" with its last value.)"""
+    # pragma: no mutate start
     log_startup.info("Stopped during startup — publishing offline availability...")
+    # pragma: no mutate end
     if entity_manager is not None:
         entity_manager.begin_shutdown()
     _publish_offline_availability(entity_manager, mqtt_client)

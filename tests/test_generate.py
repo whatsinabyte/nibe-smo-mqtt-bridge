@@ -9260,7 +9260,7 @@ class TestMain(unittest.TestCase):
         args = MagicMock(log_level=cli_level, mode=None)
         cfg = gn.BridgeConfig(log_level=cfg_level, remove_frontend=True, warnings=list(warnings))
         mqtt_client = MagicMock()
-        infra = (MagicMock(), mqtt_client, {"r": 1}, "dev1", MagicMock(), MagicMock())
+        infra = (MagicMock(), mqtt_client, {"r": 1}, "dev1", [False], MagicMock())
         subsystems = tuple(MagicMock() for _ in range(5))
         calls = {}
         with (
@@ -9349,7 +9349,7 @@ class TestMain(unittest.TestCase):
         calls["shutdown"].assert_not_called()
         mqtt_client.loop_stop.assert_called_once_with()
         mqtt_client.disconnect.assert_called_once_with()
-        self.assertTrue(infra[4][0] is not None)
+        self.assertIs(infra[4][0], True)  # shutting_down: the atexit guard must not run twice
 
     def test_atexit_cleanup_swallows_a_failing_disconnect(self):
         calls, _cfg, infra, _ = self._run_main()
@@ -9401,16 +9401,16 @@ class TestStopDuringStartup(unittest.TestCase):
             args[-1](em)  # the entity manager was built...
             raise KeyboardInterrupt  # ...then the stop signal came
 
+        mqtt = MagicMock()
         with (
             patch.object(gn, "_startup_sequence", side_effect=interrupted),
             patch.object(gn, "_abort_startup") as abort,
             self.assertRaises(KeyboardInterrupt),
         ):
-            gn._run_startup_sequence(
-                MagicMock(), MagicMock(), MagicMock(), {}, "d", "menus", MagicMock()
-            )
+            gn._run_startup_sequence(MagicMock(), MagicMock(), mqtt, {}, "d", "menus", MagicMock())
         abort.assert_called_once()
         self.assertIs(abort.call_args.args[0], em)
+        self.assertIs(abort.call_args.args[1], mqtt)
 
     def test_an_interrupt_before_the_manager_exists_aborts_without_one(self):
         import generate_nibe_mqtt as gn

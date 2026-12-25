@@ -1728,9 +1728,11 @@ def _regenerate_menus_if_accessories_changed(entity_manager: "EntityManager") ->
         return
     # Recorded first, so one change regenerates once; the build records it again.
     entity_manager.menu_dashboard_accessories = now
-    log_startup.info(  # pragma: no mutate
+    # pragma: no mutate start
+    log_startup.info(
         "Accessory menus changed (now reduced: %s): regenerating", ", ".join(now) or "none"
     )
+    # pragma: no mutate end
     regenerate()
 
 
@@ -1748,11 +1750,13 @@ def _regenerate_menus_if_family_changed(
         return
     # Recorded first, so one change regenerates once; the build records it again.
     entity_manager.menu_dashboard_family = (detection.family,)
-    log_startup.info(  # pragma: no mutate
+    # pragma: no mutate start
+    log_startup.info(
         "Menu family is now %s (dashboard was built for %s): regenerating",
         detection.family or "not filtered",
         built[0] or "not filtered",
     )
+    # pragma: no mutate end
     regenerate()
 
 

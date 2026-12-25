@@ -3274,3 +3274,17 @@ class TestOddFirmwareRangesAndStoredEntries:
         assert m[1].is_controlling is None
         assert 2 not in m
         assert m.expected_active_dynamic_points({1: 0}) == set()
+
+    def test_a_range_of_one_value_is_that_value(self):
+        assert self._populate({"minValue": 3, "maxValue": 3}) == {3}
+        assert self._populate({"minValue": 0, "maxValue": 0}) == {0}
+
+    def test_the_largest_range_that_is_listed_and_the_first_that_is_not(self):
+        from nibe_dynamic_map import _MAX_VALUES
+
+        assert len(self._populate({"minValue": 0, "maxValue": _MAX_VALUES - 1})) == _MAX_VALUES
+        assert self._populate({"minValue": 0, "maxValue": _MAX_VALUES}) == {0, 1}
+
+    def test_no_range_at_all_is_a_two_value_switch(self):
+        assert self._populate({}) == {0, 1}
+        assert self._populate({"minValue": 0}) == {0, 1}
