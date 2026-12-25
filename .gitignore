@@ -76,3 +76,6 @@ app/coverage/
 app/test-results/
 app/playwright-report/
 app/.vitest-cache/
+
+# Logs of the nightly e2e run (dev/e2e/run-nightly.sh)
+/dev/e2e/nightly-logs/

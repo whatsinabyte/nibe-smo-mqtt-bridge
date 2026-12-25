@@ -70,6 +70,9 @@ if [ "$DOWN_ONLY" -eq 1 ]; then
     exit 0
 fi
 
+# Refuse a machine the harness cannot run on reliably (see preflight.sh).
+./preflight.sh || exit $?
+
 if [ ! -d node_modules ]; then
     echo "==> Installing JS deps (first run only)"
     npm install
