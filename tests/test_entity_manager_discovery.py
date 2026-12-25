@@ -1048,6 +1048,19 @@ class TestRestoreFromMqtt(unittest.TestCase):
         em.restore_from_mqtt()
         self.assertNotIn(999, em.mqtt_enabled_points)
 
+    def test_points_without_metadata_are_not_a_warning(self):
+        """With the controller unreachable at startup every point lacks
+        metadata, and a point a firmware update removed does too: each is
+        logged on its own, and nobody has anything to act on, so the summary
+        is not a WARNING."""
+        em = self._make_em_with_points([100])
+        em.mqtt_enabled_points.update({100, 999})
+        em._pub.publish_entity_discovery.return_value = self._entity_info(100)
+        with self.assertLogs("nibe.restore", level="INFO") as logs:
+            em.restore_from_mqtt()
+        self.assertFalse([r for r in logs.records if r.levelname in ("WARNING", "ERROR")])
+        self.assertIn("1 point(s) had no metadata", "\n".join(logs.output))
+
     def test_missing_point_does_not_abort_restoring_later_points(self):
         """A point with no metadata must be skipped (`continue`), not abort
         the whole restore loop (`break`) — every other valid point in
