@@ -1285,6 +1285,23 @@ class EntityManager:
         self._enabled_set_restored = True
         self._resend_dynamic_removals()
 
+    def restore_without_device(self) -> None:
+        """Startup with the controller unreachable: restore what the broker
+        holds, but leave the mode alone.
+
+        The mode is neither applied nor recorded as applied, so a mode changed
+        in the options is still applied once the controller answers
+        (complete_deferred_discovery decides that from the recorded mode). The
+        restore itself must still run: it takes the points that have no
+        metadata yet out of the enabled set and lets the dynamic ones' removal
+        be sent again. Without it a dynamic entity that Home Assistant had
+        disabled stayed in the enabled set, the registry watcher mirrored the
+        disable at startup, and the entity was never re-enabled.
+        """
+        self.restore_from_mqtt()
+        self._enabled_set_restored = True
+        self._resend_dynamic_removals()
+
     # ------------------------------------------------------------------ #
     # MQTT scan / restore                                                  #
     # ------------------------------------------------------------------ #

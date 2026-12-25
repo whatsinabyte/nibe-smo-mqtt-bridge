@@ -1575,16 +1575,17 @@ def _startup_sequence(
             cfg.device_name,
         )
     else:
-        # Without the device's points there is nothing to restore or apply, and
-        # the mode would be recorded as applied: a mode changed in the options
-        # was then never applied once the device answered, as that decision
-        # (complete_deferred_discovery) found the mode already recorded.
+        # The mode is not applied, and not recorded as applied: a mode changed
+        # in the options was then never applied once the device answered, as
+        # that decision (complete_deferred_discovery) found the mode already
+        # recorded. What the broker holds is restored all the same.
         # pragma: no mutate start
         log_restore.info(
             "Device unreachable — the startup action ('%s') waits until it answers",
             startup_action,
         )
         # pragma: no mutate end
+        entity_manager.restore_without_device()
         # Entities left by the previous run still show their last value as
         # available (a power cut skips the clean shutdown that clears them).
         marked = publisher.mark_retained_unavailable(sorted(mqtt_enabled_points))
