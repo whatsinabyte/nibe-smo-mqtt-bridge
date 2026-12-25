@@ -1596,6 +1596,47 @@ class TestUpdateEntityStateMissingStateTopicWarningDedup(unittest.TestCase):
         self.assertEqual(topics, [f"nibe/avail/{point_id}"])
 
 
+class TestButtonWithoutStateTopicInTheStatePublisher(unittest.TestCase):
+    """The publisher itself, reached without the early return for buttons
+    (a republish), must not warn about the state topic a button never has."""
+
+    def test_a_button_does_not_warn_but_a_sensor_does(self):
+        em = _make_em()
+        meta = {"variableSize": "s16", "divisor": 1, "change": 0}
+        for entity_type, warns in (("button", False), ("sensor", True)):
+            with self.subTest(entity_type=entity_type):
+                info = {
+                    "point_id": 610,
+                    "entity_type": entity_type,
+                    "availability_topic": "nibe/avail/610",
+                    "state_topic": None,
+                    "point_data": {},
+                }
+                em._missing_state_topic_warned.discard(610)
+                if warns:
+                    with self.assertLogs("nibe.entities", level="WARNING"):
+                        em._process_and_publish_state(info, 5, "", meta)
+                    self.assertIn(610, em._missing_state_topic_warned)
+                else:
+                    with self.assertNoLogs("nibe.entities", level="WARNING"):
+                        em._process_and_publish_state(info, 5, "", meta)
+                    self.assertNotIn(610, em._missing_state_topic_warned)
+
+    def test_a_compressor_value_that_cannot_be_decoded_shows_as_its_number(self):
+        em = _make_em()
+        info = {
+            "point_id": 661,
+            "entity_type": "sensor",
+            "availability_topic": "nibe/avail/661",
+            "state_topic": "nibe/state/661",
+            "point_data": {},
+        }
+        meta = {"variableSize": "u32", "divisor": 1, "change": 0}
+        with patch("nibe_entity_manager.decode_compressor_limits", side_effect=ValueError):
+            em._process_and_publish_state(info, 5, "", meta)
+        em.mqtt.publish.assert_any_call("nibe/state/661", "5", retain=True)
+
+
 class TestUpdateEntityStateAbsentNoPostWrite(unittest.TestCase):
     """When _post_write_active is False, a point missing from the bulk
     response is reported unavailable immediately but only disabled once it

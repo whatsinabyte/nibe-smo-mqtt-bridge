@@ -67,6 +67,22 @@ class TestLoadSaveSnapshotsRoundtrip(unittest.TestCase):
         result = em._load_snapshots(path=self._path)
         self.assertEqual(result, [])
 
+    def test_load_skips_entries_that_are_not_objects(self):
+        with open(self._path, "w") as f:
+            json.dump(["x", 3, None, {"name": "ok", "point_ids": [1]}], f)
+        em = _make_em()
+        self.assertEqual(em._load_snapshots(path=self._path), [{"name": "ok", "point_ids": [1]}])
+
+    def test_restore_reads_odd_point_ids_as_none_saved(self):
+        for odd in ("abc", 5, None, [[1], True, "2"]):
+            with self.subTest(point_ids=odd):
+                with open(self._path, "w") as f:
+                    json.dump([{"name": "s", "point_ids": odd}], f)
+                em = _make_em()
+                em._applied_mode_known = "essential"
+                ok, _msg = em.restore_snapshot("s", path=self._path)
+                self.assertTrue(ok)
+
     def test_save_defaults_to_production_snapshots_file_path(self):
         """_save_snapshots(snaps) with no explicit path — the default
         parameter path — must use _SNAPSHOTS_FILE ('/data/snapshots.json'),
@@ -282,6 +298,26 @@ class TestSaveSnapshot(unittest.TestCase):
         ok, msg = em.save_snapshot("   ", path=self._path)
         self.assertFalse(ok)
         self.assertIn("empty", msg.lower())
+
+    def test_save_rejects_a_name_longer_than_the_card_allows(self):
+        """The card's name field takes 40 characters; the command topic is open
+        to any MQTT client, and a name goes into the retained snapshot list."""
+        em = self._em_with_enabled([1])
+        ok, msg = em.save_snapshot("x" * 41, path=self._path)
+        self.assertFalse(ok)
+        self.assertEqual(msg, "Snapshot name must be at most 40 characters.")
+        self.assertEqual(em._load_snapshots(path=self._path), [])
+        em.mqtt.publish.assert_not_called()
+
+    def test_save_accepts_a_name_of_exactly_the_limit(self):
+        em = self._em_with_enabled([1])
+        ok, _ = em.save_snapshot("x" * 40, path=self._path)
+        self.assertTrue(ok)
+
+    def test_the_limit_counts_the_stripped_name(self):
+        em = self._em_with_enabled([1])
+        ok, _ = em.save_snapshot("  " + "x" * 40 + "  ", path=self._path)
+        self.assertTrue(ok)
 
     def test_save_rejects_when_at_cap(self):
         em = self._em_with_enabled([1])

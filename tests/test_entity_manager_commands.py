@@ -424,6 +424,18 @@ class TestParseCommandPayload(unittest.TestCase):
         )
         self.assertEqual(self.em._parse_command_payload("99", ei, "t"), 99)
 
+    def test_number_beyond_32_bits_is_refused_even_without_a_range(self):
+        ei = self._ei(
+            "number",
+            metadata={"divisor": 1, "minValue": 0, "maxValue": 0},
+            is_degenerate_range=True,
+        )
+        for payload in ("1e30", "2147483648", "-2147483649"):
+            with self.subTest(payload=payload):
+                self.assertIsNone(self.em._parse_command_payload(payload, ei, "t"))
+        self.assertEqual(self.em._parse_command_payload("2147483647", ei, "t"), 2147483647)
+        self.assertEqual(self.em._parse_command_payload("-2147483648", ei, "t"), -(2**31))
+
     def test_number_non_numeric_returns_none(self):
         ei = self._ei("number", metadata={"divisor": 1})
         self.assertIsNone(self.em._parse_command_payload("nope", ei, "t"))
@@ -501,6 +513,18 @@ class TestParseCommandPayload(unittest.TestCase):
 
     def test_time_empty_returns_none(self):
         self.assertIsNone(self.em._parse_command_payload("", self._ei("time"), "t"))
+
+    def test_time_outside_the_day_returns_none(self):
+        """A payload like 99:99 or -1:30 is not a time of day; it was turned
+        into a number of seconds and written to the controller."""
+        for payload in ("24:00", "99:99", "-1:30", "10:60", "10:-5"):
+            with self.subTest(payload=payload):
+                self.assertIsNone(self.em._parse_command_payload(payload, self._ei("time"), "t"))
+
+    def test_time_at_the_edges_of_the_day_is_accepted(self):
+        ei = self._ei("time")
+        self.assertEqual(self.em._parse_command_payload("00:00", ei, "t"), 0)
+        self.assertEqual(self.em._parse_command_payload("23:59", ei, "t"), 86340)
 
     # unknown
     def test_unknown_entity_type_returns_none(self):
@@ -1007,6 +1031,27 @@ class TestHandleCommand(unittest.TestCase):
         em._handle_command(info, msg)
         self.assertNotIn(100, em.pending_writes)
 
+    def test_an_over_long_payload_is_dropped_and_not_logged_at_full_length(self):
+        """No entity takes a value this long; the topics are open to any MQTT
+        client, and the line used to be as long as the sender chose."""
+        em = _make_em()
+        for entity_type in ("switch", "number", "text", "select"):
+            with self.subTest(entity_type=entity_type):
+                info = self._entity_info(entity_type=entity_type)
+                msg = self._message(b"9" * 5000)
+                with self.assertLogs("nibe.commands", level="DEBUG") as cm:
+                    em._handle_command(info, msg)
+                self.assertNotIn(100, em.pending_writes)
+                self.assertTrue(all(len(line) < 400 for line in cm.output), cm.output)
+
+    def test_a_payload_of_exactly_the_limit_is_still_handled(self):
+        em = _make_em()
+        info = self._entity_info(entity_type="text")
+        msg = self._message(b"x" * 256)
+        with patch.object(em, "_write_executor"):
+            em._handle_command(info, msg)
+        self.assertIn(100, em.pending_writes)
+
     def test_valid_payload_registers_pending_write(self):
         em = _make_em()
         info = self._entity_info()
@@ -1016,6 +1061,25 @@ class TestHandleCommand(unittest.TestCase):
         self.assertIn(100, em.pending_writes)
         self.assertEqual(em.pending_writes[100]["value"], 1)
         self.assertEqual(em.pending_writes[100]["payload"], "ON")
+
+    def test_the_pending_write_remembers_what_the_controller_read_before(self):
+        """A write that never reads back is told apart by the value before it:
+        unchanged (not kept) or changed to something else."""
+        em = _make_em()
+        info = self._entity_info()
+        em.bulk_data[100] = {"raw_value": 7}
+        with patch.object(em, "_write_executor"):
+            em._handle_command(info, self._message(b"ON"))
+        self.assertEqual(em.pending_writes[100]["before"], 7)
+
+    def test_the_pending_write_has_no_before_value_for_an_unread_point(self):
+        em = _make_em()
+        info = self._entity_info()
+        em.bulk_data.pop(100, None)
+        with patch.object(em, "_write_executor"):
+            em._handle_command(info, self._message(b"ON"))
+        self.assertIn("before", em.pending_writes[100])
+        self.assertIsNone(em.pending_writes[100]["before"])
 
     def test_valid_payload_submits_to_executor(self):
         # _handle_command wraps the actual worker call in a logging closure
@@ -1520,6 +1584,31 @@ class TestHandleCommandWorkerFailurePath(unittest.TestCase):
         em._handle_command_worker(info, 1, "1", "cmd1")
         msg = em._notify.call_args.kwargs["message"]
         self.assertIn("point 555", msg)
+
+    def test_a_refused_text_write_says_nothing_was_sent(self):
+        """The generic "controller rejected or did not respond" would be wrong
+        for a text point: no text write is sent at all."""
+        em = _make_em()
+        em._api.write_point.return_value = False
+        em._api.fetch_point.return_value = None
+        em._handle_command_worker(
+            {**self._entity_info(point_id=100, display_title="Name"), "entity_type": "text"},
+            "hello",
+            "hello",
+            "cmd1",
+        )
+        msg = em._notify.call_args.kwargs["message"]
+        self.assertIn("Writing text to the controller is not supported, so nothing was sent.", msg)
+        self.assertNotIn("rejected or did not respond", msg)
+
+    def test_a_failed_number_write_still_blames_the_controller(self):
+        em = _make_em()
+        em._api.write_point.return_value = False
+        em._api.fetch_point.return_value = None
+        em._handle_command_worker(self._entity_info(point_id=100), 1, "1", "cmd1")
+        self.assertIn(
+            "The controller rejected or did not respond.", em._notify.call_args.kwargs["message"]
+        )
 
     def test_write_failed_bridge_alert_message_matches_notification_message(self):
         """The bridge alert's 'message' field must be the same user-facing

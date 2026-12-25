@@ -2932,6 +2932,36 @@ class TestReconcileDynamicPointsAlreadyEnabledCase(unittest.TestCase):
         # doesn't ALSO pick up a spurious None member.
         self.assertEqual(em.active_dynamic_points, {point_id})
 
+    def test_already_enabled_during_an_outage_is_not_published_online(self):
+        em = _make_em()
+        em.initial_discovery_complete = True
+        em.api_failure_threshold = 3
+        em.api_consecutive_failures = 3
+        point_id = 2001
+        entity_info = {
+            "point_id": point_id,
+            "entity_type": "sensor",
+            "availability_topic": f"nibe/avail/{point_id}",
+            "state_topic": f"nibe/state/{point_id}",
+            "command_topic": None,
+            "point_data": {},
+        }
+        em.bulk_data[point_id] = self._bulk_entry(point_id)
+        em.mqtt_enabled_points.add(point_id)
+        em.active_dynamic_points.add(point_id)
+        em.active_entities_by_id[point_id] = entity_info
+        em.dynamic_point_map.expected_active_dynamic_points = MagicMock(return_value={point_id})
+        em.dynamic_point_map.all_known_dynamic_point_ids = MagicMock(return_value=set())
+
+        with patch.object(em, "_update_entity_state"):
+            em._reconcile_dynamic_points()
+
+        em.mqtt.publish.assert_any_call(f"nibe/avail/{point_id}", "offline", retain=True)
+        self.assertNotIn(
+            unittest.mock.call(f"nibe/avail/{point_id}", "online", retain=True),
+            em.mqtt.publish.call_args_list,
+        )
+
 
 class TestReconcileDynamicPointsAbsentEnabledCase(unittest.TestCase):
     """Reconcile case 2: expected but absent from bulk and in mqtt_enabled_points
@@ -3871,3 +3901,107 @@ class TestUntitledDynamicPointDisappearing(unittest.TestCase):
         removed = []
         em._remove_disappeared_points({8021}, removed)
         self.assertEqual(removed[0]["title"], "Point 8021")
+
+
+class TestBulkValueOfTheWrongType(unittest.TestCase):
+    """A point whose value is null or text must not stop the entity loop."""
+
+    def test_wrong_typed_value_is_read_as_not_ok(self):
+        from conftest import _make_em
+
+        for odd in (None, "7", [1], True, float("inf"), float("nan")):
+            with self.subTest(value=odd):
+                em = _make_em()
+                em._api.fetch_bulk_points.return_value = {
+                    "40004": {
+                        "title": "T",
+                        "description": "",
+                        "metadata": {"divisor": 10, "variableSize": "s16"},
+                        "value": {"isOk": True, "integerValue": odd, "stringValue": ["x"]},
+                    }
+                }
+                self.assertTrue(em._fetch_bulk_data(detect_changes=False))
+                entry = em.bulk_data[40004]
+                self.assertFalse(entry["is_ok"])
+                self.assertEqual(entry["raw_value"], 0)
+                self.assertEqual(entry["string_value"], "")
+                info = {
+                    "point_id": 40004,
+                    "entity_type": "sensor",
+                    "state_topic": "s",
+                    "availability_topic": "a",
+                    "point_data": em.all_points_by_id[40004],
+                }
+                em._update_entity_state(info)  # must not raise
+
+
+class TestBulkFieldsOfTheWrongType(unittest.TestCase):
+    """A field of the wrong type in one point's reply must not break the poll
+    or the point's own update."""
+
+    BASE = {  # noqa: RUF012
+        "divisor": 10,
+        "minValue": 0,
+        "maxValue": 100,
+        "unit": "°C",
+        "variableSize": "s16",
+        "isWritable": True,
+        "change": 1,
+        "decimal": 1,
+    }
+    ODD = (None, "x", "7", [1], {"a": 1}, True, -1, float("inf"))
+
+    def _run(self, em, point):
+        em._api.fetch_bulk_points.return_value = {"40004": point}
+        self.assertTrue(em._fetch_bulk_data(detect_changes=False))
+        indexed = em.all_points_by_id[40004]
+        info = {
+            "point_id": 40004,
+            "entity_type": indexed["entity_type"],
+            "state_topic": "s",
+            "availability_topic": "a",
+            "command_topic": "c",
+            "point_data": indexed,
+            "metadata": indexed["metadata"],
+        }
+        em._update_entity_state(info)  # must not raise
+        em._parse_command_payload("5", info, "c")  # must not raise
+
+    def test_metadata_fields(self):
+        from conftest import _make_em
+
+        for field in ("divisor", "minValue", "maxValue", "unit", "variableSize", "change"):
+            for odd in self.ODD:
+                with self.subTest(field=field, value=odd):
+                    point = {
+                        "title": "T",
+                        "description": "d",
+                        "metadata": {**self.BASE, field: odd},
+                        "value": {"isOk": True, "integerValue": 5, "stringValue": "s"},
+                    }
+                    self._run(_make_em(), point)
+
+    def test_title_and_description(self):
+        from conftest import _make_em
+
+        for field in ("title", "description"):
+            for odd in (None, True, 5, ["x"]):
+                with self.subTest(field=field, value=odd):
+                    point = {
+                        "title": "T",
+                        "description": "d",
+                        "metadata": dict(self.BASE),
+                        "value": {"isOk": True, "integerValue": 5, "stringValue": "s"},
+                    }
+                    point[field] = odd
+                    self._run(_make_em(), point)
+
+    def test_a_clean_reply_keeps_its_metadata_object(self):
+        from nibe_entity_detection import typed_metadata
+
+        meta = dict(self.BASE)
+        self.assertIs(typed_metadata(meta), meta)
+        self.assertEqual(
+            typed_metadata({**meta, "divisor": 0}),
+            {k: v for k, v in meta.items() if k != "divisor"},
+        )

@@ -359,7 +359,7 @@ def _make_run_loop_watcher(
     watcher._MAX_BACKOFF = max_backoff  # type: ignore[misc]
     watcher._PING_INTERVAL_S = 0.5  # type: ignore[misc]
     watcher._PING_TIMEOUT_S = 0.5  # type: ignore[misc]
-    watcher._MAX_CONSEC_FAILURES = max_consec_failures  # type: ignore[misc]
+    watcher._WARN_AFTER_FAILURES = max_consec_failures  # type: ignore[misc]
     watcher._REFRESH_DEBOUNCE_S = 0.3  # type: ignore[misc]
     return watcher
 
@@ -865,33 +865,29 @@ class TestSubscribeEventsFailureAgainstARealServer:
             stub.close()
 
 
-class TestGiveUpAfterMaxConsecutiveFailuresAgainstARealServer:
-    def test_run_loop_stops_retrying_after_the_failure_ceiling(self) -> None:
-        """The watcher must eventually give up rather than retry forever
-        against a Supervisor that is permanently unreachable -- proven by
-        actually exhausting the (shortened, for test speed) failure
-        ceiling against a real closed port, not by inspecting the loop's
-        source for a counter that might never really be reached."""
+class TestKeepsRetryingAgainstARealServer:
+    def test_run_loop_keeps_retrying_past_the_warning_threshold(self) -> None:
+        """Against a Supervisor that is unreachable for longer than the
+        warning threshold (shortened, for test speed) the watcher must still
+        be retrying -- and must stop promptly when asked."""
         probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         probe.bind(("127.0.0.1", 0))
         closed_port = probe.getsockname()[1]
         probe.close()
 
         watcher = _make_run_loop_watcher(
-            initial_backoff=0.05, max_backoff=0.1, max_consec_failures=3
+            initial_backoff=0.02, max_backoff=0.05, max_consec_failures=3
         )
         with _redirect_supervisor_to(closed_port), _supervisor_token():
             thread = threading.Thread(target=watcher._run, daemon=True)
             thread.start()
-            # No connection attempt can ever succeed against a closed port,
-            # so the thread must exit entirely on its own once the failure
-            # ceiling trips -- it must not need _stop_event set to stop.
+            time.sleep(1.0)  # far past three failures at these backoffs
+            still_running = thread.is_alive()
+            watcher._stop_event.set()
             thread.join(timeout=10)
 
-        assert not thread.is_alive(), (
-            "Registry watcher never gave up against a permanently unreachable "
-            "Supervisor -- it would retry forever in production"
-        )
+        assert still_running, "Registry watcher gave up on an unreachable Supervisor"
+        assert not thread.is_alive(), "Registry watcher did not stop when asked"
 
 
 class TestMalformedFrameMidStreamAgainstARealServer:

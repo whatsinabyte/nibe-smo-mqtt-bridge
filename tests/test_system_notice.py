@@ -54,7 +54,48 @@ class TestSystemSensor(unittest.TestCase):
         dismiss.assert_not_called()
 
 
+class TestSystemSensorInputs(unittest.TestCase):
+    def test_the_model_name_decides_the_family_when_no_code_is_read(self):
+        pub = MagicMock()
+        with patch.object(hi, "notify_ha"), patch.object(hi, "dismiss_ha"):
+            hi.update_system_detection(_em(model="SMO S40"), pub)
+        self.assertEqual(pub.publish_detected_system.call_args.args[1]["menu_family"], "air_water")
+
+    def test_the_management_device_is_republished_with_the_new_label(self):
+        pub = MagicMock()
+        pub.detected_system = None
+        seen = []
+        pub.publish_management_discovery.side_effect = lambda *a: seen.append(pub.detected_system)
+        with patch.object(hi, "notify_ha"), patch.object(hi, "dismiss_ha"):
+            hi.update_system_detection(_em(bulk=_bulk(40, 17, size=12)), pub)
+        self.assertEqual(seen, ["SMO S40 · S2125-12"])
+        self.assertEqual(pub.detected_system, "SMO S40 · S2125-12")
+
+
 class TestUnrecognisedNotice(unittest.TestCase):
+    def test_the_notice_reads_exactly_and_links_the_codes(self):
+        em = _em(bulk=_bulk(41, 99))
+        with patch.object(hi, "notify_ha") as notify, patch.object(hi, "dismiss_ha"):
+            hi.update_system_detection(em, MagicMock())
+        kwargs = notify.call_args.kwargs
+        codes = "controller type 41, heat pump type 99"
+        self.assertEqual(notify.call_args.args, (em.mqtt,))
+        self.assertEqual(kwargs["title"], f"System type not recognised ({codes})")
+        link = (
+            "https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/issues/new"
+            "?title=System%20type%20codes%3A%20controller%20type%2041%2C%20heat%20pump%20type%2099"
+            "&body=Type%20codes%20read%20from%20the%20controller%3A%20controller%20type%2041"
+            "%2C%20heat%20pump%20type%2099."
+        )
+        self.assertEqual(
+            kwargs["message"],
+            f"The bridge does not know this system's type code(s): {codes}.\n\n"
+            "Until they are added, the Menus dashboard shows the menus of every system "
+            "type instead of only yours; nothing else is affected.\n\n"
+            f"To have the code added, [open an issue]({link}) with the numbers above "
+            "and, if you know it, the model of your system.",
+        )
+
     def test_unknown_code_sends_one_notice_with_an_issue_link(self):
         em = _em(bulk=_bulk(40, 99))
         with patch.object(hi, "notify_ha") as notify, patch.object(hi, "dismiss_ha") as dismiss:

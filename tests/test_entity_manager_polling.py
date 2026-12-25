@@ -1206,6 +1206,30 @@ class TestAvailabilityDuringOutage(unittest.TestCase):
         em.update_all_states(force=True)
         self.assertEqual(self._availability(em), {100: "online", 200: "online"})
 
+    def test_a_point_enabled_during_the_outage_is_never_published_available(self):
+        """Enabling a point publishes it with the last value read; that value
+        is from before the API stopped answering, so it is unavailable from
+        the start, not "online" for a moment first."""
+        em = self._em_after_a_good_poll()
+        point = {
+            "variableId": 300,
+            "display_title": "New",
+            "entity_type": "sensor",
+            "entity_category": "diagnostic",
+            "is_writable": False,
+            "is_dynamic": False,
+            "metadata": {"divisor": 1},
+        }
+        em.all_points_by_id[300] = point
+        em._pub.publish_entity_discovery.return_value = self._entity(300, "sensor")
+        self._fail_polls(em, 3)
+        em.mqtt.publish.reset_mock()
+        em.enable_entity(300)
+        published = [
+            c.args[1] for c in em.mqtt.publish.call_args_list if c.args[0] == "nibe/avail/300"
+        ]
+        self.assertEqual(published, ["offline"])
+
     def test_mqtt_reconnect_during_the_outage_stays_unavailable(self):
         em = self._em_after_a_good_poll()
         self._fail_polls(em, 3)
@@ -2563,3 +2587,52 @@ class TestUpdateAllStatesGaps(unittest.TestCase):
             match = re.search(rf"{step} (\d+) ms", line)
             self.assertIsNotNone(match, step)
             self.assertLess(int(match.group(1)), 5_000)
+
+
+class TestValueFieldsAndFirmwareRecordShape(unittest.TestCase):
+    """The two shape checks that stand between damaged input and the poll."""
+
+    def test_a_finite_float_value_is_kept_and_an_unusable_one_is_not_ok(self):
+        import nibe_entity_manager as nem
+
+        self.assertEqual(
+            nem._value_fields({"integerValue": 2.5, "stringValue": "x", "isOk": True}),
+            (2.5, "x", True),
+        )
+        for bad in (float("nan"), float("inf"), True, None, "7"):
+            with self.subTest(bad=bad):
+                self.assertEqual(
+                    nem._value_fields({"integerValue": bad, "isOk": True}), (0, "", False)
+                )
+
+    def test_a_firmware_entry_needs_a_title_and_a_type(self):
+        import nibe_entity_manager as nem
+
+        def record(entry):
+            return {"versions": {}, "points": {"10": entry}}
+
+        self.assertFalse(nem._is_firmware_record(record(["T"])))
+        self.assertTrue(nem._is_firmware_record(record(["T", "sensor"])))
+        self.assertTrue(nem._is_firmware_record(record(["T", "sensor", {}])))
+        self.assertFalse(nem._is_firmware_record(record(["T", "sensor", 5])))
+
+
+class TestOfflineAndFirmwareNoteFallbacks(unittest.TestCase):
+    def test_points_are_published_offline_when_the_api_has_failed(self):
+        em = _make_em()
+        em.active_entities_by_id[100] = {
+            "point_id": 100,
+            "entity_type": "sensor",
+            "availability_topic": "nibe/avail/100",
+        }
+        em._mark_points_unavailable()
+        em.mqtt.publish.assert_any_call("nibe/avail/100", "offline", retain=True)
+
+    def test_a_version_change_of_an_untitled_point_is_named_by_its_number(self):
+        from unittest.mock import MagicMock
+
+        em = _make_em()
+        em._update_changelog_history = MagicMock()
+        em._write_firmware_entry([], [], [], {"2509": 1037}, {"2509": 1038}, {})
+        note = em._update_changelog_history.call_args.args[0]["note"]
+        self.assertEqual(note, "Point 2509: 4.13 → 4.14")

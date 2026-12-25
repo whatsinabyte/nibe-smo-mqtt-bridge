@@ -504,6 +504,24 @@ class MqttDiscoveryPublisher:
         """
         self._point_retained_domains.setdefault(point_id, set()).add(entity_type)
 
+    def mark_retained_unavailable(self, point_ids: Iterable[int]) -> int:
+        """Publish "offline" on the availability topic of each point whose
+        retained discovery config the startup scan found; returns how many.
+
+        For a bridge that starts while the controller is unreachable (a power
+        cut restarts both): its entities keep the "online" and the values
+        retained from before, which only a clean shutdown clears, and would
+        show as available until the controller answers.
+        """
+        count = 0
+        for point_id in point_ids:
+            for domain in sorted(self._point_retained_domains.get(point_id, ())):
+                self.mqtt.publish(
+                    t_available(domain, create_entity_id(point_id)), "offline", retain=True
+                )
+                count += 1
+        return count
+
     # ------------------------------------------------------------------ #
     # Internal helpers                                                     #
     # ------------------------------------------------------------------ #
