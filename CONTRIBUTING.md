@@ -239,6 +239,12 @@ module — see their own sections below): `test_api_integration.py`,
 - **A new `/data/…` path must be added to the autouse fixtures in `tests/conftest.py`** — the "Run Test Suite" button runs this suite inside the add-on, where `/data` is the installation's real state. `tests/test_data_isolation.py` fails for any `/data/` path constant the fixtures don't redirect.
 - **`database=None` is required in all Hypothesis profiles** — prevents `FlakyStrategyDefinition` errors from non-deterministic Unicode surrogate hashing on Python 3.12+.
 
+### Test what a reader finds, not which calls made it
+
+A test that patches `builtins.open` and asserts the path or mode it was called with pins how the code is written. It breaks on a harmless refactor and can pass while the file a user gets is wrong; changing where the HA test report is written broke five such tests. For code that writes or reads files, point the module's path constant at a temporary directory (`nibe_test_runner._REPORT_PATH` is the model) and assert the files that are there afterwards, as `TestReportPostProcessing` in `tests/test_ha_integration.py` does. Mock the process or network boundary, not the filesystem.
+
+Two more suites sit beside the unit tests and need `reference-dumps/` (they skip in CI): `tests/test_dump_invariants.py` checks every point of the real dumps against the rules Home Assistant enforces, and `tests/test_scale_soak.py` enables all points and polls 120 times, asserting flat memory and poll time.
+
 ### MQTT broker integration tests
 
 `tests/test_mqtt_broker_integration.py` runs the discovery/cleanup logic
