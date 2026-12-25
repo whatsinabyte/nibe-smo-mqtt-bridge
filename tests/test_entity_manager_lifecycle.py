@@ -2501,6 +2501,26 @@ class TestRepublishRetainedState(unittest.TestCase):
         resent.assert_called_once_with()
         em._pub.publish_entity_discovery.assert_called_once()
 
+    def test_restore_without_device_restores_but_leaves_the_mode_alone(self):
+        """Startup with the controller down: the broker's state is restored
+        and the dynamic removals are resent, but the mode is neither applied
+        nor recorded as applied, so a changed mode still applies once the
+        controller answers."""
+        em = _make_em()
+        em._enabled_set_restored = False
+        with (
+            patch.object(em, "restore_from_mqtt") as restore,
+            patch.object(em, "apply_mode") as apply_mode,
+            patch.object(em, "record_applied_mode") as record,
+            patch.object(em, "_resend_dynamic_removals") as resent,
+        ):
+            em.restore_without_device()
+        restore.assert_called_once_with()
+        resent.assert_called_once_with()
+        apply_mode.assert_not_called()
+        record.assert_not_called()
+        self.assertTrue(em._enabled_set_restored)
+
     def test_applied_mode_is_remembered_from_persist(self):
         em = _make_em()
         with patch("nibe_entity_manager.atomic_write_text"):

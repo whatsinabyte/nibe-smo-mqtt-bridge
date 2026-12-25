@@ -6739,6 +6739,18 @@ class TestRunStartupSequence(unittest.TestCase):
         self.execute_startup_action.assert_not_called()
         em.apply_startup_action.assert_not_called()
 
+    def test_the_broker_state_is_still_restored_while_the_device_is_unreachable(self):
+        """Only the mode waits. A dynamic entity Home Assistant had disabled
+        stayed in the enabled set without the restore, the registry watcher
+        mirrored the disable at startup, and nothing re-enabled it once the
+        controller answered."""
+        _, em, *_ = self._run(discover_ok=False, enabled_points=frozenset({4}))
+        em.restore_without_device.assert_called_once_with()
+
+    def test_nothing_is_restored_early_once_the_device_answered(self):
+        _, em, *_ = self._run(discover_ok=True, enabled_points=frozenset({4}))
+        em.restore_without_device.assert_not_called()
+
     def test_existing_entities_are_marked_unavailable_while_the_device_is_unreachable(self):
         """A power cut restarts the host and the controller together; the
         entities keep the "online" retained from before until it answers."""
