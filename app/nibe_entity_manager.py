@@ -4965,6 +4965,7 @@ class EntityManager:
             self._pub.publish_management_discovery(*self._mgmt_discovery_args)
         self._pub.publish_all_metadata(self.all_points)
         self._pub.publish_point_list(self.all_points_by_id)
+        self._pub.republish_menu_links()
         # Straight to the publisher: publish_enabled_state() would treat an
         # unchanged set as nothing to do and skip the dashboard callback
         # anyway, but this is a republish, not a change.
