@@ -1750,7 +1750,10 @@ class TestManagementHandlers(unittest.TestCase):
         args = mock_run.call_args.args[0]
         html_args = [a for a in args if a.startswith("--html=")]
         self.assertEqual(len(html_args), 1)
-        self.assertEqual(html_args[0], "--html=/homeassistant/www/nibe_test_report.html")
+        # Built in a private directory and moved into www/ whole, so a backup
+        # reading www/ never sees a half-written report.
+        self.assertTrue(html_args[0].endswith("/nibe_test_report.html"))
+        self.assertNotIn("/homeassistant/www", html_args[0])
         self.assertNotIn("--self-contained-html", args)
 
     def test_run_tests_logs_warning_when_report_missing(self):
@@ -1790,7 +1793,7 @@ class TestManagementHandlers(unittest.TestCase):
             "Test suite HTML report not found at %s — "
             "pytest-html may not be installed in the Docker image. "
             "Check requirements-test.txt and rebuild the add-on.",
-            "/homeassistant/www/nibe_test_report.html",
+            mock_run.call_args.args[0][4][len("--html=") :],
         )
 
     def test_run_tests_launch_exception_logged_with_exact_text(self):
@@ -1873,6 +1876,7 @@ class TestManagementHandlers(unittest.TestCase):
             self._run("RUN_TESTS_PRESS", "")
         args = mock_run.call_args.args[0]
         python_exe = args[0]
+        self.assertTrue(args[4].startswith("--html="))
         self.assertEqual(
             args,
             [
@@ -1880,7 +1884,7 @@ class TestManagementHandlers(unittest.TestCase):
                 "-m",
                 "pytest",
                 args[3],
-                "--html=/homeassistant/www/nibe_test_report.html",
+                args[4],
                 "--tb=short",
                 "--no-header",
                 "-q",
@@ -1943,17 +1947,17 @@ class TestManagementHandlers(unittest.TestCase):
         with (
             patch("subprocess.Popen") as mock_run,
             patch("builtins.open", mock_open),
+            patch("nibe_test_runner.atomic_write_text") as atomic,
             patch("nibe_ha_integration.dismiss_ha"),
         ):
             mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
             mock_run.return_value.communicate.return_value = ("", "")
             self._run("RUN_TESTS_PRESS", "")
-        write_call = next(
-            c for c in mock_open.call_args_list if len(c.args) >= 2 and c.args[1] == "w"
-        )
-        self.assertEqual(write_call.args[0], "/homeassistant/www/nibe_test_report.html")
-        self.assertEqual(write_call.kwargs.get("encoding"), "utf-8")
-        written = mock_open.return_value.__enter__.return_value.write.call_args.args[0]
+        read_call = next(c for c in mock_open.call_args_list if str(c.args[0]).endswith(".html"))
+        self.assertEqual(read_call.args[0], mock_run.call_args.args[0][4][len("--html=") :])
+        atomic.assert_called_once()
+        self.assertEqual(atomic.call_args.args[0], "/homeassistant/www/nibe_test_report.html")
+        written = atomic.call_args.args[1]
         self.assertIn(
             '<meta charset="utf-8"/>\n'
             '    <meta name="viewport" content="width=device-width, initial-scale=1"/>',
@@ -10272,11 +10276,12 @@ class TestRunTestSuiteMainPaths(unittest.TestCase):
         with (
             patch("subprocess.Popen", return_value=proc),
             patch.object(nibe_test_runner, "open", m, create=True),
+            patch.object(nibe_test_runner, "atomic_write_text") as atomic,
             patch("os.path.isfile", return_value=True),
             patch("os.path.getsize", return_value=999),
         ):
             run_test_suite(mqtt_client, MagicMock(), MagicMock(), lambda: "http://ha", done_event)
-        written = "".join(c.args[0] for c in m().write.call_args_list)
+        written = atomic.call_args.args[1]
         self.assertIn(
             '<meta charset="utf-8"/>\n'
             '    <meta name="viewport" content="width=device-width, initial-scale=1"/>',
@@ -12522,3 +12527,59 @@ class TestRegistryFetchOrdering(unittest.TestCase):
                 w.refresh_registry()
         self.assertIsNone(w.entity_id_for(1))
         self.assertEqual(w.entity_id_for(2), "sensor.nibe_2")
+
+
+class TestPublishReportAssets(unittest.TestCase):
+    """The test report is built in a work directory and only finished files
+    reach www/, so a Home Assistant backup never reads a half-written one."""
+
+    def test_the_stylesheet_is_copied_into_www_assets(self):
+        import os
+        import tempfile
+
+        from nibe_test_runner import _publish_report_assets
+
+        with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as www:
+            os.makedirs(os.path.join(work, "assets"))
+            with open(os.path.join(work, "assets", "style.css"), "w", encoding="utf-8") as f:
+                f.write("body{}")
+            _publish_report_assets(work, www)
+            with open(os.path.join(www, "assets", "style.css"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), "body{}")
+            self.assertEqual(os.listdir(os.path.join(www, "assets")), ["style.css"])
+
+    def test_nothing_is_created_when_the_run_made_no_assets(self):
+        import os
+        import tempfile
+
+        from nibe_test_runner import _publish_report_assets
+
+        with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as www:
+            _publish_report_assets(work, www)
+            self.assertEqual(os.listdir(www), [])
+
+    def test_the_work_directory_is_removed_after_a_run(self):
+        import os
+        from unittest.mock import MagicMock, patch
+
+        import nibe_test_runner
+
+        made = []
+        real = nibe_test_runner.tempfile.mkdtemp
+
+        def spy(*a, **kw):
+            made.append(real(*a, **kw))
+            return made[-1]
+
+        with (
+            patch.object(nibe_test_runner.tempfile, "mkdtemp", side_effect=spy),
+            patch("subprocess.Popen") as popen,
+            patch("nibe_test_runner.atomic_write_text"),
+        ):
+            popen.return_value = MagicMock(returncode=0)
+            popen.return_value.communicate.return_value = ("", "")
+            nibe_test_runner.run_test_suite(
+                MagicMock(), MagicMock(), MagicMock(), lambda: "http://ha", MagicMock()
+            )
+        self.assertEqual(len(made), 1)
+        self.assertFalse(os.path.exists(made[0]))
