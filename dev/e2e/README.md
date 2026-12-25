@@ -403,14 +403,20 @@ rm -rf seed-out/*.json seed-out/*.txt
 
 A sleeping Mac runs no job, so two one-time steps are yours; nothing here installs either:
 
+Wake the Mac every day at 02:55, then check it with `pmset -g sched` (it lists "Repeating power events"). Run each command on its own, without a trailing `#` comment: zsh passes the comment to `pmset` as arguments, which fails with "badly formatted repeating power event".
+
 ```bash
-sudo pmset repeat wakeorpoweron MTWRFSU 02:55:00   # wake every day at 02:55 (pmset -g sched shows it; pmset repeat cancel removes it)
+sudo pmset repeat wakeorpoweron MTWRFSU 02:55:00
+```
+
+Install the launchd agent (put the repository's absolute path where the file says `REPO` first):
+
+```bash
 cp dev/e2e/com.nibe-bridge.e2e-nightly.plist.example ~/Library/LaunchAgents/com.nibe-bridge.e2e-nightly.plist
-# put the repository's absolute path where the file says REPO, then:
 launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.nibe-bridge.e2e-nightly.plist
 ```
 
-To stop it: `launchctl bootout gui/$(id -u)/com.nibe-bridge.e2e-nightly` and `sudo pmset repeat cancel`. The wake works on mains power (a laptop also needs its lid open); the job runs in the logged-in user's session, so the Mac must stay logged in.
+To stop it, run `launchctl bootout gui/$(id -u)/com.nibe-bridge.e2e-nightly` and `sudo pmset repeat cancel`, one at a time. The wake works on mains power (a laptop also needs its lid open); the job runs in the logged-in user's session, so the Mac must stay logged in.
 
 ### Expected runtime
 
