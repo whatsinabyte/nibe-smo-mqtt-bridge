@@ -56,6 +56,10 @@
     {
       "pattern": "^Device mode \\w+ failed: HTTP 404",
       "why": "The mock controller has no device-mode endpoint; mqtt-callback-robustness.spec.ts sends the aid mode switch a command."
+    },
+    {
+      "pattern": "^\\[[0-9a-f]+\\] Number out of range: ",
+      "why": "write-round-trip.spec.ts publishes an out-of-range number to a command topic, as any MQTT client could, and expects it refused."
     }
   ]
 }

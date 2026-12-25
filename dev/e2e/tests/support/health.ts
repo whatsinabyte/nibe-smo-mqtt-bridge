@@ -1,0 +1,59 @@
+import { expect, request as pwRequest } from '@playwright/test';
+import * as fs from 'fs';
+import * as path from 'path';
+import { haWs, HA_URL, readRetained } from './stack';
+
+/** What the bridge's entities should look like when it is healthy. */
+
+const REFERENCE_DUMP = path.join(__dirname, '..', '..', '..', '..', 'reference-dumps', 'all_points_en.json');
+// What a register reads when its sensor is not fitted: the controller's own
+// "not available" (s16 and s32), which the bridge publishes as unavailable.
+const NOT_AVAILABLE = new Set([-32768, -2147483648]);
+
+/** The points the mock serves as "not available": unavailable is right for them. */
+export function notAvailablePoints(): Set<number> {
+  const dump = JSON.parse(fs.readFileSync(REFERENCE_DUMP, 'utf-8'));
+  const out = new Set<number>();
+  for (const p of Object.values<any>(dump)) {
+    if (NOT_AVAILABLE.has(p.value?.integerValue)) out.add(p.metadata.variableId);
+  }
+  return out;
+}
+
+export async function allStates(token: string): Promise<Array<{ entity_id: string; state: string }>> {
+  const ctx = await pwRequest.newContext();
+  const resp = await ctx.get(`${HA_URL}/api/states`, { headers: { Authorization: `Bearer ${token}` } });
+  expect(resp.ok()).toBeTruthy();
+  const body = await resp.json();
+  await ctx.dispose();
+  return body;
+}
+
+/** point id → entity id, for the bridge's entities that are not disabled. */
+export async function liveEntities(token: string): Promise<Map<number, string>> {
+  const [resp] = await haWs(token, [{ type: 'config/entity_registry/list' }]);
+  const out = new Map<number, string>();
+  for (const e of resp.result ?? []) {
+    const m = /^nibe_(\d+)$/.exec(e.unique_id ?? '');
+    if (m && !e.disabled_by) out.set(Number(m[1]), e.entity_id);
+  }
+  return out;
+}
+
+/** The points the bridge has enabled, from its own retained list. */
+export function enabledPoints(): number[] {
+  const raw = readRetained('nibe/browser/enabled_state');
+  return raw ? (JSON.parse(raw).enabled_points ?? []) : [];
+}
+
+/** The enabled points whose entity has no value: missing or unavailable,
+ * except a point the controller itself reports as not available. */
+export async function withoutValue(token: string, enabled: number[], live: Map<number, string>): Promise<string[]> {
+  const notFitted = notAvailablePoints();
+  const byId = new Map((await allStates(token)).map((s) => [s.entity_id, s.state]));
+  return enabled
+    .filter((p) => !notFitted.has(p))
+    .map((p) => ({ point: p, entity: live.get(p), state: live.has(p) ? byId.get(live.get(p)!) : undefined }))
+    .filter((e) => e.state === undefined || e.state === 'unavailable')
+    .map((e) => `${e.point} ${e.entity ?? 'no entity'}: ${e.state ?? 'missing'}`);
+}

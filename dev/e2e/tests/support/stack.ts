@@ -187,6 +187,36 @@ export function publishRetained(topic: string, payload: string): void {
   }
 }
 
+/** Every retained topic on the broker whose name satisfies `keep`. */
+export function retainedTopics(keep: (topic: string) => boolean): string[] {
+  let out = '';
+  try {
+    out = execFileSync(
+      'docker',
+      ['exec', MQTT_CONTAINER, 'mosquitto_sub', '-t', '#', '-v', '--retained-only', '-W', '4'],
+      { encoding: 'utf-8', maxBuffer: 256 * 1024 * 1024 }
+    );
+  } catch (e: any) {
+    // -W ending the wait exits non-zero, with what arrived on stdout.
+    out = e.stdout?.toString() ?? '';
+  }
+  return [...new Set(out.split('\n').map((l) => l.split(' ', 1)[0]).filter((t) => t && keep(t)))];
+}
+
+/** Whether a topic belongs to the bridge: its discovery configs and states
+ * (homeassistant/<domain>/nibe_…/…) and its own nibe/… topics. */
+export function isBridgeTopic(topic: string): boolean {
+  return /^homeassistant\/[^/]+\/nibe_/.test(topic) || topic.startsWith('nibe/');
+}
+
+/** Clear every retained topic the bridge owns, as a broker that never held
+ * its state would have none of them. */
+export function clearBridgeRetained(): number {
+  const topics = retainedTopics(isBridgeTopic);
+  for (const topic of topics) publishRetained(topic, '');
+  return topics.length;
+}
+
 /** Seconds since the epoch on Home Assistant's own clock (not the host's —
  * the Docker VM can drift), comparable with savedMenuDashboardMtime(). */
 export function haNow(): number {
@@ -263,6 +293,17 @@ export function bridgeEnabled(pointId: string | number): boolean {
 export async function pointEntityId(token: string, pointId: string | number): Promise<string | undefined> {
   const [resp] = await haWs(token, [{ type: 'config/entity_registry/list' }]);
   return (resp.result ?? []).find((e: any) => e.unique_id === `nibe_${pointId}`)?.entity_id;
+}
+
+/** The raw integer the mock controller holds for a point right now, read
+ * the way the bridge reads it. */
+export async function mockRawValue(pointId: string | number): Promise<number | undefined> {
+  const ctx = await pwRequest.newContext({ ignoreHTTPSErrors: true });
+  const resp = await ctx.get(`${process.env.MOCK_API_URL}/api/v1/devices/0/points?parameter=${pointId}`);
+  const body = resp.ok() ? await resp.json() : null;
+  await ctx.dispose();
+  const entry = Array.isArray(body) ? body[0] : body?.[String(pointId)] ?? body;
+  return entry?.value?.integerValue ?? entry?.integerValue;
 }
 
 /** Set a point's value in the mock controller (its control channel). */
