@@ -239,6 +239,12 @@ module — see their own sections below): `test_api_integration.py`,
 - **A new `/data/…` path must be added to the autouse fixtures in `tests/conftest.py`** — the "Run Test Suite" button runs this suite inside the add-on, where `/data` is the installation's real state. `tests/test_data_isolation.py` fails for any `/data/` path constant the fixtures don't redirect.
 - **`database=None` is required in all Hypothesis profiles** — prevents `FlakyStrategyDefinition` errors from non-deterministic Unicode surrogate hashing on Python 3.12+.
 
+### Test what a reader finds, not which calls made it
+
+A test that patches `builtins.open` and asserts the path or mode it was called with pins how the code is written. It breaks on a harmless refactor and can pass while the file a user gets is wrong; changing where the HA test report is written broke five such tests. For code that writes or reads files, point the module's path constant at a temporary directory (`nibe_test_runner._REPORT_PATH` is the model) and assert the files that are there afterwards, as `TestReportPostProcessing` in `tests/test_ha_integration.py` does. Mock the process or network boundary, not the filesystem.
+
+Two more suites sit beside the unit tests and need `reference-dumps/` (they skip in CI): `tests/test_dump_invariants.py` checks every point of the real dumps against the rules Home Assistant enforces, and `tests/test_scale_soak.py` enables all points and polls 120 times, asserting flat memory and poll time.
+
 ### MQTT broker integration tests
 
 `tests/test_mqtt_broker_integration.py` runs the discovery/cleanup logic
@@ -486,7 +492,7 @@ Fix all findings before submitting. If a finding is a false positive, add a `# n
 **ShellCheck** (shell scripts):
 
 ```bash
-shellcheck run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh
+shellcheck run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh dev/e2e/preflight.sh dev/e2e/run-nightly.sh
 ```
 
 Not installed via pip/npm — MacPorts: `sudo port install shellcheck` (or your platform's equivalent). This repo's shell scripts target bash 3.2 (macOS's shipped version, not a newer one from a package manager), and this catches the class of bug that assumption creates — e.g. a negative array index (`${arr[-1]}`, needs bash 4.3+) that would otherwise fail silently and fast on a contributor's Mac with no error message pointing at why.
@@ -542,6 +548,13 @@ Mutation testing is used periodically to identify gaps in the test suite, not as
 ./run-mutmut.sh <module>        # run just one module, e.g. nibe_entity_manager
 ./run-mutmut.sh                 # run every module below, sequentially
 ./run-mutmut.sh --verify <module>  # recheck that module's survivors with plain pytest
+```
+
+**Check the test lists first.** A mutant is judged by its module's test files in `run-mutmut.sh` alone, so a line that only another file covers looks untested. After adding a test file, run the suite once with per-test coverage contexts and then the check (it exits 1 and names the files to add when a list is incomplete):
+
+```bash
+COVERAGE_FILE=/tmp/.coverage-ctx .venv-check/bin/python -m pytest tests -q -n auto --dist=loadscope --cov=app --cov-context=test
+COVERAGE_FILE=/tmp/.coverage-ctx .venv-check/bin/python dev/check_mutation_lists.py
 ```
 
 **A "survived" verdict is only a hypothesis until `--verify` has rechecked it.** mutmut's own verdicts can be wrong in both directions (ARCHITECTURE.md §6). `--verify` applies each survivor to `app/<module>.py` in turn and runs the module's tests with plain pytest, so don't edit that file while it runs. Its verdicts land in `mutmut-results/<module>.verified.txt`, with the diffs in `mutmut-results/<module>-diffs/`.

@@ -8173,7 +8173,11 @@ class TestWsCallRemainingBranches(unittest.TestCase):
         ws = MagicMock()
         ws.recv.return_value = ""  # empty → break
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 0, 9999]  # enters loop once, then deadline exceeded
+            mock_time.monotonic.side_effect = [
+                0,
+                0,
+                9999,
+            ]  # enters loop once, then deadline exceeded
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result, {})
         ws.settimeout.assert_any_call(None)
@@ -8184,7 +8188,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
         ws = MagicMock()
         ws.recv.side_effect = OSError("connection reset")
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 0, 9999]
+            mock_time.monotonic.side_effect = [0, 0, 9999]
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result, {})
         ws.settimeout.assert_any_call(None)
@@ -8193,9 +8197,9 @@ class TestWsCallRemainingBranches(unittest.TestCase):
         import nibe_lovelace as nl
 
         ws = MagicMock()
-        # time.time always returns >= deadline → while loop body never entered
+        # time.monotonic always returns >= deadline → while loop body never entered
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 999]  # deadline=10, second call > deadline
+            mock_time.monotonic.side_effect = [0, 999]  # deadline=10, second call > deadline
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result, {})
 
@@ -8211,7 +8215,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
             # mutated default of 11, remaining would be 1.5s (also > 0,
             # so that alone isn't distinguishing) — instead assert the
             # exact settimeout() value passed, which is `deadline - now`.
-            mock_time.time.side_effect = [0, 9.5, 9999]
+            mock_time.monotonic.side_effect = [0, 9.5, 9999]
             ws.recv.return_value = ""  # break immediately after settimeout
             nl._ws_call(ws, 1, {"type": "ping"})
         ws.settimeout.assert_any_call(0.5)
@@ -8224,7 +8228,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
 
         ws = MagicMock()
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 10]  # deadline=10, remaining=0 exactly
+            mock_time.monotonic.side_effect = [0, 10]  # deadline=10, remaining=0 exactly
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result, {})
         ws.recv.assert_not_called()
@@ -8239,7 +8243,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
             json.dumps({"id": 1, "type": "result", "success": True}),  # correct
         ]
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 0, 0, 9999]
+            mock_time.monotonic.side_effect = [0, 0, 0, 9999]
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result.get("success"), True)
 
@@ -8259,7 +8263,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
         ]
         with patch("nibe_lovelace.time") as mock_time:
             # deadline calc, then two loop iterations 3s and 8s into the call.
-            mock_time.time.side_effect = [0, 3, 8]
+            mock_time.monotonic.side_effect = [0, 3, 8]
             result = nl._ws_call(ws, 1, {"type": "ping"}, timeout=10)
         self.assertEqual(result.get("success"), True)
         timeouts_used = [c.args[0] for c in ws.settimeout.call_args_list if c.args[0] is not None]

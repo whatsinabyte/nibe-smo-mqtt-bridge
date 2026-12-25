@@ -138,10 +138,20 @@ async function restartBridgeAndWaitForReady(): Promise<void> {
 test('a bridge restart restores every enabled entity, including manual additions', async ({
   page,
 }) => {
-  // One enable round trip, a container restart, and a rediscovery pass.
-  test.setTimeout(240_000);
+  // A settling restart, one enable round trip, a container restart, and a
+  // rediscovery pass.
+  test.setTimeout(360_000);
 
   const token = readToken();
+
+  // 0. Start from a settled bridge. A spec that ran before this one can leave
+  // dynamic entities whose switch is off again (the SG Ready spec does; the
+  // bridge keeps an absent entity for a grace period). The restart below
+  // rightly drops them, so a snapshot taken with them still there would
+  // blame the restart for entities that were due to go anyway. One restart
+  // first lets such leftovers settle, and what the snapshot holds is what a
+  // restart reproduces.
+  await restartBridgeAndWaitForReady();
 
   await loginToHa(page);
 

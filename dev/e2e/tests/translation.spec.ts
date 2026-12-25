@@ -18,15 +18,15 @@ import { pointEntityId, setMockValue } from './support/stack';
  * Point 3292 ("Operating mode Smart Price Adaption") is used: its raw
  * value in reference-dumps/all_points_en.json is 30, which
  * nibe_entity_detection.py's VALUE_MAPPINGS maps to the English label
- * "On" — translations/nl.yaml's value_mappings maps "On" -> "Aan". So a
- * real Dutch-configured bridge, polling this exact mock data, must
- * publish "Aan", not "On" and not "30", for this test to pass.
+ * "Active" — translations/nl.yaml's value_mappings maps "Active" -> "Actief".
+ * So a real Dutch-configured bridge, polling this exact mock data, must
+ * publish "Actief", not "Active" and not "30", for this test to pass.
  */
 
 const HA_URL = process.env.HA_URL || 'http://localhost:18123';
 
 const POINT_ID = '3292';
-const EXPECTED_TRANSLATED_STATE = 'Aan';
+const EXPECTED_TRANSLATED_STATE = 'Actief';
 
 async function fetchStates(token: string): Promise<Array<{ entity_id: string; state: string }>> {
   const ctx = await pwRequest.newContext();

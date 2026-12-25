@@ -1,4 +1,4 @@
-# Real-stack end-to-end harness (manual, on-demand — not CI)
+# Real-stack end-to-end harness (manual or a nightly run on the developer Mac — not CI)
 
 This directory is a throwaway dev harness that proves the full loop actually
 works: a real Home Assistant instance, a real Mosquitto broker, the actual
@@ -6,8 +6,8 @@ bridge built from this repo's own `Dockerfile`, and the actual Lovelace card
 (`app/nibe-entity-manager-card.js`) loaded through HA's real frontend in a
 real Chromium browser driven by Playwright.
 
-It is **not** wired into CI and is never run automatically. Nothing here
-touches `app/tests-js/` or `.github/workflows/tests.yml`.
+It is **not** wired into CI (its mock controller replays a local-only dump of a real controller) and runs automatically only if you set up the optional nightly job below. Nothing here
+touches `app/tests-js/`, and CI only syntax-checks its shell scripts (`.github/workflows/tests.yml`).
 
 ## What this proves that the other two suites don't
 
@@ -316,6 +316,20 @@ lost what it logged. The next run moves it to `<container>.prev.log`, so
 rerunning a failed spec on its own doesn't wipe the log of the run it
 failed in.
 
+### Log hygiene
+
+After the run, `tests/support/log-hygiene-reporter.ts` reads the bridge logs
+this run wrote and lists every WARNING and ERROR line that
+`tests/support/log-allowlist.json` doesn't explain. The project's rule is that
+those levels mean someone has to act, so a line nobody expects is either a
+defect or logged at too high a level. The allow-list holds what the specs
+cause on purpose (a stopped mock API, malformed commands, a flagged write),
+each with its reason. The result is printed and kept in
+`bridge-logs/log-hygiene.txt`. It only reports; `E2E_LOG_HYGIENE=enforce`
+makes it fail an otherwise passing run, which is meant for the full suite.
+`tests/log-hygiene-logic.spec.ts` checks the scanner itself and needs no
+stack.
+
 ### Running in parallel
 
 The specs share one stack's state, so a single stack runs them one at a
@@ -393,6 +407,31 @@ HA_URL=http://localhost:18123 npx playwright test
 docker compose down -v   # -v also drops the ha-config volume — required for a clean re-seed
 rm -rf seed-out/*.json seed-out/*.txt
 ```
+
+### Which machines it runs on
+
+`run.sh` starts with `preflight.sh`, which refuses a machine the harness cannot run on reliably instead of letting it fail in ways that look like application bugs: fewer than 4 CPUs or 3.5 GiB of memory in the Docker VM (measured from the Docker daemon, so the Colima VM on a Mac), under 10 GiB free, no `docker compose` v2, no Node.js, or a Home Assistant OS / Supervised host (the harness would start a second Home Assistant beside the household's). It lists every problem it finds and exits with status 3. `E2E_FORCE=1 ./run.sh` reports them as warnings and carries on, for a machine whose numbers you know better. A full run took about an hour on a 4-CPU / 4 GiB Docker VM; the per-test timeouts (90 s, 30 s per expectation) were tuned there, so a slower machine is not just slower, it produces timeouts. The ODROID that runs the live Home Assistant is the case this exists for.
+
+### Nightly run on a Mac that sleeps
+
+`run-nightly.sh` is an unattended run: it starts Colima if it is not running, runs the suite under `caffeinate` (the Mac cannot sleep while it runs), saves the log in `dev/e2e/nightly-logs/` (the newest 14 are kept; `latest.log` and `latest-status` point at the last), stops Colima again if it was the one that started it, and shows a notification when a run fails. A run that exceeds `E2E_NIGHTLY_MAX_S` (3 hours) is stopped, so a hung one cannot keep the Mac awake until morning. The status is 0 for a pass, 2 if Colima would not start, 3 if the preflight refused, 124 for the time limit.
+
+A sleeping Mac runs no job, so two one-time steps are yours; nothing here installs either:
+
+Wake the Mac every day at 02:55, then check it with `pmset -g sched` (it lists "Repeating power events"). Run each command on its own, without a trailing `#` comment: zsh passes the comment to `pmset` as arguments, which fails with "badly formatted repeating power event".
+
+```bash
+sudo pmset repeat wakeorpoweron MTWRFSU 02:55:00
+```
+
+Install the launchd agent (put the repository's absolute path where the file says `REPO` first):
+
+```bash
+cp dev/e2e/com.nibe-bridge.e2e-nightly.plist.example ~/Library/LaunchAgents/com.nibe-bridge.e2e-nightly.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.nibe-bridge.e2e-nightly.plist
+```
+
+To stop it, run `launchctl bootout gui/$(id -u)/com.nibe-bridge.e2e-nightly` and `sudo pmset repeat cancel`, one at a time. The wake works on mains power (a laptop also needs its lid open); the job runs in the logged-in user's session, so the Mac must stay logged in.
 
 ### Expected runtime
 

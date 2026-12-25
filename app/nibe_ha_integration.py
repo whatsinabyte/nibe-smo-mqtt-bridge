@@ -82,7 +82,7 @@ log_history = logging.getLogger("nibe.history")
 # ============================================================================
 
 _ha_base_url: str | None = None  # cached after first successful fetch
-_ha_base_url_retry_after: float = 0.0  # time.time(); a failed fetch is retryable after this
+_ha_base_url_retry_after: float = 0.0  # time.monotonic(); a failed fetch is retryable after this
 _HA_BASE_URL_RETRY_COOLDOWN = 30.0  # seconds
 
 
@@ -114,7 +114,7 @@ def _get_ha_base_url() -> str:
         _ha_base_url = ""
         return _ha_base_url
 
-    now = time.time()
+    now = time.monotonic()
     if now < _ha_base_url_retry_after:
         return ""
 
@@ -154,7 +154,7 @@ def _get_ha_base_url() -> str:
 
 
 _ha_language: str | None = None  # cached after first successful fetch
-_ha_language_retry_after: float = 0.0  # time.time(); a failed fetch is retryable after this
+_ha_language_retry_after: float = 0.0  # time.monotonic(); a failed fetch is retryable after this
 
 
 def _api_language(ha_language: str) -> str:
@@ -196,7 +196,7 @@ def _get_ha_language() -> str:
         _ha_language = ""
         return _ha_language
 
-    now = time.time()
+    now = time.monotonic()
     if now < _ha_language_retry_after:
         return ""
 

@@ -1910,68 +1910,6 @@ class TestManagementHandlers(unittest.TestCase):
         kwargs = mock_run.return_value.communicate.call_args.kwargs
         self.assertEqual(kwargs.get("timeout"), 14400)
 
-    def test_run_tests_html_report_opened_with_utf8_encoding(self):
-        """The generated HTML report must be read back with an explicit
-        utf-8 encoding rather than relying on the platform default, since
-        pytest-html always writes utf-8 regardless of container locale."""
-        mock_open = MagicMock()
-        mock_open.return_value.__enter__.return_value.read.return_value = (
-            '<meta charset="utf-8"/><style>.container{min-width:800px}</style>'
-        )
-        with (
-            patch("subprocess.Popen") as mock_run,
-            patch("builtins.open", mock_open),
-            patch("nibe_ha_integration.dismiss_ha"),
-        ):
-            mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
-            mock_run.return_value.communicate.return_value = ("", "")
-            self._run("RUN_TESTS_PRESS", "")
-        read_call = next(
-            c
-            for c in mock_open.call_args_list
-            if c.args and str(c.args[0]).endswith("nibe_test_report.html")
-        )
-        self.assertEqual(read_call.kwargs.get("encoding"), "utf-8")
-
-    def test_run_tests_html_report_postprocessing_exact(self):
-        """The HTML report is rewritten in place: opened for writing at the
-        same report_path with utf-8 encoding, and the written content has
-        the viewport meta tag injected right after the charset meta tag and
-        'min-width: 800px' narrowed to 'min-width: 320px' — both edits are
-        what make pytest-html's desktop-oriented report usable on a phone."""
-        mock_open = MagicMock()
-        mock_open.return_value.__enter__.return_value.read.return_value = (
-            '<html><head><meta charset="utf-8"/></head>'
-            "<style>.container{min-width: 800px}</style></html>"
-        )
-        with (
-            patch("subprocess.Popen") as mock_run,
-            patch("builtins.open", mock_open),
-            patch("nibe_test_runner.atomic_write_text") as atomic,
-            patch("nibe_ha_integration.dismiss_ha"),
-        ):
-            mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
-            mock_run.return_value.communicate.return_value = ("", "")
-            self._run("RUN_TESTS_PRESS", "")
-        read_call = next(c for c in mock_open.call_args_list if str(c.args[0]).endswith(".html"))
-        self.assertEqual(read_call.args[0], mock_run.call_args.args[0][4][len("--html=") :])
-        atomic.assert_called_once()
-        self.assertEqual(atomic.call_args.args[0], "/homeassistant/www/nibe_test_report.html")
-        written = atomic.call_args.args[1]
-        self.assertIn(
-            '<meta charset="utf-8"/>\n'
-            '    <meta name="viewport" content="width=device-width, initial-scale=1"/>',
-            written,
-        )
-        self.assertIn("min-width: 320px", written)
-        self.assertNotIn("min-width: 800px", written)
-        # assertIn alone can't distinguish the real replacement text from an
-        # XX-wrapped mutant ('min-width: 320px' is still a substring of
-        # 'XXmin-width: 320pxXX') — an exact-equality check on the isolated
-        # style-block content closes that gap.
-        style_content = written.split(".container{")[1].split("}")[0]
-        self.assertEqual(style_content, "min-width: 320px")
-
     def test_run_tests_subprocess_uses_per_test_timeout_600(self):
         """pytest must be invoked with --timeout=600 so that long-running
         nightly Hypothesis stateful tests (stateful_step_count=50) are not
@@ -10251,45 +10189,6 @@ class TestRunTestSuiteMainPaths(unittest.TestCase):
         attrs = self._attrs(mqtt_client)
         self.assertEqual(attrs["elapsed_s"], 240.0)
 
-    def test_html_report_gets_viewport_meta_and_widened_min_width(self):
-        """The HTML post-processing must inject a mobile viewport meta tag
-        right after the charset meta tag, and relax the desktop-oriented
-        800px min-width to 320px so the report is actually usable on a
-        phone — the two string literals involved (and the exact insertion
-        point) are load-bearing, not incidental."""
-        import threading
-        from unittest.mock import mock_open
-
-        import nibe_test_runner
-        from nibe_test_runner import run_test_suite
-
-        mqtt_client = MagicMock()
-        done_event = threading.Event()
-        done_event.set()
-        proc = MagicMock(returncode=0, stdout="1 passed in 0.1s", stderr="")
-        proc.communicate.return_value = ("1 passed in 0.1s", "")
-        original_html = (
-            '<html><head><meta charset="utf-8"/>'
-            "<style>.wrapper{min-width: 800px}</style></head><body></body></html>"
-        )
-        m = mock_open(read_data=original_html)
-        with (
-            patch("subprocess.Popen", return_value=proc),
-            patch.object(nibe_test_runner, "open", m, create=True),
-            patch.object(nibe_test_runner, "atomic_write_text") as atomic,
-            patch("os.path.isfile", return_value=True),
-            patch("os.path.getsize", return_value=999),
-        ):
-            run_test_suite(mqtt_client, MagicMock(), MagicMock(), lambda: "http://ha", done_event)
-        written = atomic.call_args.args[1]
-        self.assertIn(
-            '<meta charset="utf-8"/>\n'
-            '    <meta name="viewport" content="width=device-width, initial-scale=1"/>',
-            written,
-        )
-        self.assertIn("min-width: 320px", written)
-        self.assertNotIn("min-width: 800px", written)
-
     def test_timeout_attrs_exit_code_is_negative_one(self):
         import subprocess as _sp
 
@@ -11301,11 +11200,11 @@ class TestGetHaBaseUrl(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_base_url
 
-        boundary = _time.time() + 10
+        boundary = _time.monotonic() + 10
         _hi._ha_base_url_retry_after = boundary
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=boundary),
+            patch("time.monotonic", return_value=boundary),
             self._mock_api({"internal_url": "http://192.168.1.10:8123"}) as mock_open,
         ):
             result = _get_ha_base_url()
@@ -11326,11 +11225,11 @@ class TestGetHaBaseUrl(unittest.TestCase):
         from nibe_ha_integration import _get_ha_base_url
 
         _hi._ha_base_url = None
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_base_url_retry_after = now - delta  # delta<0 => retry_after>now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             patch("urllib.request.urlopen") as mock_open,
         ):
             result = _get_ha_base_url()
@@ -11347,11 +11246,11 @@ class TestGetHaBaseUrl(unittest.TestCase):
         from nibe_ha_integration import _get_ha_base_url
 
         _hi._ha_base_url = None
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_base_url_retry_after = now - delta  # delta>=0 => retry_after<=now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             self._mock_api({"internal_url": "http://192.168.1.10:8123"}) as mock_open,
         ):
             result = _get_ha_base_url()
@@ -11541,7 +11440,7 @@ class TestGetHaLanguage(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_language
 
-        before = _time.time()
+        before = _time.monotonic()
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch("urllib.request.urlopen", side_effect=OSError("unreachable")),
@@ -11559,11 +11458,11 @@ class TestGetHaLanguage(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_language
 
-        boundary = _time.time() + 10
+        boundary = _time.monotonic() + 10
         _hi._ha_language_retry_after = boundary
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=boundary),
+            patch("time.monotonic", return_value=boundary),
             self._mock_api({"language": "fr"}) as mock_open,
         ):
             result = _get_ha_language()
@@ -11580,7 +11479,7 @@ class TestGetHaLanguage(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_language
 
-        _hi._ha_language_retry_after = _time.time() + 60  # well within cooldown
+        _hi._ha_language_retry_after = _time.monotonic() + 60  # well within cooldown
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch("urllib.request.urlopen") as mock_open,
@@ -11603,11 +11502,11 @@ class TestGetHaLanguage(unittest.TestCase):
         from nibe_ha_integration import _get_ha_language
 
         _hi._ha_language = None  # @given re-invokes this body per example; setUp only runs once
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_language_retry_after = now - delta  # delta<0 => retry_after>now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             patch("urllib.request.urlopen") as mock_open,
         ):
             result = _get_ha_language()
@@ -11625,11 +11524,11 @@ class TestGetHaLanguage(unittest.TestCase):
         from nibe_ha_integration import _get_ha_language
 
         _hi._ha_language = None  # @given re-invokes this body per example; setUp only runs once
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_language_retry_after = now - delta  # delta>=0 => retry_after<=now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             self._mock_api({"language": "fr"}) as mock_open,
         ):
             result = _get_ha_language()
@@ -12583,3 +12482,78 @@ class TestPublishReportAssets(unittest.TestCase):
             )
         self.assertEqual(len(made), 1)
         self.assertFalse(os.path.exists(made[0]))
+
+
+class TestReportPostProcessing(unittest.TestCase):
+    """The report pytest-html writes is rewritten for phones and published to
+    www/ whole. Real files in a temporary directory, so what is asserted is
+    the file a reader (or a backup) finds, not which calls made it."""
+
+    PYTEST_HTML = (
+        '<html><head><meta charset="utf-8"/>'
+        "<style>.container{min-width: 800px}</style></head><body>Prüfung ✓</body></html>"
+    )
+
+    def _run(self, pytest_writes=None):
+        import os
+        import tempfile
+        import threading
+
+        import nibe_test_runner
+
+        www = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, www, True)
+        published = os.path.join(www, "nibe_test_report.html")
+
+        def fake_popen(args, **kwargs):
+            if pytest_writes is not None:
+                html_path = next(a for a in args if a.startswith("--html="))[len("--html=") :]
+                os.makedirs(os.path.join(os.path.dirname(html_path), "assets"))
+                with open(html_path, "w", encoding="utf-8") as f:
+                    f.write(pytest_writes)
+                with open(
+                    os.path.join(os.path.dirname(html_path), "assets", "style.css"),
+                    "w",
+                    encoding="utf-8",
+                ) as f:
+                    f.write("body{}")
+            proc = MagicMock(returncode=0)
+            proc.communicate.return_value = ("1 passed in 0.1s", "")
+            return proc
+
+        done = threading.Event()
+        done.set()
+        with (
+            patch.object(nibe_test_runner, "_REPORT_PATH", published),
+            patch("subprocess.Popen", side_effect=fake_popen),
+        ):
+            nibe_test_runner.run_test_suite(
+                MagicMock(), MagicMock(), MagicMock(), lambda: "http://ha", done
+            )
+        return www, published
+
+    def test_the_published_report_has_the_viewport_tag_and_a_narrow_min_width(self):
+        _, published = self._run(self.PYTEST_HTML)
+        with open(published, encoding="utf-8") as f:
+            written = f.read()
+        self.assertEqual(
+            written,
+            '<html><head><meta charset="utf-8"/>\n'
+            '    <meta name="viewport" content="width=device-width, initial-scale=1"/>'
+            "<style>.container{min-width: 320px}</style></head><body>Prüfung ✓</body></html>",
+        )
+
+    def test_the_stylesheet_is_published_beside_it_and_nothing_else_is_left(self):
+        import os
+
+        www, _ = self._run(self.PYTEST_HTML)
+        self.assertEqual(sorted(os.listdir(www)), ["assets", "nibe_test_report.html"])
+        self.assertEqual(os.listdir(os.path.join(www, "assets")), ["style.css"])
+
+    def test_no_report_from_pytest_leaves_www_empty_and_warns_with_the_work_path(self):
+        import os
+
+        with self.assertLogs("nibe.commands", level="WARNING") as cm:
+            www, _ = self._run(None)
+        self.assertEqual(os.listdir(www), [])
+        self.assertTrue(any("HTML report not found at" in line for line in cm.output))

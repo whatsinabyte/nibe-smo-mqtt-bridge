@@ -69,6 +69,11 @@ _current_proc: subprocess.Popen[str] | None = None
 _abort_reason: str | None = None
 
 
+# Where the report is served from (/local/ in Home Assistant). A constant so
+# a test can point it at a temporary directory.
+_REPORT_PATH = "/homeassistant/www/nibe_test_report.html"
+
+
 def _publish_report_assets(work_dir: str, www_dir: str) -> None:
     """Copy the files pytest-html put in ``work_dir/assets`` (its stylesheet)
     to ``www_dir/assets``, each in one atomic step."""
@@ -253,7 +258,7 @@ def run_test_suite(
         )
 
         t_start = time.monotonic()
-        report_path = "/homeassistant/www/nibe_test_report.html"
+        report_path = _REPORT_PATH
         # pytest-html writes its report (and an assets/ folder) in place, and
         # the post-processing below rewrites it, so for a while the file in
         # www/ is partial. A Home Assistant backup that reads it then fails

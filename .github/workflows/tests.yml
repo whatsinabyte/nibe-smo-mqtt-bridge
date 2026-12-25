@@ -60,7 +60,7 @@ jobs:
         # shellcheck itself (above) doesn't catch every such case; `bash -n`
         # is a cheap, orthogonal second check for "does this parse at all".
         run: |
-          for f in run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh; do
+          for f in run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh dev/e2e/preflight.sh dev/e2e/run-nightly.sh; do
             bash -n "$f"
           done
 
@@ -97,7 +97,7 @@ jobs:
         run: mypy app/
 
       - name: Run test suite
-        run: pytest -n auto --dist=loadscope --cov=app --cov-report=term-missing
+        run: pytest -n auto --dist=loadscope --cov=app --cov-report=term-missing --cov-fail-under=99.5
 
   js-tests:
     runs-on: ubuntu-latest
