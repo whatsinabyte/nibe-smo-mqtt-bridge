@@ -11200,11 +11200,11 @@ class TestGetHaBaseUrl(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_base_url
 
-        boundary = _time.time() + 10
+        boundary = _time.monotonic() + 10
         _hi._ha_base_url_retry_after = boundary
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=boundary),
+            patch("time.monotonic", return_value=boundary),
             self._mock_api({"internal_url": "http://192.168.1.10:8123"}) as mock_open,
         ):
             result = _get_ha_base_url()
@@ -11225,11 +11225,11 @@ class TestGetHaBaseUrl(unittest.TestCase):
         from nibe_ha_integration import _get_ha_base_url
 
         _hi._ha_base_url = None
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_base_url_retry_after = now - delta  # delta<0 => retry_after>now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             patch("urllib.request.urlopen") as mock_open,
         ):
             result = _get_ha_base_url()
@@ -11246,11 +11246,11 @@ class TestGetHaBaseUrl(unittest.TestCase):
         from nibe_ha_integration import _get_ha_base_url
 
         _hi._ha_base_url = None
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_base_url_retry_after = now - delta  # delta>=0 => retry_after<=now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             self._mock_api({"internal_url": "http://192.168.1.10:8123"}) as mock_open,
         ):
             result = _get_ha_base_url()
@@ -11440,7 +11440,7 @@ class TestGetHaLanguage(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_language
 
-        before = _time.time()
+        before = _time.monotonic()
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch("urllib.request.urlopen", side_effect=OSError("unreachable")),
@@ -11458,11 +11458,11 @@ class TestGetHaLanguage(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_language
 
-        boundary = _time.time() + 10
+        boundary = _time.monotonic() + 10
         _hi._ha_language_retry_after = boundary
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=boundary),
+            patch("time.monotonic", return_value=boundary),
             self._mock_api({"language": "fr"}) as mock_open,
         ):
             result = _get_ha_language()
@@ -11479,7 +11479,7 @@ class TestGetHaLanguage(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_language
 
-        _hi._ha_language_retry_after = _time.time() + 60  # well within cooldown
+        _hi._ha_language_retry_after = _time.monotonic() + 60  # well within cooldown
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch("urllib.request.urlopen") as mock_open,
@@ -11502,11 +11502,11 @@ class TestGetHaLanguage(unittest.TestCase):
         from nibe_ha_integration import _get_ha_language
 
         _hi._ha_language = None  # @given re-invokes this body per example; setUp only runs once
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_language_retry_after = now - delta  # delta<0 => retry_after>now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             patch("urllib.request.urlopen") as mock_open,
         ):
             result = _get_ha_language()
@@ -11524,11 +11524,11 @@ class TestGetHaLanguage(unittest.TestCase):
         from nibe_ha_integration import _get_ha_language
 
         _hi._ha_language = None  # @given re-invokes this body per example; setUp only runs once
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_language_retry_after = now - delta  # delta>=0 => retry_after<=now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             self._mock_api({"language": "fr"}) as mock_open,
         ):
             result = _get_ha_language()

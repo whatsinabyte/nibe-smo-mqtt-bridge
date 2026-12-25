@@ -2182,10 +2182,10 @@ def _ws_call(ws: Any, msg_id: int, payload: dict, timeout: int = 10) -> dict:
     except Exception as e:  # noqa: BLE001 — best-effort I/O/network op; logged and degrades gracefully
         log_startup.debug("_ws_call: send failed (id=%s): %s", msg_id, e)  # pragma: no mutate
         return {}
-    deadline = time.time() + timeout
+    deadline = time.monotonic() + timeout
     try:
         while True:
-            remaining = deadline - time.time()
+            remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
             ws.settimeout(remaining)
