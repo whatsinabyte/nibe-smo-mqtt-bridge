@@ -4,6 +4,7 @@ the script's E2E_PREFLIGHT_* variables, so no Docker is needed."""
 
 import os
 import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -75,15 +76,21 @@ class TestPreflight(unittest.TestCase):
         self.assertIn("E2E_FORCE=1", result.stderr)
 
     def test_a_docker_daemon_that_is_down_is_one_clean_refusal(self):
-        """No docker on the PATH at all: one message, no shell errors."""
-        result = _run(
-            drop=(
-                "E2E_PREFLIGHT_NCPU",
-                "E2E_PREFLIGHT_MEM_BYTES",
-                "E2E_PREFLIGHT_DOCKER_COMPOSE_V2",
-            ),
-            PATH="/usr/bin:/bin",
-        )
+        """A docker that does not answer: one message, no shell errors. A stub
+        goes first on the PATH, so a machine with a working docker (a CI
+        runner) is held to the same."""
+        with tempfile.TemporaryDirectory() as stubs:
+            stub = Path(stubs) / "docker"
+            stub.write_text("#!/bin/sh\nexit 1\n")
+            stub.chmod(0o755)
+            result = _run(
+                drop=(
+                    "E2E_PREFLIGHT_NCPU",
+                    "E2E_PREFLIGHT_MEM_BYTES",
+                    "E2E_PREFLIGHT_DOCKER_COMPOSE_V2",
+                ),
+                PATH=f"{stubs}:/usr/bin:/bin",
+            )
         self.assertEqual(result.returncode, 3)
         self.assertIn("Docker daemon does not answer", result.stderr)
         self.assertNotIn("integer expression", result.stderr)
