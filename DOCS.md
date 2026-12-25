@@ -590,7 +590,11 @@ If you manually delete the Nibe Bridge dashboard, restart the app — it recreat
 
 ![Entity Manager card searching for "degree"](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search.png)
 
-Tapping a row opens the full metadata of a data point:
+In `menus` mode each row has a **Menu** button. A point that is in several menus shows **Menu ▾**, and tapping it lists them:
+
+![The Menu button of Degree minutes, listing the three menus it is in](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-menu-list.png)
+
+Tapping a row opens the full metadata of a data point, with the menus it is found in:
 
 ![Entity details of the outdoor temperature](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-details.png)
 
