@@ -7,7 +7,7 @@ bridge built from this repo's own `Dockerfile`, and the actual Lovelace card
 real Chromium browser driven by Playwright.
 
 It is **not** wired into CI (its mock controller replays a local-only dump of a real controller) and runs automatically only if you set up the optional nightly job below. Nothing here
-touches `app/tests-js/` or `.github/workflows/tests.yml`.
+touches `app/tests-js/`, and CI only syntax-checks its shell scripts (`.github/workflows/tests.yml`).
 
 ## What this proves that the other two suites don't
 
