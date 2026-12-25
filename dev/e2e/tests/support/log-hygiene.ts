@@ -93,3 +93,53 @@ export function formatFindings(findings: Finding[]): string {
   );
   return lines.join('\n');
 }
+
+/** A WARNING or ERROR line of Home Assistant's own log, as the MQTT discovery
+ * code writes it: `2026-12-26 00:30:00.123 WARNING (MainThread) [logger] text`. */
+const HA_LINE = /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\.\d+ (WARNING|ERROR) \([^)]*\) \[([\w.]+)\] (.*)$/;
+
+/**
+ * The WARNING and ERROR lines of Home Assistant's log that its MQTT
+ * integration wrote (a discovery config it rejected, a payload it could not
+ * parse). Everything else Home Assistant logs is its own business: the
+ * harness image runs offline and loads integrations that complain about it.
+ */
+export function parseHaMqttLines(text: string): LogLine[] {
+  const seen = new Set<string>();
+  const out: LogLine[] = [];
+  for (const raw of text.split('\n')) {
+    const m = HA_LINE.exec(raw);
+    if (!m || !m[2].startsWith('homeassistant.components.mqtt') || seen.has(raw)) continue;
+    seen.add(raw);
+    out.push({ level: m[1] as LogLine['level'], logger: m[2], message: m[3] });
+  }
+  return out;
+}
+
+/** Secrets worth looking for: the values in an options file whose key names a
+ * credential, if they are long enough to be recognisable in a log ("dev" is
+ * not). */
+export function secretsFromOptions(options: Record<string, unknown>): { name: string; value: string }[] {
+  return Object.entries(options)
+    .filter(([k, v]) => /password|token|secret|api_key/i.test(k) && typeof v === 'string' && v.length >= 8)
+    .map(([k, v]) => ({ name: k, value: v as string }));
+}
+
+/** Which of the secrets appear in the text, and how often. The secret itself
+ * is never part of the answer: the report lands in a log. */
+export function secretLeaks(text: string, secrets: { name: string; value: string }[]): { name: string; count: number }[] {
+  const out: { name: string; count: number }[] = [];
+  for (const s of secrets) {
+    const count = text.split(s.value).length - 1;
+    if (count > 0) out.push({ name: s.name, count });
+  }
+  return out;
+}
+
+/** Lines that print a credential next to its name ("password: hunter22"),
+ * whatever its value. A line that masks it (***, <redacted>) doesn't count. */
+const NAMED_SECRET = /(password|passwd|secret|api_key|token)["']?\s*[:=]\s*["']?(?!\*|<|\[|none\b|null\b|true\b|false\b|set\b|missing\b)[^\s"',}]{3,}/i;
+
+export function namedSecretLines(text: string): string[] {
+  return text.split('\n').filter((l) => NAMED_SECRET.test(l));
+}

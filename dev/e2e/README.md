@@ -338,6 +338,17 @@ makes it fail an otherwise passing run, which is meant for the full suite.
 `tests/log-hygiene-logic.spec.ts` checks the scanner itself and needs no
 stack.
 
+The same report covers two more things. Home Assistant's own log is read for
+the WARNING and ERROR lines its MQTT integration wrote (a discovery config it
+rejected, a payload it could not parse), against
+`tests/support/ha-log-allowlist.json`, which starts empty and is calibrated
+from the first full run. And the bridge and Home Assistant logs are searched
+for credentials: the values of the credential-named keys in
+`bridge/options.json` (only those of eight characters or more, so the
+harness's `dev` password is not one), the Home Assistant token of each stack,
+and any line that prints a password, token or secret next to its name. A
+leak is named in the report and never quoted.
+
 ### Running in parallel
 
 The specs share one stack's state, so a single stack runs them one at a
