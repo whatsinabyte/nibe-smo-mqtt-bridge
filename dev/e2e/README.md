@@ -315,6 +315,20 @@ lost what it logged. The next run moves it to `<container>.prev.log`, so
 rerunning a failed spec on its own doesn't wipe the log of the run it
 failed in.
 
+### Log hygiene
+
+After the run, `tests/support/log-hygiene-reporter.ts` reads the bridge logs
+this run wrote and lists every WARNING and ERROR line that
+`tests/support/log-allowlist.json` doesn't explain. The project's rule is that
+those levels mean someone has to act, so a line nobody expects is either a
+defect or logged at too high a level. The allow-list holds what the specs
+cause on purpose (a stopped mock API, malformed commands, a flagged write),
+each with its reason. The result is printed and kept in
+`bridge-logs/log-hygiene.txt`. It only reports; `E2E_LOG_HYGIENE=enforce`
+makes it fail an otherwise passing run, which is meant for the full suite.
+`tests/log-hygiene-logic.spec.ts` checks the scanner itself and needs no
+stack.
+
 ### Running in parallel
 
 The specs share one stack's state, so a single stack runs them one at a
