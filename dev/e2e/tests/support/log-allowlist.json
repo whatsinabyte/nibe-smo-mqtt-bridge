@@ -36,6 +36,26 @@
     {
       "pattern": "^(handle_enable|handle_disable): invalid point id|^snapshot_cmd: |^Invalid smart mode value|^Unhandled exception in management command handler",
       "why": "Specs feed the command topics malformed input on purpose and expect the bridge to survive it."
+    },
+    {
+      "pattern": "^HTTP 500 from .* — (retrying with backoff|giving up)$",
+      "why": "dynamic-learning-scenarios.spec.ts makes the mock answer a poll with HTTP 500 on purpose."
+    },
+    {
+      "pattern": "^Could not fetch entity registry \\(timeout or error\\)",
+      "why": "Specs recreate Home Assistant (bridge-dashboard-recovery, card-self-refresh) while the registry watcher is fetching, which gives an empty reply."
+    },
+    {
+      "pattern": "^Point \\d+ \\(.*\\): value -?\\d+ is not one of its select options — publishing unavailable",
+      "why": "select-unknown-value.spec.ts serves a value no option names, to check the entity goes unavailable and recovers."
+    },
+    {
+      "pattern": "^MQTT disconnected from .* — paho will reconnect automatically",
+      "why": "Specs restart the broker (broker-state-loss and others) while the bridge is connected."
+    },
+    {
+      "pattern": "^Device mode \\w+ failed: HTTP 404",
+      "why": "The mock controller has no device-mode endpoint; mqtt-callback-robustness.spec.ts sends the aid mode switch a command."
     }
   ]
 }
