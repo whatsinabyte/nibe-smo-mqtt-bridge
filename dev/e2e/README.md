@@ -438,28 +438,13 @@ rm -rf seed-out/*.json seed-out/*.txt
 
 ### Which machines it runs on
 
-`run.sh` starts with `preflight.sh`, which refuses a machine the harness cannot run on reliably instead of letting it fail in ways that look like application bugs: fewer than 4 CPUs or 3.5 GiB of memory in the Docker VM (measured from the Docker daemon, so the Colima VM on a Mac), under 10 GiB free, no `docker compose` v2, no Node.js, or a Home Assistant OS / Supervised host (the harness would start a second Home Assistant beside the household's). It lists every problem it finds and exits with status 3. `E2E_FORCE=1 ./run.sh` reports them as warnings and carries on, for a machine whose numbers you know better. A full run took about an hour on a 4-CPU / 4 GiB Docker VM; the per-test timeouts (90 s, 30 s per expectation) were tuned there, so a slower machine is not just slower, it produces timeouts. The ODROID that runs the live Home Assistant is the case this exists for.
+`run.sh` starts with `preflight.sh`, which refuses a machine the harness cannot run on reliably instead of letting it fail in ways that look like application bugs: fewer than 4 CPUs or 3.5 GiB of memory in the Docker VM (measured from the Docker daemon, so the Colima VM on a Mac), under 10 GiB free, no `docker compose` v2, no Node.js, or a Home Assistant OS / Supervised host (the harness would start a second Home Assistant beside the household's). It lists every problem it finds and exits with status 3. `E2E_FORCE=1 ./run.sh` reports them as warnings and carries on, for a machine whose numbers you know better. A full run takes two to three hours on a 4-CPU / 4 GiB Docker VM; the per-test timeouts (90 s, 30 s per expectation) were tuned there, so a slower machine is not just slower, it produces timeouts. The ODROID that runs the live Home Assistant is the case this exists for.
 
-### Nightly run on a Mac that sleeps
+### Unattended runs
 
-`run-nightly.sh` is an unattended run: it starts Colima if it is not running, runs the suite under `caffeinate` (the Mac cannot sleep while it runs), saves the log in `dev/e2e/nightly-logs/` (the newest 14 are kept; `latest.log` and `latest-status` point at the last), stops Colima again if it was the one that started it, and shows a notification when a run fails. A full nightly has two passes: the whole suite on the reference dump (an SMO S40 with an S2125-12, air/water), then `ground-source-s1155` alone on the S1155 dump from GitHub issue #82 (`MOCK_DUMP` and `MOCK_PRODUCT_NAME=S1155`), the one spec the air/water data cannot stand in for. A run with named specs is only those specs. The passes share `E2E_NIGHTLY_MAX_S` (4 hours): what the first leaves is the second's limit, and a run that exceeds it is stopped, so a hung one cannot keep the Mac awake until morning. The status is 0 for a pass, 2 if Colima would not start, 3 if the preflight refused, 124 for the time limit.
+`run.sh` runs the whole suite once and tears the stack down. To run it unattended, schedule `./run.sh` yourself (cron, systemd, launchd) and keep the log. Things a wrapper has to look after: start the Docker daemon if it is not running (Colima on a Mac) and stop it again only if the wrapper started it; keep the machine awake while it runs (`caffeinate` on a Mac); and put a time limit on it, so a hung run cannot go on until morning. A full run takes about two to three hours.
 
-A sleeping Mac runs no job, so two one-time steps are yours; nothing here installs either:
-
-Wake the Mac every day at 02:55, then check it with `pmset -g sched` (it lists "Repeating power events"). Run each command on its own, without a trailing `#` comment: zsh passes the comment to `pmset` as arguments, which fails with "badly formatted repeating power event".
-
-```bash
-sudo pmset repeat wakeorpoweron MTWRFSU 02:55:00
-```
-
-Install the launchd agent (put the repository's absolute path where the file says `REPO` first):
-
-```bash
-cp dev/e2e/com.nibe-bridge.e2e-nightly.plist.example ~/Library/LaunchAgents/com.nibe-bridge.e2e-nightly.plist
-launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.nibe-bridge.e2e-nightly.plist
-```
-
-To stop it, run `launchctl bootout gui/$(id -u)/com.nibe-bridge.e2e-nightly` and `sudo pmset repeat cancel`, one at a time. The wake works on mains power (a laptop also needs its lid open); the job runs in the logged-in user's session, so the Mac must stay logged in.
+The suite replays the reference dump, an SMO S40 with an S2125-12 (air/water). One spec, `ground-source-s1155`, needs different data: run it on the S1155 dump from GitHub issue #82 with `MOCK_DUMP=../../reference-dumps/all_points_en_s1155_issue82.json MOCK_PRODUCT_NAME=S1155 ./run.sh -- tests/ground-source-s1155.spec.ts`. `E2E_MIN_ESSENTIAL_POINTS` sets the cold-start threshold for a dump that has fewer of the essential points.
 
 ### Expected runtime
 
