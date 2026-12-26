@@ -32,8 +32,11 @@ const CASES: { name: string; change: Record<string, unknown> | string; warns: Re
     change: { mode_switch_behavior: 'sideways' },
     warns: /mode_switch_behavior='sideways' is not valid .* using 'replace'/,
   },
-  { name: 'an options file that is not JSON', change: '{ "mode": "essential", ', warns: /Could not read \/data\/options\.json/ },
 ];
+
+// An options file that is not JSON holds no credentials either, so the bridge
+// can't connect: what it owes then is a clear message, not a start.
+const NOT_JSON = '{ "mode": "essential", ';
 
 test('a bridge with options it cannot use starts anyway and says what it ignored', async () => {
   test.setTimeout(1_200_000);
@@ -62,6 +65,24 @@ test('a bridge with options it cannot use starts anyway and says what it ignored
         })
         .toBeGreaterThanOrEqual(before);
     }
+
+    // The unreadable file: the bridge says so and says what is missing, and ends
+    // without a traceback.
+    const file = path.join(BRIDGE_DIR, 'options-tmp-bad-json.json');
+    fs.writeFileSync(file, NOT_JSON);
+    written.push(file);
+    const since = new Date().toISOString();
+    execSync('docker compose up -d --no-deps --force-recreate bridge', {
+      cwd: path.join(__dirname, '..'),
+      env: { ...process.env, ...DEFAULT_BRIDGE_ENV, BRIDGE_OPTIONS: './bridge/options-tmp-bad-json.json' },
+      stdio: 'ignore',
+    });
+    await expect
+      .poll(() => bridgeLogsSince(since), { timeout: 60_000, message: 'no word on the unreadable options file' })
+      .toMatch(/Could not read \/data\/options\.json/);
+    const log = bridgeLogsSince(since);
+    expect(log, 'it does not say what is missing').toContain('Could not find Nibe API credentials');
+    expect(log, 'a traceback was printed').not.toContain('Traceback (most recent call last)');
   } finally {
     for (const f of written) fs.rmSync(f, { force: true });
     await recreateBridge(DEFAULT_BRIDGE_ENV);

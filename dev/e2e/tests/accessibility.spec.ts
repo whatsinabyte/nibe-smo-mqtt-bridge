@@ -34,10 +34,18 @@ test('the card has no critical or serious accessibility violation', async ({ pag
     for (const v of result.violations) {
       const ours = v.nodes.filter((n) => JSON.stringify(n.target).includes('nibe-entity-manager-card'));
       if (ours.length === 0) continue;
+      // For contrast: which colour pairs, so the fix can be made at their source.
+      const pairs = new Set<string>();
+      if (v.id === 'color-contrast') {
+        for (const n of ours) {
+          const d: any = n.any[0]?.data;
+          if (d) pairs.add(`${d.fgColor} on ${d.bgColor} = ${d.contrastRatio} (needs ${d.expectedContrastRatio})`);
+        }
+      }
       out.push({
         where,
         impact: v.impact ?? 'minor',
-        text: `${v.id}: ${v.help} (${ours.length} element${ours.length === 1 ? '' : 's'}; first: ${JSON.stringify(ours[0].target).slice(-120)})`,
+        text: `${v.id}: ${v.help} (${ours.length} element${ours.length === 1 ? '' : 's'}; first: ${JSON.stringify(ours[0].target).slice(-120)})${pairs.size ? ` [${[...pairs].slice(0, 8).join('; ')}]` : ''}`,
       });
     }
     return out;

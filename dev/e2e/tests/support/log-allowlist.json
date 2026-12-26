@@ -76,6 +76,10 @@
     {
       "pattern": "Is a directory",
       "why": "unwritable-data.spec.ts replaces the bridge's state files by directories on purpose, so every write fails with this errno text; the spec itself limits how often one complaint may repeat."
+    },
+    {
+      "pattern": "^(Could not find Nibe API credentials|\\s+Add-on: set nibe_username|\\s+secrets\\.yaml: add)",
+      "why": "bad-options.spec.ts starts the bridge on an options file that is not JSON, which holds no credentials; the three lines are the message the bridge owes then."
     }
   ]
 }
