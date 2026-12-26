@@ -163,7 +163,7 @@ class TestOtherPlatforms:
             patch.dict("os.environ", {}, clear=True),
         ):
             try:
-                dd.password("marcel")
+                dd.password("admin")
             except RuntimeError as exc:
                 assert "NIBE_PASSWORD" in str(exc)
             else:
@@ -175,4 +175,4 @@ class TestOtherPlatforms:
             patch.object(dd.sys, "platform", "win32"),
             patch.dict("os.environ", {"NIBE_PASSWORD": "secret"}, clear=True),
         ):
-            assert dd.password("marcel") == "secret"
+            assert dd.password("admin") == "secret"
