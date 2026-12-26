@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A weekly comparison of the controller's points with the reference dump** (`dev/dump-diff.py`, developer tooling). It lists points that appeared, disappeared or changed, and readings the bridge's rules do not expect, so a firmware update shows up before it surprises anyone. Read-only; nothing is committed.
+
 ---
 
 ## [1.7.0] — 2026-12-26

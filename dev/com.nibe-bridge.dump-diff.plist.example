@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Example launchd agent for dev/dump-diff.py. Not installed by anything.
+  Replace REPO with the absolute path of this repository (its .venv-check
+  Python is used: the bridge code needs 3.12) and set NIBE_HOST and
+  NIBE_USERNAME. The password is not here: store it in the Keychain once, see
+  the header of dev/dump-diff.py and CONTRIBUTING.md, "Weekly comparison".
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.nibe-bridge.dump-diff</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>REPO/.venv-check/bin/python</string>
+        <string>REPO/dev/dump-diff.py</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>NIBE_HOST</key>
+        <string>192.168.1.50</string>
+        <key>NIBE_USERNAME</key>
+        <string>admin</string>
+    </dict>
+    <!-- Sunday 02:30, before the nightly e2e run at 03:00. -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Weekday</key>
+        <integer>0</integer>
+        <key>Hour</key>
+        <integer>2</integer>
+        <key>Minute</key>
+        <integer>30</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>/tmp/nibe-dump-diff.out</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/nibe-dump-diff.err</string>
+</dict>
+</plist>
