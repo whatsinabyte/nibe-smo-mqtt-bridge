@@ -71,7 +71,7 @@ dist/
 build/
 
 # JS test tooling (app/) — Vitest + Playwright for nibe-entity-manager-card.js
-app/node_modules/
+app/node_modules
 app/coverage/
 app/test-results/
 app/playwright-report/
