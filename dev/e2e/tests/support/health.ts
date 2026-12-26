@@ -5,7 +5,12 @@ import { haWs, HA_URL, readRetained } from './stack';
 
 /** What the bridge's entities should look like when it is healthy. */
 
-const REFERENCE_DUMP = path.join(__dirname, '..', '..', '..', '..', 'reference-dumps', 'all_points_en.json');
+// The dump the mock controller serves: MOCK_DUMP (a path relative to dev/e2e, as
+// docker-compose reads it) when a pass uses another model's data, else the
+// reference dump.
+const REFERENCE_DUMP = process.env.MOCK_DUMP
+  ? path.resolve(__dirname, '..', '..', process.env.MOCK_DUMP)
+  : path.join(__dirname, '..', '..', '..', '..', 'reference-dumps', 'all_points_en.json');
 // What a register reads when its sensor is not fitted or nothing was ever set:
 // the "not available" of its own size (the bridge's own table, in
 // nibe_entity_manager.py), which the bridge publishes as unavailable. The

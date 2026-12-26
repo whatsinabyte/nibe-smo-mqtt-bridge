@@ -43,13 +43,16 @@ test('a bridge with no stored state starts into a complete, healthy set of entit
   await recreateBridge(DEFAULT_BRIDGE_ENV);
 
   // 1. The mode applied: a sensible number of points enabled, and the bridge
-  // said so.
+  // said so. The essential set is mostly the air/water outdoor unit's points
+  // (EB101): on the ground-source S1155's data only 6 of its 31 exist, so that
+  // pass sets E2E_MIN_ESSENTIAL_POINTS lower.
+  const minEnabled = Number(process.env.E2E_MIN_ESSENTIAL_POINTS || 20);
   await expect
     .poll(() => enabledPoints().length, {
       timeout: 60_000,
       message: 'the default mode enabled no points on a first start',
     })
-    .toBeGreaterThanOrEqual(20);
+    .toBeGreaterThanOrEqual(minEnabled);
   const enabled = enabledPoints();
 
   // 2. Every enabled point has an entity in Home Assistant.
