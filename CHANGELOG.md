@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.7.0] — 2026-12-26
+
+The Entity Manager card has a Menu button that jumps to a point's place on the
+Nibe Menus dashboard, and it is easier to use with a screen reader or in a bright
+room. A mode or log level the bridge does not know no longer stops it from
+starting, and switching a point off no longer leaves its last state on the broker.
+
 ### Added
 
 - **Menu button in the Entity Manager card.** In `menus` mode a point that is on the Nibe Menus dashboard has a **Menu** button that jumps to its menu there, so a setting you know by name leads you to where it sits. A point in several menus shows **Menu ▾** and lists them; the details panel gets a "Found in" line with the same links. It replaces the **Details** button, which did what tapping the row already does, and frees room on a phone. Menus your system does not show get no link.
