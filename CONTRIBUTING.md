@@ -181,9 +181,8 @@ NIBE_HOST=192.168.1.50 NIBE_USERNAME=admin dev/dump-diff.py
 two macOS-only steps (the Keychain lookup and the notification) are skipped on
 other systems, so give it the password in `$NIBE_PASSWORD`. It has so far been
 run on macOS only.
-`dev/capture-reference-dump.sh` needs bash and curl. The nightly e2e run
-(`dev/e2e/run-nightly.sh`, Colima, `caffeinate`) is macOS-specific; elsewhere
-run `dev/e2e/run.sh` by hand with Docker.
+`dev/capture-reference-dump.sh` needs bash and curl. The e2e run
+(`dev/e2e/run.sh`) needs Docker; on a Mac that means Colima.
 
 **Supported development systems.** macOS and Linux (CI runs the tests on
 Ubuntu). On Windows use WSL2: the shell scripts, the `Makefile` and the
@@ -537,7 +536,7 @@ Fix all findings before submitting. If a finding is a false positive, add a `# n
 **ShellCheck** (shell scripts):
 
 ```bash
-shellcheck run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh dev/e2e/preflight.sh dev/e2e/run-nightly.sh
+shellcheck run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh dev/e2e/preflight.sh
 ```
 
 Not installed via pip/npm — MacPorts: `sudo port install shellcheck` (or your platform's equivalent). This repo's shell scripts target bash 3.2 (macOS's shipped version, not a newer one from a package manager), and this catches the class of bug that assumption creates — e.g. a negative array index (`${arr[-1]}`, needs bash 4.3+) that would otherwise fail silently and fast on a contributor's Mac with no error message pointing at why.
