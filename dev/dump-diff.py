@@ -192,8 +192,8 @@ def fetch(host: str, port: str, user: str) -> dict:
     """The controller's point list, in English. The certificate is self-signed.
 
     Plain Python, so it runs anywhere. (Under macOS launchd the venv's Python
-    cannot reach the local network; dev/dump-diff.sh downloads with curl there
-    and passes the file in with --fresh.)
+    cannot reach the local network: a scheduled job there should download the
+    file with curl and pass it in with --fresh.)
     """
     context = ssl.create_default_context()
     context.check_hostname = False
