@@ -95,14 +95,13 @@ run_all() {
     run_pass "air/water, the reference dump (SMO S40)" "$@"
     status=$?
 
-    # The ground-source pass: the S1155 data from GitHub issue #82. A full
-    # nightly only; a run with named specs is a run of those specs.
+    # The ground-source pass: the S1155 data from GitHub issue #82, for the one
+    # spec the air/water data cannot stand in for (the ground-source menus and
+    # registers). A full nightly only; a run with named specs is a run of those.
     if [ "$#" -eq 0 ]; then
         MOCK_DUMP=../../reference-dumps/all_points_en_s1155_issue82.json \
-            MOCK_PRODUCT_NAME=S1155 E2E_MIN_ESSENTIAL_POINTS=5 \
-            run_pass "ground source, the S1155 dump" \
-            tests/ground-source-s1155.spec.ts tests/cold-start.spec.ts \
-            tests/all-points.spec.ts tests/ha-restart.spec.ts
+            MOCK_PRODUCT_NAME=S1155 \
+            run_pass "ground source, the S1155 dump" tests/ground-source-s1155.spec.ts
         second=$?
         [ "$status" -eq 0 ] && status=$second
     fi
