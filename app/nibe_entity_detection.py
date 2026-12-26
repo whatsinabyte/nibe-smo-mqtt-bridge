@@ -1250,10 +1250,55 @@ RANGE_OVERRIDES: dict[int, tuple[int | None, int | None]] = {
 }
 
 
+_NUMBER_FIELDS = (
+    "divisor",
+    "minValue",
+    "maxValue",
+    "change",
+    "decimal",
+    "intDefaultValue",
+    "modbusRegisterID",
+)
+_TEXT_FIELDS = (
+    "unit",
+    "shortUnit",
+    "variableSize",
+    "variableType",
+    "modbusRegisterType",
+    "stringDefaultValue",
+)
+
+
+def typed_metadata(metadata: dict) -> dict:
+    """``metadata`` without the fields whose value has the wrong type, as if
+    the firmware hadn't sent them.
+
+    A number that is text, null, a list, not finite, or a divisor that isn't
+    positive, would raise wherever it is compared or divided — in every poll,
+    for as long as it is served. The same dict is returned when nothing is
+    wrong, so a clean reply costs nothing.
+    """
+    bad = [
+        key
+        for key in _NUMBER_FIELDS
+        if key in metadata
+        and not (
+            isinstance(metadata[key], (int, float))
+            and not isinstance(metadata[key], bool)
+            and math.isfinite(metadata[key])
+            and (key != "divisor" or metadata[key] > 0)
+        )
+    ] + [key for key in _TEXT_FIELDS if key in metadata and not isinstance(metadata[key], str)]
+    if not bad:
+        return metadata
+    return {k: v for k, v in metadata.items() if k not in bad}
+
+
 def apply_metadata_overrides(point_id: int, metadata: dict) -> dict:
-    """apply_divisor_override plus RANGE_OVERRIDES — call this wherever a
-    fresh metadata dict enters the system (see apply_divisor_override)."""
-    metadata = apply_divisor_override(point_id, metadata)
+    """typed_metadata, apply_divisor_override plus RANGE_OVERRIDES — call this
+    wherever a fresh metadata dict enters the system (see
+    apply_divisor_override)."""
+    metadata = apply_divisor_override(point_id, typed_metadata(metadata))
     bounds = RANGE_OVERRIDES.get(point_id)
     if bounds is None:
         return metadata

@@ -24,6 +24,20 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 
 
+def _stop_after(watcher, waits):
+    """A stand-in for the watcher's backoff wait that stops it after ``waits``
+    of them: _run() has no failure ceiling, so a test whose connect always
+    fails would otherwise loop for ever."""
+    count = [0]
+
+    def wait(timeout=None):
+        count[0] += 1
+        if count[0] >= waits:
+            watcher._stop_event.set()
+
+    return wait
+
+
 class TestHaIntegrationConstantsProperties(unittest.TestCase):
     """Structural invariants for nibe_ha_integration class-level constants."""
 
@@ -54,7 +68,7 @@ class TestHaIntegrationConstantsProperties(unittest.TestCase):
         self.assertGreater(self.cls._MAX_BACKOFF, 0)
 
     def test_max_consecutive_failures_positive(self):
-        self.assertGreater(self.cls._MAX_CONSEC_FAILURES, 0)
+        self.assertGreater(self.cls._WARN_AFTER_FAILURES, 0)
 
     def test_refresh_debounce_positive(self):
         self.assertGreater(self.cls._REFRESH_DEBOUNCE_S, 0)
@@ -86,6 +100,23 @@ class TestPubStateProperties(unittest.TestCase):
             device_name="Test",
         )
         return pub, mqtt
+
+    def test_a_publish_while_disconnected_is_not_a_warning(self):
+        """The broker being away is logged once, when it goes; a line per
+        topic per poll for as long as it stays away adds nothing."""
+        pub, mqtt = self._pub()
+        mqtt.publish.return_value = MagicMock(rc=4)  # paho's MQTT_ERR_NO_CONN
+        with self.assertLogs("nibe.mqtt", level="DEBUG") as logs:
+            pub._pub_state("homeassistant/sensor/nibe_x/state", "1")
+        self.assertEqual([r.levelname for r in logs.records], ["DEBUG"])
+
+    def test_any_other_failed_publish_is_still_a_warning(self):
+        pub, mqtt = self._pub()
+        mqtt.publish.return_value = MagicMock(rc=3)  # MQTT_ERR_CONN_LOST
+        with self.assertLogs("nibe.mqtt", level="DEBUG") as logs:
+            pub._pub_state("homeassistant/sensor/nibe_x/state", "1")
+        self.assertEqual([r.levelname for r in logs.records], ["WARNING"])
+        self.assertIn("rc=3", logs.output[0])
 
     @given(st.text(min_size=1, max_size=100), st.text(max_size=200))
     def test_always_calls_mqtt_publish(self, topic, payload):
@@ -868,9 +899,25 @@ class TestManagementHandlers(unittest.TestCase):
 
     def setUp(self):
         import concurrent.futures
+        import os
+        import tempfile
 
+        import nibe_test_runner
         from nibe_ha_integration import ManagementCommandHandler
 
+        # The run-tests tests below must never see (or overwrite) the real
+        # report: inside the add-on that file exists, and on a developer
+        # machine it does not, so the outcome would depend on where the suite
+        # runs. The directory does not exist, as on a developer machine.
+        report_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(report_dir.cleanup)
+        report_patch = patch.object(
+            nibe_test_runner,
+            "_REPORT_PATH",
+            os.path.join(report_dir.name, "no-such-dir", "nibe_test_report.html"),
+        )
+        report_patch.start()
+        self.addCleanup(report_patch.stop)
         self.em = _make_em()
         self.mqtt = MagicMock()
         self.publisher = MagicMock()
@@ -1736,7 +1783,10 @@ class TestManagementHandlers(unittest.TestCase):
         args = mock_run.call_args.args[0]
         html_args = [a for a in args if a.startswith("--html=")]
         self.assertEqual(len(html_args), 1)
-        self.assertEqual(html_args[0], "--html=/homeassistant/www/nibe_test_report.html")
+        # Built in a private directory and moved into www/ whole, so a backup
+        # reading www/ never sees a half-written report.
+        self.assertTrue(html_args[0].endswith("/nibe_test_report.html"))
+        self.assertNotIn("/homeassistant/www", html_args[0])
         self.assertNotIn("--self-contained-html", args)
 
     def test_run_tests_logs_warning_when_report_missing(self):
@@ -1776,7 +1826,7 @@ class TestManagementHandlers(unittest.TestCase):
             "Test suite HTML report not found at %s — "
             "pytest-html may not be installed in the Docker image. "
             "Check requirements-test.txt and rebuild the add-on.",
-            "/homeassistant/www/nibe_test_report.html",
+            mock_run.call_args.args[0][4][len("--html=") :],
         )
 
     def test_run_tests_launch_exception_logged_with_exact_text(self):
@@ -1859,6 +1909,7 @@ class TestManagementHandlers(unittest.TestCase):
             self._run("RUN_TESTS_PRESS", "")
         args = mock_run.call_args.args[0]
         python_exe = args[0]
+        self.assertTrue(args[4].startswith("--html="))
         self.assertEqual(
             args,
             [
@@ -1866,7 +1917,7 @@ class TestManagementHandlers(unittest.TestCase):
                 "-m",
                 "pytest",
                 args[3],
-                "--html=/homeassistant/www/nibe_test_report.html",
+                args[4],
                 "--tb=short",
                 "--no-header",
                 "-q",
@@ -1891,68 +1942,6 @@ class TestManagementHandlers(unittest.TestCase):
             self._run("RUN_TESTS_PRESS", "")
         kwargs = mock_run.return_value.communicate.call_args.kwargs
         self.assertEqual(kwargs.get("timeout"), 14400)
-
-    def test_run_tests_html_report_opened_with_utf8_encoding(self):
-        """The generated HTML report must be read back with an explicit
-        utf-8 encoding rather than relying on the platform default, since
-        pytest-html always writes utf-8 regardless of container locale."""
-        mock_open = MagicMock()
-        mock_open.return_value.__enter__.return_value.read.return_value = (
-            '<meta charset="utf-8"/><style>.container{min-width:800px}</style>'
-        )
-        with (
-            patch("subprocess.Popen") as mock_run,
-            patch("builtins.open", mock_open),
-            patch("nibe_ha_integration.dismiss_ha"),
-        ):
-            mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
-            mock_run.return_value.communicate.return_value = ("", "")
-            self._run("RUN_TESTS_PRESS", "")
-        read_call = next(
-            c
-            for c in mock_open.call_args_list
-            if c.args and str(c.args[0]).endswith("nibe_test_report.html")
-        )
-        self.assertEqual(read_call.kwargs.get("encoding"), "utf-8")
-
-    def test_run_tests_html_report_postprocessing_exact(self):
-        """The HTML report is rewritten in place: opened for writing at the
-        same report_path with utf-8 encoding, and the written content has
-        the viewport meta tag injected right after the charset meta tag and
-        'min-width: 800px' narrowed to 'min-width: 320px' — both edits are
-        what make pytest-html's desktop-oriented report usable on a phone."""
-        mock_open = MagicMock()
-        mock_open.return_value.__enter__.return_value.read.return_value = (
-            '<html><head><meta charset="utf-8"/></head>'
-            "<style>.container{min-width: 800px}</style></html>"
-        )
-        with (
-            patch("subprocess.Popen") as mock_run,
-            patch("builtins.open", mock_open),
-            patch("nibe_ha_integration.dismiss_ha"),
-        ):
-            mock_run.return_value = MagicMock(returncode=0, stdout="", stderr="")
-            mock_run.return_value.communicate.return_value = ("", "")
-            self._run("RUN_TESTS_PRESS", "")
-        write_call = next(
-            c for c in mock_open.call_args_list if len(c.args) >= 2 and c.args[1] == "w"
-        )
-        self.assertEqual(write_call.args[0], "/homeassistant/www/nibe_test_report.html")
-        self.assertEqual(write_call.kwargs.get("encoding"), "utf-8")
-        written = mock_open.return_value.__enter__.return_value.write.call_args.args[0]
-        self.assertIn(
-            '<meta charset="utf-8"/>\n'
-            '    <meta name="viewport" content="width=device-width, initial-scale=1"/>',
-            written,
-        )
-        self.assertIn("min-width: 320px", written)
-        self.assertNotIn("min-width: 800px", written)
-        # assertIn alone can't distinguish the real replacement text from an
-        # XX-wrapped mutant ('min-width: 320px' is still a substring of
-        # 'XXmin-width: 320pxXX') — an exact-equality check on the isolated
-        # style-block content closes that gap.
-        style_content = written.split(".container{")[1].split("}")[0]
-        self.assertEqual(style_content, "min-width: 320px")
 
     def test_run_tests_subprocess_uses_per_test_timeout_600(self):
         """pytest must be invoked with --timeout=600 so that long-running
@@ -6437,7 +6426,7 @@ class TestRegistryWatcherWrongShapedData(unittest.TestCase):
     """HA's websocket sends valid JSON, but any part of it can have another
     shape than documented. An odd registry entry used to fail every connect
     (AttributeError), which counts toward giving up for good after
-    _MAX_CONSEC_FAILURES; a frame that was not an object dropped the
+    _WARN_AFTER_FAILURES; a frame that was not an object dropped the
     connection instead of being discarded like broken JSON."""
 
     def _make_watcher(self):
@@ -7155,7 +7144,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         with (
             patch.dict("os.environ", {}, clear=True),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
         ):
             w._run()
         self.assertEqual(captured, [""])
@@ -7183,19 +7172,28 @@ class TestRegistryWatcherRun(unittest.TestCase):
             w._run()
         self.assertEqual(call_count[0], 1)  # tried exactly once, then gave up
 
-    def test_consecutive_failures_give_up_after_max(self):
-        """After _MAX_CONSEC_FAILURES consecutive exceptions, _run returns."""
+    def test_consecutive_failures_never_give_up(self):
+        """Home Assistant Core down for longer than a restart (an update, a
+        slow host) must not end the watcher: it kept to 10 attempts, about
+        13 minutes, and then never looked again until the bridge restarted."""
         w = self._make_watcher()
+        attempts = []
+
+        def fake_connect(_token):
+            attempts.append(1)
+            raise RuntimeError("connection refused")
+
+        def fake_wait(timeout=None):
+            if len(attempts) >= 25:
+                w._stop_event.set()
+
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch.object(
-                w, "_connect_and_subscribe", side_effect=RuntimeError("connection refused")
-            ),
-            patch.object(w._stop_event, "wait"),
-        ):  # skip real sleep
+            patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
+            patch.object(w._stop_event, "wait", side_effect=fake_wait),
+        ):
             w._run()
-        # after MAX_CONSEC_FAILURES=10 attempts it returns; stop_event not set
-        self.assertFalse(w._stop_event.is_set())
+        self.assertEqual(len(attempts), 25)
 
     def test_empty_recv_raises_with_exact_connection_error_text(self):
         w = self._make_watcher()
@@ -7321,23 +7319,60 @@ class TestRegistryWatcherRun(unittest.TestCase):
             )
         )
 
-    def test_give_up_logged_with_exact_warning_text_and_count(self):
+    def test_one_warning_after_the_tenth_failure_in_a_row(self):
         from nibe_ha_integration import HAEntityRegistryWatcher
 
         w = self._make_watcher()
+        attempts = []
+
+        def fake_connect(_token):
+            attempts.append(1)
+            raise RuntimeError("refused")
+
+        def fake_wait(timeout=None):
+            if len(attempts) >= 15:
+                w._stop_event.set()
+
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch.object(w, "_connect_and_subscribe", side_effect=RuntimeError("refused")),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
+            patch.object(w._stop_event, "wait", side_effect=fake_wait),
             self.assertLogs("nibe.registry", level="WARNING") as cm,
         ):
             w._run()
+        warned = [m for m in cm.output if "consecutive failures" in m]
+        self.assertEqual(len(warned), 1)
         expected = (
-            f"Registry watcher: {HAEntityRegistryWatcher._MAX_CONSEC_FAILURES} "
-            "consecutive failures — giving up. HA-side entity enable/disable "
-            "events will not be detected."
+            f"Registry watcher: {HAEntityRegistryWatcher._WARN_AFTER_FAILURES} "
+            "consecutive failures — HA-side entity enable/disable events will not be "
+            "detected until Home Assistant answers. Still retrying every "
+            f"{HAEntityRegistryWatcher._MAX_BACKOFF}s."
         )
-        self.assertTrue(any(msg.splitlines()[0].endswith(expected) for msg in cm.output))
+        self.assertTrue(warned[0].splitlines()[0].endswith(expected))
+
+    def test_a_reconnect_after_a_long_outage_is_logged(self):
+        w = self._make_watcher()
+        ws = MagicMock()
+        ws.recv.return_value = ""
+        attempts = []
+
+        def fake_connect(_token):
+            attempts.append(1)
+            if len(attempts) <= 10:
+                raise RuntimeError("refused")
+            w._stop_event.set()
+            return ws
+
+        with (
+            patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
+            patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
+            self.assertLogs("nibe.registry", level="INFO") as cm,
+        ):
+            w._run()
+        self.assertTrue(
+            any("reconnected after 10 failed attempts" in m for m in cm.output), cm.output
+        )
 
     def test_reconnect_warning_includes_the_real_exception_text(self):
         w = self._make_watcher()
@@ -7360,7 +7395,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         self.assertTrue(
             any(
                 "Registry watcher disconnected (specific reason) — reconnecting in " in msg
-                and "(failure 1/10)" in msg
+                and msg.endswith("(failure 1)")
                 for msg in cm.output
             )
         )
@@ -7384,11 +7419,10 @@ class TestRegistryWatcherRun(unittest.TestCase):
             mock_wait.side_effect = fake_wait
             w._run()
         mock_log.info.assert_called_once_with(
-            "Registry watcher disconnected (%s) — reconnecting in %ds (failure %d/%d)",
+            "Registry watcher disconnected (%s) — reconnecting in %ds (failure %d)",
             real_err,
             w._INITIAL_BACKOFF,
             1,
-            w._MAX_CONSEC_FAILURES,
         )
 
     def test_handle_event_error_warning_has_exact_text_and_real_exception(self):
@@ -7448,7 +7482,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
         ):  # skip real sleep
             w._run()
         self.assertEqual(call_count[0], 2)
@@ -7479,7 +7513,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
         ):
             w._run()
         self.assertEqual(inner_call[0], 1)  # recv called once before empty break
@@ -7491,8 +7525,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
         a bare `break` straight to the outer loop's immediate reconnect.
         Without this, a proxy that closes cleanly on every attempt (restart
         loop, rate-limiting, HA Core not yet ready at startup) spins in a
-        zero-delay reconnect loop that can never trip _MAX_CONSEC_FAILURES
-        and give up."""
+        zero-delay reconnect loop that never backs off."""
         w = self._make_watcher()
         ws = MagicMock()
         ws.recv.return_value = ""  # every connect's recv immediately closes
@@ -7502,7 +7535,7 @@ class TestRegistryWatcherRun(unittest.TestCase):
             patch.object(w._stop_event, "wait") as mock_wait,
         ):
             # Stop after a few reconnect attempts rather than running until
-            # _MAX_CONSEC_FAILURES (10) — set the stop event once we've seen
+            # the warning threshold (10) — set the stop event once we've seen
             # enough backoff waits to prove the throttle is engaged.
             def fake_wait(timeout=None):
                 if mock_wait.call_count >= 3:
@@ -7632,12 +7665,8 @@ class TestRegistryWatcherRun(unittest.TestCase):
 
     def test_consec_failures_resets_to_zero_on_reconnect_then_counts_again(self):
         """After a successful reconnect, consec_failures must reset to
-        exactly 0 — not some other fixed value. Pins the EXACT number of
-        post-reset failures tolerated before give-up (_MAX_CONSEC_FAILURES,
-        i.e. 10): a reset to 1 instead of 0 would give up one attempt
-        early, which a loose '>= budget' check wouldn't catch."""
-        from nibe_ha_integration import HAEntityRegistryWatcher
-
+        exactly 0 — not some other fixed value: the failure that follows it is
+        number 1 again."""
         w = self._make_watcher()
         ws = MagicMock()
         attempt = [0]
@@ -7648,21 +7677,23 @@ class TestRegistryWatcherRun(unittest.TestCase):
                 raise RuntimeError("first failure")
             if attempt[0] == 2:
                 return ws  # succeeds — must reset consec_failures to 0
+            if attempt[0] == 4:
+                w._stop_event.set()
             raise RuntimeError(f"failure after reset #{attempt[0]}")
 
         ws.recv.return_value = ""  # immediately disconnects after the success
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
+            patch("nibe_ha_integration.log_registry") as mock_log,
         ):
             w._run()
-        # Attempt 1: fails (consec_failures 0->1).
-        # Attempt 2: connect succeeds (resets consec_failures to 0), but its
-        # immediate empty recv() is itself a failure, bumping 0->1 again.
-        # Attempts 3..11 (9 more): each a fresh connect failure, bumping
-        # 1->10, at which point the give-up path returns without attempt 12.
-        self.assertEqual(attempt[0], 1 + HAEntityRegistryWatcher._MAX_CONSEC_FAILURES)
+        # Attempt 1 fails (0->1). Attempt 2 connects (reset to 0), but its
+        # immediate empty recv() is itself a failure (0->1 again). Attempt 3
+        # fails (1->2).
+        counts = [c.args[3] for c in mock_log.info.call_args_list if len(c.args) > 3]
+        self.assertEqual(counts, [1, 1, 2])
 
     def test_ping_timeout_uses_elapsed_time_not_sum(self):
         """The keepalive check must be `now - ping_sent_at` (elapsed time
@@ -8006,13 +8037,13 @@ class TestRegistryWatcherRun(unittest.TestCase):
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
             self.assertLogs("nibe.registry", level="INFO") as cm,
         ):
             w._run()
-        # Second reconnect warning must report "failure 2/10" — a `=1`
-        # mutation would report 1/10 again; a `-=1` would report -1/10.
-        self.assertTrue(any("failure 2/10" in msg for msg in cm.output))
+        # Second reconnect message must report "failure 2" — a `=1`
+        # mutation would report 1 again; a `-=1` would report -1.
+        self.assertTrue(any(msg.endswith("(failure 2)") for msg in cm.output))
 
     def test_handle_event_receives_empty_dict_default_when_event_key_absent(self):
         """msg.get('event', {}) must default to an empty dict — not None —
@@ -8181,7 +8212,7 @@ class TestHandleEventExceptionIsolation(unittest.TestCase):
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "the-real-token"}),
             patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
+            patch.object(w._stop_event, "wait", side_effect=_stop_after(w, 12)),
         ):
             w._run()
         self.assertTrue(captured)
@@ -8210,47 +8241,57 @@ class TestHandleEventExceptionIsolation(unittest.TestCase):
         # _INITIAL_BACKOFF=2, doubling: 2, 4, 8, ...
         self.assertEqual(waits, [2, 4, 8])
 
-    def test_backoff_sequence_caps_at_max_backoff_before_giving_up(self):
+    def test_backoff_sequence_caps_at_max_backoff(self):
         """The doubling-with-cap formula (backoff = min(backoff*2,
         _MAX_BACKOFF)) is only exercised up to 8s by the 3-step doubling
         test above — it never reaches _MAX_BACKOFF=300. With
         _INITIAL_BACKOFF=2, the cap is first hit on the 8th wait (256*2=512
-        > 300), so run the watcher through all 10 failures (the real
-        give-up threshold) and check every wait against a formula computed
+        > 300), so run the watcher through 10 failures and check every wait against a formula computed
         independently of the code under test, not read back from it."""
         w = self._make_watcher()
         waits = []
+
+        def record_wait(timeout=None):
+            waits.append(timeout)
+            if len(waits) >= 10:
+                w._stop_event.set()
+
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch.object(
                 w, "_connect_and_subscribe", side_effect=RuntimeError("connection refused")
             ),
-            patch.object(
-                w._stop_event, "wait", side_effect=lambda timeout=None: waits.append(timeout)
-            ),
+            patch.object(w._stop_event, "wait", side_effect=record_wait),
         ):
             w._run()
-        expected = [min(2 * (2**i), 300) for i in range(9)]
+        expected = [min(2 * (2**i), 300) for i in range(10)]
         self.assertEqual(waits, expected)
         self.assertEqual(waits[-1], 300, "backoff must be capped, not left to grow unbounded")
 
-    def test_gives_up_at_exactly_max_consec_failures_not_one_before(self):
-        """The give-up threshold is '>=' _MAX_CONSEC_FAILURES (10) — must
-        NOT give up after only 9 failures, and MUST give up at exactly 10."""
-        w = self._make_watcher()
-        attempts = []
+    def test_the_warning_comes_at_exactly_the_threshold_not_one_before(self):
+        """Nine failures in a row are not yet worth a warning; the tenth is."""
+        for stop_after, warned in ((9, False), (10, True)):
+            with self.subTest(stop_after=stop_after):
+                w = self._make_watcher()
+                attempts = []
 
-        def fake_connect(_token):
-            attempts.append(1)
-            raise RuntimeError("connection refused")
+                def fake_connect(_token, attempts=attempts):
+                    attempts.append(1)
+                    raise RuntimeError("connection refused")
 
-        with (
-            patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
-            patch.object(w._stop_event, "wait"),
-        ):
-            w._run()
-        self.assertEqual(len(attempts), 10)
+                def fake_wait(timeout=None, attempts=attempts, w=w, stop_after=stop_after):
+                    if len(attempts) >= stop_after:
+                        w._stop_event.set()
+
+                with (
+                    patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
+                    patch.object(w, "_connect_and_subscribe", side_effect=fake_connect),
+                    patch.object(w._stop_event, "wait", side_effect=fake_wait),
+                    patch("nibe_ha_integration.log_registry") as mock_log,
+                ):
+                    w._run()
+                self.assertEqual(len(attempts), stop_after)
+                self.assertEqual(mock_log.warning.called, warned)
 
 
 class TestRefreshRegistryAuthHandshake(unittest.TestCase):
@@ -10181,44 +10222,6 @@ class TestRunTestSuiteMainPaths(unittest.TestCase):
         attrs = self._attrs(mqtt_client)
         self.assertEqual(attrs["elapsed_s"], 240.0)
 
-    def test_html_report_gets_viewport_meta_and_widened_min_width(self):
-        """The HTML post-processing must inject a mobile viewport meta tag
-        right after the charset meta tag, and relax the desktop-oriented
-        800px min-width to 320px so the report is actually usable on a
-        phone — the two string literals involved (and the exact insertion
-        point) are load-bearing, not incidental."""
-        import threading
-        from unittest.mock import mock_open
-
-        import nibe_test_runner
-        from nibe_test_runner import run_test_suite
-
-        mqtt_client = MagicMock()
-        done_event = threading.Event()
-        done_event.set()
-        proc = MagicMock(returncode=0, stdout="1 passed in 0.1s", stderr="")
-        proc.communicate.return_value = ("1 passed in 0.1s", "")
-        original_html = (
-            '<html><head><meta charset="utf-8"/>'
-            "<style>.wrapper{min-width: 800px}</style></head><body></body></html>"
-        )
-        m = mock_open(read_data=original_html)
-        with (
-            patch("subprocess.Popen", return_value=proc),
-            patch.object(nibe_test_runner, "open", m, create=True),
-            patch("os.path.isfile", return_value=True),
-            patch("os.path.getsize", return_value=999),
-        ):
-            run_test_suite(mqtt_client, MagicMock(), MagicMock(), lambda: "http://ha", done_event)
-        written = "".join(c.args[0] for c in m().write.call_args_list)
-        self.assertIn(
-            '<meta charset="utf-8"/>\n'
-            '    <meta name="viewport" content="width=device-width, initial-scale=1"/>',
-            written,
-        )
-        self.assertIn("min-width: 320px", written)
-        self.assertNotIn("min-width: 800px", written)
-
     def test_timeout_attrs_exit_code_is_negative_one(self):
         import subprocess as _sp
 
@@ -11030,6 +11033,21 @@ class TestGetHaBaseUrl(unittest.TestCase):
     • Caches the result after first successful fetch
     """
 
+    def test_a_reply_cut_off_at_the_http_level_returns_empty_and_does_not_raise(self):
+        import http.client
+
+        import nibe_ha_integration as _hi
+
+        for exc in (http.client.IncompleteRead(b"", 5), http.client.BadStatusLine("x")):
+            with self.subTest(exc=type(exc).__name__):
+                _hi._ha_base_url = None
+                _hi._ha_base_url_retry_after = 0.0
+                with (
+                    patch.dict("os.environ", {"SUPERVISOR_TOKEN": "t"}),
+                    patch("urllib.request.urlopen", side_effect=exc),
+                ):
+                    self.assertEqual(_hi._get_ha_base_url(), "")
+
     def setUp(self):
         # Reset the module-level cache before each test
         import nibe_ha_integration as _hi
@@ -11215,11 +11233,11 @@ class TestGetHaBaseUrl(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_base_url
 
-        boundary = _time.time() + 10
+        boundary = _time.monotonic() + 10
         _hi._ha_base_url_retry_after = boundary
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=boundary),
+            patch("time.monotonic", return_value=boundary),
             self._mock_api({"internal_url": "http://192.168.1.10:8123"}) as mock_open,
         ):
             result = _get_ha_base_url()
@@ -11240,11 +11258,11 @@ class TestGetHaBaseUrl(unittest.TestCase):
         from nibe_ha_integration import _get_ha_base_url
 
         _hi._ha_base_url = None
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_base_url_retry_after = now - delta  # delta<0 => retry_after>now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             patch("urllib.request.urlopen") as mock_open,
         ):
             result = _get_ha_base_url()
@@ -11261,11 +11279,11 @@ class TestGetHaBaseUrl(unittest.TestCase):
         from nibe_ha_integration import _get_ha_base_url
 
         _hi._ha_base_url = None
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_base_url_retry_after = now - delta  # delta>=0 => retry_after<=now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             self._mock_api({"internal_url": "http://192.168.1.10:8123"}) as mock_open,
         ):
             result = _get_ha_base_url()
@@ -11328,6 +11346,23 @@ class TestGetHaLanguage(unittest.TestCase):
 
         _hi._ha_language = None
         _hi._ha_language_retry_after = 0.0
+
+    def test_a_reply_cut_off_at_the_http_level_returns_empty_and_does_not_raise(self):
+        """IncompleteRead and BadStatusLine are not OSErrors. This runs at
+        startup (load_config); it must never crash it."""
+        import http.client
+
+        import nibe_ha_integration as _hi
+
+        for exc in (http.client.IncompleteRead(b"", 5), http.client.BadStatusLine("x")):
+            with self.subTest(exc=type(exc).__name__):
+                _hi._ha_language = None
+                _hi._ha_language_retry_after = 0.0
+                with (
+                    patch.dict("os.environ", {"SUPERVISOR_TOKEN": "t"}),
+                    patch("urllib.request.urlopen", side_effect=exc),
+                ):
+                    self.assertEqual(_hi._get_ha_language(), "")
 
     def _mock_api(self, response_dict):
         mock_resp = MagicMock()
@@ -11438,7 +11473,7 @@ class TestGetHaLanguage(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_language
 
-        before = _time.time()
+        before = _time.monotonic()
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch("urllib.request.urlopen", side_effect=OSError("unreachable")),
@@ -11456,11 +11491,11 @@ class TestGetHaLanguage(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_language
 
-        boundary = _time.time() + 10
+        boundary = _time.monotonic() + 10
         _hi._ha_language_retry_after = boundary
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=boundary),
+            patch("time.monotonic", return_value=boundary),
             self._mock_api({"language": "fr"}) as mock_open,
         ):
             result = _get_ha_language()
@@ -11477,7 +11512,7 @@ class TestGetHaLanguage(unittest.TestCase):
         import nibe_ha_integration as _hi
         from nibe_ha_integration import _get_ha_language
 
-        _hi._ha_language_retry_after = _time.time() + 60  # well within cooldown
+        _hi._ha_language_retry_after = _time.monotonic() + 60  # well within cooldown
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
             patch("urllib.request.urlopen") as mock_open,
@@ -11500,11 +11535,11 @@ class TestGetHaLanguage(unittest.TestCase):
         from nibe_ha_integration import _get_ha_language
 
         _hi._ha_language = None  # @given re-invokes this body per example; setUp only runs once
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_language_retry_after = now - delta  # delta<0 => retry_after>now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             patch("urllib.request.urlopen") as mock_open,
         ):
             result = _get_ha_language()
@@ -11522,11 +11557,11 @@ class TestGetHaLanguage(unittest.TestCase):
         from nibe_ha_integration import _get_ha_language
 
         _hi._ha_language = None  # @given re-invokes this body per example; setUp only runs once
-        now = _time.time()
+        now = _time.monotonic()
         _hi._ha_language_retry_after = now - delta  # delta>=0 => retry_after<=now
         with (
             patch.dict("os.environ", {"SUPERVISOR_TOKEN": "tok"}),
-            patch("time.time", return_value=now),
+            patch("time.monotonic", return_value=now),
             self._mock_api({"language": "fr"}) as mock_open,
         ):
             result = _get_ha_language()
@@ -12213,6 +12248,86 @@ class TestHandleSnapshotCmd(unittest.TestCase):
             )
         )
 
+    def test_a_long_payload_is_not_echoed_to_the_log_at_its_full_length(self):
+        """The command topics are open to any MQTT client: a rejected command
+        is logged cut short, not at the length the sender chose."""
+        import json
+
+        long = "x" * 5000
+        for payload in (
+            {"action": long, "name": "a"},
+            {"action": "restore", "name": "a", "mode": long},
+        ):
+            with self.subTest(payload=list(payload)):
+                with (
+                    self.assertLogs("nibe.commands", level="ERROR") as cm,
+                    patch.object(self.em, "restore_snapshot", return_value=(True, "ok")),
+                ):
+                    self._send(payload)
+                self.assertTrue(all(len(line) < 400 for line in cm.output), cm.output)
+        msg = MagicMock()
+        msg.payload = json.dumps(long).encode()
+        from nibe_ha_integration import ManagementCommandHandler
+
+        handler = ManagementCommandHandler(self.em.mqtt, self.em, self.pub, self.exe)
+        with self.assertLogs("nibe.commands", level="ERROR") as cm:
+            handler._handle_snapshot_cmd(None, None, msg)
+        self.assertTrue(all(len(line) < 400 for line in cm.output), cm.output)
+
+    def test_a_long_enable_disable_or_smart_mode_payload_is_logged_cut_short(self):
+        from nibe_ha_integration import ManagementCommandHandler
+
+        handler = ManagementCommandHandler(self.em.mqtt, self.em, self.pub, self.exe)
+        for name in ("_handle_enable", "_handle_disable", "_handle_smart_mode"):
+            with self.subTest(handler=name):
+                msg = MagicMock()
+                msg.payload = b"9" * 5000 + b"x"
+                with self.assertLogs("nibe.commands", level="WARNING") as cm:
+                    getattr(handler, name)(None, None, msg)
+                    self.exe.shutdown(wait=True)
+                    import concurrent.futures
+
+                    self.exe = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+                    handler = ManagementCommandHandler(self.em.mqtt, self.em, self.pub, self.exe)
+                self.assertTrue(all(len(line) < 400 for line in cm.output), cm.output)
+
+    def test_a_name_longer_than_the_limit_is_ignored_for_every_action(self):
+        """No snapshot can have such a name; it must not be logged or echoed in
+        the result at the sender's length."""
+        for action in ("save", "restore", "delete"):
+            with self.subTest(action=action):
+                with (
+                    patch.object(self.em, "save_snapshot") as ms,
+                    patch.object(self.em, "restore_snapshot") as mr,
+                    patch.object(self.em, "delete_snapshot") as md,
+                    self.assertLogs("nibe.commands", level="ERROR"),
+                ):
+                    self._send({"action": action, "name": "x" * 41})
+                for m in (ms, mr, md):
+                    m.assert_not_called()
+                self.em.mqtt.publish.assert_not_called()
+
+    def test_a_name_of_exactly_the_limit_is_accepted(self):
+        with patch.object(self.em, "delete_snapshot", return_value=(True, "ok")) as md:
+            self._send({"action": "delete", "name": "x" * 40})
+        md.assert_called_once_with("x" * 40)
+
+    def test_fields_of_the_wrong_type_do_not_raise(self):
+        """A number or null where text belongs reads as missing, not as an
+        AttributeError with a traceback in the log."""
+        for payload in (
+            {"action": 5, "name": "Test"},
+            {"action": None, "name": None},
+            {"action": "restore", "name": "Test", "mode": 7},
+        ):
+            with self.subTest(payload=payload):
+                with (
+                    patch.object(self.em, "restore_snapshot", return_value=(True, "ok")),
+                    patch("nibe_ha_integration.log_commands.exception") as exc,
+                ):
+                    self._send(payload)
+                exc.assert_not_called()
+
     def test_successful_action_logs_final_result_line(self):
         with (
             patch.object(self.em, "save_snapshot", return_value=(True, "Saved as Test")),
@@ -12344,3 +12459,134 @@ class TestRegistryFetchOrdering(unittest.TestCase):
                 w.refresh_registry()
         self.assertIsNone(w.entity_id_for(1))
         self.assertEqual(w.entity_id_for(2), "sensor.nibe_2")
+
+
+class TestPublishReportAssets(unittest.TestCase):
+    """The test report is built in a work directory and only finished files
+    reach www/, so a Home Assistant backup never reads a half-written one."""
+
+    def test_the_stylesheet_is_copied_into_www_assets(self):
+        import os
+        import tempfile
+
+        from nibe_test_runner import _publish_report_assets
+
+        with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as www:
+            os.makedirs(os.path.join(work, "assets"))
+            with open(os.path.join(work, "assets", "style.css"), "w", encoding="utf-8") as f:
+                f.write("body{}")
+            _publish_report_assets(work, www)
+            with open(os.path.join(www, "assets", "style.css"), encoding="utf-8") as f:
+                self.assertEqual(f.read(), "body{}")
+            self.assertEqual(os.listdir(os.path.join(www, "assets")), ["style.css"])
+
+    def test_nothing_is_created_when_the_run_made_no_assets(self):
+        import os
+        import tempfile
+
+        from nibe_test_runner import _publish_report_assets
+
+        with tempfile.TemporaryDirectory() as work, tempfile.TemporaryDirectory() as www:
+            _publish_report_assets(work, www)
+            self.assertEqual(os.listdir(www), [])
+
+    def test_the_work_directory_is_removed_after_a_run(self):
+        import os
+        from unittest.mock import MagicMock, patch
+
+        import nibe_test_runner
+
+        made = []
+        real = nibe_test_runner.tempfile.mkdtemp
+
+        def spy(*a, **kw):
+            made.append(real(*a, **kw))
+            return made[-1]
+
+        with (
+            patch.object(nibe_test_runner.tempfile, "mkdtemp", side_effect=spy),
+            patch("subprocess.Popen") as popen,
+            patch("nibe_test_runner.atomic_write_text"),
+        ):
+            popen.return_value = MagicMock(returncode=0)
+            popen.return_value.communicate.return_value = ("", "")
+            nibe_test_runner.run_test_suite(
+                MagicMock(), MagicMock(), MagicMock(), lambda: "http://ha", MagicMock()
+            )
+        self.assertEqual(len(made), 1)
+        self.assertFalse(os.path.exists(made[0]))
+
+
+class TestReportPostProcessing(unittest.TestCase):
+    """The report pytest-html writes is rewritten for phones and published to
+    www/ whole. Real files in a temporary directory, so what is asserted is
+    the file a reader (or a backup) finds, not which calls made it."""
+
+    PYTEST_HTML = (
+        '<html><head><meta charset="utf-8"/>'
+        "<style>.container{min-width: 800px}</style></head><body>Prüfung ✓</body></html>"
+    )
+
+    def _run(self, pytest_writes=None):
+        import os
+        import tempfile
+        import threading
+
+        import nibe_test_runner
+
+        www = tempfile.mkdtemp()
+        self.addCleanup(__import__("shutil").rmtree, www, True)
+        published = os.path.join(www, "nibe_test_report.html")
+
+        def fake_popen(args, **kwargs):
+            if pytest_writes is not None:
+                html_path = next(a for a in args if a.startswith("--html="))[len("--html=") :]
+                os.makedirs(os.path.join(os.path.dirname(html_path), "assets"))
+                with open(html_path, "w", encoding="utf-8") as f:
+                    f.write(pytest_writes)
+                with open(
+                    os.path.join(os.path.dirname(html_path), "assets", "style.css"),
+                    "w",
+                    encoding="utf-8",
+                ) as f:
+                    f.write("body{}")
+            proc = MagicMock(returncode=0)
+            proc.communicate.return_value = ("1 passed in 0.1s", "")
+            return proc
+
+        done = threading.Event()
+        done.set()
+        with (
+            patch.object(nibe_test_runner, "_REPORT_PATH", published),
+            patch("subprocess.Popen", side_effect=fake_popen),
+        ):
+            nibe_test_runner.run_test_suite(
+                MagicMock(), MagicMock(), MagicMock(), lambda: "http://ha", done
+            )
+        return www, published
+
+    def test_the_published_report_has_the_viewport_tag_and_a_narrow_min_width(self):
+        _, published = self._run(self.PYTEST_HTML)
+        with open(published, encoding="utf-8") as f:
+            written = f.read()
+        self.assertEqual(
+            written,
+            '<html><head><meta charset="utf-8"/>\n'
+            '    <meta name="viewport" content="width=device-width, initial-scale=1"/>'
+            "<style>.container{min-width: 320px}</style></head><body>Prüfung ✓</body></html>",
+        )
+
+    def test_the_stylesheet_is_published_beside_it_and_nothing_else_is_left(self):
+        import os
+
+        www, _ = self._run(self.PYTEST_HTML)
+        self.assertEqual(sorted(os.listdir(www)), ["assets", "nibe_test_report.html"])
+        self.assertEqual(os.listdir(os.path.join(www, "assets")), ["style.css"])
+
+    def test_no_report_from_pytest_leaves_www_empty_and_warns_with_the_work_path(self):
+        import os
+
+        with self.assertLogs("nibe.commands", level="WARNING") as cm:
+            www, _ = self._run(None)
+        self.assertEqual(os.listdir(www), [])
+        self.assertTrue(any("HTML report not found at" in line for line in cm.output))

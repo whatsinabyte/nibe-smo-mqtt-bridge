@@ -131,10 +131,20 @@ class SystemDetection:
 
 
 def _present(code: object) -> int | None:
-    """The code as an int, or None when the point is absent or reads 0."""
-    if isinstance(code, bool) or not isinstance(code, int) or code == 0:
+    """The code as an int, or None when the point is absent, reads 0 or is
+    negative: a type code is a positive number, and a register's "not
+    available" reading (-32768) is not a type to report as unknown."""
+    if isinstance(code, bool) or not isinstance(code, int) or code <= 0:
         return None
     return code
+
+
+def _size(size: object) -> int | None:
+    """The compressor size as an int, or None when it is absent, 0 or
+    negative: a size is a positive number, and a register's "not available"
+    reading (-32768) must not end up in a name."""
+    present = _present(size)
+    return present if present is not None and present > 0 else None
 
 
 def _label(point_id: int, code: int | None) -> str | None:
@@ -146,7 +156,7 @@ def _label(point_id: int, code: int | None) -> str | None:
 def with_size(label: str, size: object) -> str:
     """The label with the compressor size added, "S2125" and 12 giving
     "S2125-12"; the label alone when no size is read."""
-    present = _present(size)
+    present = _size(size)
     return f"{label}-{present}" if present is not None else label
 
 
@@ -167,7 +177,7 @@ def detect_system(
     hp = _present(heat_pump_code)
     ctrl_label = _label(CONTROLLER_TYPE_POINT, ctrl)
     hp_label = _label(HEAT_PUMP_TYPE_POINT, hp)
-    hp_size = _present(heat_pump_size)
+    hp_size = _size(heat_pump_size)
     if hp_label is not None:
         hp_label = with_size(hp_label, hp_size)
 

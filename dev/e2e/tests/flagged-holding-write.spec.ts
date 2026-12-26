@@ -8,14 +8,18 @@ import { bridgeLogsSince, HA_URL, haWs, MQTT_CONTAINER } from './support/stack';
  * firmware flags the point isWritable false.
  *
  * The isWritable flag follows the register type everywhere except 17 holding
- * registers flagged false, 3478 "Reset alarm" among them — a button nobody
- * could press: the bridge refused every write locally ("Point 3478 is not
+ * registers flagged false, 4064 "Oper. mode" among them — a select nobody
+ * could change: the bridge refused every write locally ("Point 4064 is not
  * writable") without asking the controller. Writability now goes by register
  * type, and the controller's own per-point verdict decides. This harness's
  * mock answers flagged points with "error: read only value"; what's checked
  * here is that the write reaches it at all — and that the resulting
  * "Write Failed" message names the setting: it read the title from a key
- * entity_info never has, so it always said "point 3478 (point 3478)".
+ * entity_info never has, so it always said "point 4064 (point 4064)".
+ *
+ * (3478 "Reset alarm" used to be the point here, as a button. It is a
+ * read-only sensor now, as the controller refuses its write; no flagged
+ * holding register is a button any more, so this uses the select.)
  *
  * The press can wait in the bridge's write queue: writes run one at a time,
  * and a switch write from a spec just before may itself be waiting up to
@@ -23,7 +27,7 @@ import { bridgeLogsSince, HA_URL, haWs, MQTT_CONTAINER } from './support/stack';
  * The press and its alert are awaited that long.
  */
 
-const POINT_ID = 3478;
+const POINT_ID = 4064;
 
 async function haPost(token: string, path: string, data: object): Promise<void> {
   const ctx = await pwRequest.newContext();
@@ -40,7 +44,7 @@ async function entityId(token: string): Promise<string> {
   return (resp.result ?? []).find((e: any) => e.unique_id === `nibe_${POINT_ID}`)?.entity_id ?? '';
 }
 
-test('pressing a holding-register button flagged isWritable false asks the controller', async () => {
+test('changing a holding-register select flagged isWritable false asks the controller', async () => {
   test.setTimeout(300_000);
   const token = readToken();
   try {
@@ -55,8 +59,8 @@ test('pressing a holding-register button flagged isWritable false asks the contr
         message: `precondition: point ${POINT_ID} never got an HA entity`,
       })
       .not.toBe('');
-    expect(id.split('.')[0], 'precondition: not a button').toBe('button');
-    // A press before the bridge has published the button available (and
+    expect(id.split('.')[0], 'precondition: not a select').toBe('select');
+    // A write before the bridge has published the select available (and
     // subscribed to its command topic) is lost.
     await expect
       .poll(
@@ -80,10 +84,19 @@ test('pressing a holding-register button flagged isWritable false asks the contr
     let alertRaw = '';
     sub.stdout.on('data', (d) => (alertRaw += d));
     const alertDone = new Promise<void>((resolve) => sub.on('close', () => resolve()));
-    await new Promise((r) => setTimeout(r, 1500)); // subscribed before the press
+    await new Promise((r) => setTimeout(r, 1500)); // subscribed before the change
+
+    const ctx = await pwRequest.newContext();
+    const current = await ctx.get(`${HA_URL}/api/states/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    const body = await current.json();
+    await ctx.dispose();
+    const option = (body.attributes?.options ?? []).find((o: string) => o !== body.state);
+    expect(option, `precondition: ${id} offers no other option`).toBeTruthy();
 
     const since = new Date().toISOString();
-    await haPost(token, '/api/services/button/press', { entity_id: id });
+    await haPost(token, '/api/services/select/select_option', { entity_id: id, option });
     await expect
       .poll(
         () => {
@@ -95,7 +108,7 @@ test('pressing a holding-register button flagged isWritable false asks the contr
         {
           timeout: 120_000,
           message:
-            `the bridge refused the press of ${id} itself, from the firmware's isWritable flag, ` +
+            `the bridge refused the change of ${id} itself, from the firmware's isWritable flag, ` +
             'without asking the controller',
         }
       )
@@ -105,7 +118,7 @@ test('pressing a holding-register button flagged isWritable false asks the contr
     const alert = alertRaw.trim() ? JSON.parse(alertRaw.trim()) : null;
     expect(alert, 'precondition: no bridge alert for the failed write').not.toBeNull();
     expect(alert.message, 'the "Write Failed" message does not name the setting').toContain(
-      'Reset alarm'
+      'Oper. mode'
     );
   } finally {
     await haPost(token, '/api/services/mqtt/publish', {

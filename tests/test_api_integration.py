@@ -780,6 +780,8 @@ class TestRealMisbehaviourAgainstARealServer:
         otherwise-200 response. request()'s broad except clause around
         json.loads() is proven here against real invalid bytes read off a
         real socket, not a mocked json.loads() raising on command."""
+        # Twice: the first attempt is retried once.
+        stub_device.queue(_QueuedResponse(200, body=b"{not valid json"))
         stub_device.queue(_QueuedResponse(200, body=b"{not valid json"))
         client = _client(stub_device)
         assert client.fetch_device_info() is None
@@ -811,6 +813,7 @@ class TestRealMisbehaviourAgainstARealServer:
         before the connection dies mid-headers -- a different point in
         urllib's own response-parsing state machine, exercised here against
         a real half-sent response rather than a mocked one."""
+        stub_device.queue(_QueuedResponse(close_after_status_line=True))
         stub_device.queue(_QueuedResponse(close_after_status_line=True))
         client = _client(stub_device)
         assert client.fetch_device_info() is None

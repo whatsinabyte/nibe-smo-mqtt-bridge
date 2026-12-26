@@ -95,7 +95,7 @@ if $DOCTOR; then
     # kind this linter flags by default. Only checks this repo's own
     # scripts, not vendored/node_modules content.
     if command -v shellcheck >/dev/null 2>&1; then
-        start_check "shellcheck"  shellcheck run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh
+        start_check "shellcheck"  shellcheck run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh dev/e2e/preflight.sh dev/e2e/run-nightly.sh
     else
         echo "--- shellcheck ---"
         echo "shellcheck not installed — skipping (MacPorts: sudo port install shellcheck)"

@@ -36,6 +36,7 @@ if TYPE_CHECKING:
     from nibe_dynamic_map import DynamicPointMap
     from nibe_entity_manager import EntityManager
     from nibe_ha_integration import HAEntityRegistryWatcher
+    from nibe_mqtt_publisher import MqttDiscoveryPublisher
 
 log_startup = logging.getLogger("nibe.startup")
 
@@ -1172,10 +1173,7 @@ def _build_menu_dashboard_config(
                      is applied. Points a menu lists that are not enabled
                      show as "not enabled".
     """
-    if not debug_mode:
-        if controller_family is not None:
-            menu_structure = _filter_menu_structure_by_family(menu_structure, controller_family)
-        menu_structure = filter_menu_structure_by_accessories(menu_structure, bulk_data)
+    menu_structure = _shown_menu_structure(menu_structure, controller_family, bulk_data, debug_mode)
 
     views = []
     included_menus = []
@@ -1242,6 +1240,59 @@ def _build_menu_dashboard_config(
             views.append(unplaced_view)
 
     return {"views": views}
+
+
+def _shown_menu_structure(
+    menu_structure: list,
+    controller_family: str | None,
+    bulk_data: dict[int, dict] | None,
+    debug_mode: bool,
+) -> list:
+    """The menus the dashboard shows: the structure without the menus of
+    the other hardware family and without the accessories that are not
+    installed. debug_mode shows everything. Shared by the dashboard and by
+    _build_point_menu_links, so a link never leads to a menu that is not
+    there."""
+    if debug_mode:
+        return menu_structure
+    if controller_family is not None:
+        menu_structure = _filter_menu_structure_by_family(menu_structure, controller_family)
+    return filter_menu_structure_by_accessories(menu_structure, bulk_data)
+
+
+def _build_point_menu_links(menus: list, view_paths: set[str]) -> dict[int, list[dict]]:
+    """For each point, the menus it is listed in, each with the dashboard
+    view that shows it: {point_id: [{"menu", "title", "path"}]}.
+
+    A menu inside an unsplit menu has no view of its own; its link goes to
+    the longest dotted prefix of its id that does (see _resolve_view_id),
+    like the cross-references between menus do. A menu none of whose
+    prefixes is a built view (view_paths) gets no link.
+    """
+    known = {path.removeprefix("menu-").replace("-", ".") for path in view_paths}
+    links: dict[int, list[dict]] = {}
+
+    def _walk(items: list) -> None:
+        for menu in items:
+            menu_id = str(menu["id"])
+            view_id = _resolve_view_id(menu_id, known)
+            for setting in menu.get("settings", []):
+                point_id = setting.get("point_id")
+                if point_id is None or view_id is None:
+                    continue
+                entry = links.setdefault(point_id, [])
+                if all(e["menu"] != menu_id for e in entry):
+                    entry.append(
+                        {
+                            "menu": menu_id,
+                            "title": menu["title"],
+                            "path": f"menu-{view_id.replace('.', '-')}",
+                        }
+                    )
+            _walk(menu.get("submenus", []))
+
+    _walk(menus)
+    return links
 
 
 def _filter_menu_structure_by_family(menus: list, controller_family: str) -> list:
@@ -1579,6 +1630,25 @@ def _setup_menu_dashboard_build(
         # pragma: no mutate end
         return False
 
+    # Tell the Entity Manager card where each point is shown, so its Menu
+    # button can jump there. The dashboard is saved either way: a failure
+    # here costs the card its Menu buttons until the next build, not the
+    # dashboard.
+    try:
+        entity_manager._pub.publish_menu_links(
+            _MENU_DASHBOARD_SLUG,
+            _build_point_menu_links(
+                _shown_menu_structure(
+                    menu_structure, controller_family, bulk_data_snapshot, debug_mode
+                ),
+                {view["path"] for view in dashboard_config["views"] if view.get("path")},
+            ),
+        )
+    except Exception as e:  # noqa: BLE001 — best-effort; logged, the dashboard must still be saved
+        # pragma: no mutate start
+        log_startup.warning("Could not publish the menu links for the card: %s", e)
+        # pragma: no mutate end
+
     # Open a fresh WebSocket NOW — after the registry wait — so the connection
     # is live when the Lovelace API calls below use it. Opening it before the
     # wait caused the Supervisor to close it as idle during the wait period,
@@ -1902,6 +1972,14 @@ def _setup_lovelace_resource(ws: Any, next_id: Callable[[], int], versioned_url:
     Returns whether Lovelace now serves versioned_url.
     """
     resp = _ws_call(ws, next_id(), {"type": "lovelace/resources/list"})
+    if not resp.get("success"):
+        # Without the list there is no telling whether the card is already
+        # registered; creating one anyway would add a duplicate (which is
+        # what breaks Safari). The next start tries again.
+        # pragma: no mutate start
+        log_startup.warning("Lovelace resource list failed — not registering the card: %s", resp)
+        # pragma: no mutate end
+        return False
     resources = resp.get("result", [])
 
     # Find all existing registrations for this card (duplicates cause
@@ -2174,10 +2252,10 @@ def _ws_call(ws: Any, msg_id: int, payload: dict, timeout: int = 10) -> dict:
     except Exception as e:  # noqa: BLE001 — best-effort I/O/network op; logged and degrades gracefully
         log_startup.debug("_ws_call: send failed (id=%s): %s", msg_id, e)  # pragma: no mutate
         return {}
-    deadline = time.time() + timeout
+    deadline = time.monotonic() + timeout
     try:
         while True:
-            remaining = deadline - time.time()
+            remaining = deadline - time.monotonic()
             if remaining <= 0:
                 break
             ws.settimeout(remaining)
@@ -2724,7 +2802,12 @@ def teardown_lovelace(remove_frontend: bool) -> None:
     _teardown_lovelace(remove_frontend)
 
 
-def remove_menu_dashboard() -> None:
+def remove_menu_dashboard(publisher: "MqttDiscoveryPublisher | None" = None) -> None:
     """Remove the Nibe Menus dashboard if present. Idempotent; safe to call
-    on every non-menus-mode startup — see _remove_menu_dashboard()."""
+    on every non-menus-mode startup — see _remove_menu_dashboard().
+
+    With a publisher, also clears the menu links a run in menus mode left
+    retained: with no dashboard the card has no Menu buttons to show."""
     _remove_menu_dashboard()
+    if publisher is not None:
+        publisher.publish_menu_links("", {})

@@ -1,0 +1,65 @@
+{
+  "_about": "WARNING and ERROR lines the bridge is expected to log during an e2e run, each with the reason. See log-hygiene.ts. Add a line only for behaviour a spec causes on purpose; a line nobody expects is a defect or is logged at too high a level.",
+  "allowed": [
+    {
+      "pattern": "^TLS: Certificate verification disabled",
+      "why": "The mock controller serves a self-signed certificate and the harness sets no CA."
+    },
+    {
+      "pattern": "^MQTT broker connected without credentials",
+      "why": "The harness broker allows anonymous clients."
+    },
+    {
+      "pattern": "^Lovelace resource (updated|created) failed",
+      "why": "The harness runs Home Assistant's Lovelace in YAML mode, which has no resource commands; the card is seeded in configuration.yaml instead (ha-seed/configuration.yaml)."
+    },
+    {
+      "pattern": "^Serial number not available",
+      "why": "The mock controller sends no serial number."
+    },
+    {
+      "pattern": "^Request to .* failed: .* — (retrying with backoff|giving up)$",
+      "why": "Specs stop the mock API on purpose to test an unreachable controller."
+    },
+    {
+      "pattern": "^Bulk fetch returned an unexpected response type",
+      "why": "The poll that meets a stopped mock API."
+    },
+    {
+      "pattern": "^(Cannot reach Nibe API at startup|Initial point discovery failed|Initial discovery failed)",
+      "why": "A bridge started on purpose while the mock API is stopped."
+    },
+    {
+      "pattern": "^Write rejected for point \\d+: register is read-only|^\\[[0-9a-f]+\\] Write failed for point \\d+",
+      "why": "The mock refuses writes to points the firmware flags isWritable false, as a real controller does; flagged-holding-write.spec.ts sends one."
+    },
+    {
+      "pattern": "^(handle_enable|handle_disable): invalid point id|^snapshot_cmd: |^Invalid smart mode value|^Unhandled exception in management command handler",
+      "why": "Specs feed the command topics malformed input on purpose and expect the bridge to survive it."
+    },
+    {
+      "pattern": "^HTTP 500 from .* — (retrying with backoff|giving up)$",
+      "why": "dynamic-learning-scenarios.spec.ts makes the mock answer a poll with HTTP 500 on purpose."
+    },
+    {
+      "pattern": "^Could not fetch entity registry \\(timeout or error\\)",
+      "why": "Specs recreate Home Assistant (bridge-dashboard-recovery, card-self-refresh) while the registry watcher is fetching, which gives an empty reply."
+    },
+    {
+      "pattern": "^Point \\d+ \\(.*\\): value -?\\d+ is not one of its select options — publishing unavailable",
+      "why": "select-unknown-value.spec.ts serves a value no option names, to check the entity goes unavailable and recovers."
+    },
+    {
+      "pattern": "^MQTT disconnected from .* — paho will reconnect automatically",
+      "why": "Specs restart the broker (broker-state-loss and others) while the bridge is connected."
+    },
+    {
+      "pattern": "^Device mode \\w+ failed: HTTP 404",
+      "why": "The mock controller has no device-mode endpoint; mqtt-callback-robustness.spec.ts sends the aid mode switch a command."
+    },
+    {
+      "pattern": "^\\[[0-9a-f]+\\] Number out of range: ",
+      "why": "write-round-trip.spec.ts publishes an out-of-range number to a command topic, as any MQTT client could, and expects it refused."
+    }
+  ]
+}

@@ -200,7 +200,7 @@ To verify it instead, save the controller's certificate in Home Assistant's conf
 openssl s_client -connect <controller>:8443 -showcerts </dev/null | openssl x509 > /config/nibe-ca.pem
 ```
 
-Then set `nibe_ca_cert` to `/homeassistant/nibe-ca.pem`: the bridge sees the config folder as `/homeassistant`. It has no access to `/ssl`. At startup the log says "verification enabled, pinned to the device certificate". If the file isn't found, the log says that `nibe_ca_cert` was not found and the add-on stops: it doesn't fall back to an unverified connection. Correct the path, or clear the option to connect without verification.
+Then set `nibe_ca_cert` to `/homeassistant/nibe-ca.pem`: the bridge sees the config folder as `/homeassistant`. It has no access to `/ssl`. At startup the log says "verification enabled, pinned to the device certificate". If the file isn't found, the log says that `nibe_ca_cert` was not found and the add-on stops: it doesn't fall back to an unverified connection. The same happens when the path can't be read, for example a folder. Correct the path, or clear the option to connect without verification.
 
 Check the fingerprint (`openssl x509 -in /config/nibe-ca.pem -noout -fingerprint -sha256`) against one taken from a second machine or a known-good moment. The bridge then pins that exact certificate: any other certificate fails the handshake. The hostname check is skipped, because the certificate names neither the host name nor the IP address. The "Test API Connection" button verifies it the same way. If the controller makes a new certificate (for example after a factory reset, or when the old one expires), the bridge stops reaching the API until you save the new one. A CA certificate, or a certificate that does carry a subject alternative name, keeps full hostname checking.
 
@@ -582,14 +582,19 @@ If you manually delete the Nibe Bridge dashboard, restart the app — it recreat
 - **Filters** — by type, status (enabled/disabled), and access (writable/read-only)
 - **Sorting** — click any column header; click again to reverse
 - **Enable / disable** — individually or in bulk via checkboxes
-- **Entity details** — full metadata including Modbus register, unit, value range, divisor, factory default, and last metadata update time
+- **Entity details** — tap a row (or card on a phone) for the full metadata: Modbus register, unit, value range, divisor, factory default, and last metadata update time
+- **Menu button** — in `menus` mode, a point that is on the Nibe Menus dashboard has a **Menu** button that jumps to its menu there. A point in several menus (about one in twenty) shows **Menu ▾**, which lists them; the details also say where it is found. Handy when you know a setting but not which menu it is in: search for it by name, then tap Menu. A menu your system does not show (the other hardware family, an accessory that is not added) gets no link. Points the dashboard adds below a controlling switch have no Menu button
 - **Writable badge** — entities that accept write commands are marked; changes go directly to the controller
 - **Changelog** — badge shows unread events: points the controller showed or hid (each identifying the controlling register that caused the change, where known), and firmware updates
 - **Mobile layout** — card-based view with larger touch targets on small screens
 
 ![Entity Manager card searching for "degree"](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search.png)
 
-The **Details** button opens the full metadata of a data point:
+In `menus` mode each row has a **Menu** button. A point that is in several menus shows **Menu ▾**, and tapping it lists them:
+
+![The Menu button of Degree minutes, listing the three menus it is in](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-menu-list.png)
+
+Tapping a row opens the full metadata of a data point, with the menus it is found in:
 
 ![Entity details of the outdoor temperature](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-details.png)
 
@@ -644,7 +649,7 @@ A snapshot saves your current set of enabled entities under a name. Restore it l
 
 ### Saving a snapshot
 
-Open the Entity Manager card and click **Snapshots** in the toolbar. Enter a name and click **Save**. The bridge stores the current enabled point IDs, the timestamp, and the applied mode at save time. Up to 10 snapshots can be saved; saving with an existing name replaces that snapshot.
+Open the Entity Manager card and click **Snapshots** in the toolbar. Enter a name (up to 40 characters) and click **Save**. The bridge stores the current enabled point IDs, the timestamp, and the applied mode at save time. Up to 10 snapshots can be saved; saving with an existing name replaces that snapshot.
 
 ### Restoring a snapshot
 

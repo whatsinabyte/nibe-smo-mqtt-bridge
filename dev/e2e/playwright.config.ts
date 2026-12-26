@@ -26,6 +26,7 @@ export default defineConfig({
     ['list'],
     ['./tests/support/duration-reporter.ts'],
     ['./tests/support/bridge-log-reporter.ts'],
+    ['./tests/support/log-hygiene-reporter.ts'],
   ],
   use: {
     baseURL: stackEnv(STACK).HA_URL,

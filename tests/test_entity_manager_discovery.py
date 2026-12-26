@@ -1048,6 +1048,19 @@ class TestRestoreFromMqtt(unittest.TestCase):
         em.restore_from_mqtt()
         self.assertNotIn(999, em.mqtt_enabled_points)
 
+    def test_points_without_metadata_are_not_a_warning(self):
+        """With the controller unreachable at startup every point lacks
+        metadata, and a point a firmware update removed does too: each is
+        logged on its own, and nobody has anything to act on, so the summary
+        is not a WARNING."""
+        em = self._make_em_with_points([100])
+        em.mqtt_enabled_points.update({100, 999})
+        em._pub.publish_entity_discovery.return_value = self._entity_info(100)
+        with self.assertLogs("nibe.restore", level="INFO") as logs:
+            em.restore_from_mqtt()
+        self.assertFalse([r for r in logs.records if r.levelname in ("WARNING", "ERROR")])
+        self.assertIn("1 point(s) had no metadata", "\n".join(logs.output))
+
     def test_missing_point_does_not_abort_restoring_later_points(self):
         """A point with no metadata must be skipped (`continue`), not abort
         the whole restore loop (`break`) — every other valid point in
@@ -2101,3 +2114,31 @@ class TestRawApiResponseToFinalDiscoveryPayload(unittest.TestCase):
         # config scaled, not as the raw un-divided integers.
         self.assertEqual(published_config["min"], 5.0)
         self.assertEqual(published_config["max"], 30.0)
+
+
+class TestMarkRetainedUnavailable(unittest.TestCase):
+    """MqttDiscoveryPublisher.mark_retained_unavailable: the entities found on
+    the broker at startup are announced offline."""
+
+    def test_publishes_offline_under_each_retained_domain(self):
+        from nibe_mqtt_publisher import MqttDiscoveryPublisher
+
+        mqtt = MagicMock()
+        pub = MqttDiscoveryPublisher(mqtt, {}, "dev", "Dev")
+        pub.seed_entity_type_from_retained(7, "sensor")
+        pub.seed_entity_type_from_retained(7, "binary_sensor")
+        pub.seed_entity_type_from_retained(9, "switch")
+        count = pub.mark_retained_unavailable([7, 9, 11])  # 11: nothing retained
+        self.assertEqual(count, 3)
+        self.assertEqual(
+            sorted(c.args for c in mqtt.publish.call_args_list),
+            sorted(
+                [
+                    ("homeassistant/binary_sensor/nibe_7/available", "offline"),
+                    ("homeassistant/sensor/nibe_7/available", "offline"),
+                    ("homeassistant/switch/nibe_9/available", "offline"),
+                ]
+            ),
+        )
+        for call in mqtt.publish.call_args_list:
+            self.assertTrue(call.kwargs["retain"])

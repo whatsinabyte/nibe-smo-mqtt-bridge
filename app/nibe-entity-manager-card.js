@@ -25,6 +25,9 @@
  *     nibe/browser/changelog/history Retained full changelog (gzip-compressed).
  *                                    Payload prefixed with "gzip1:" + gzip bytes.
  *     nibe/browser/changelog/unread  Retained unread count for the badge.
+ *     nibe/browser/menu_links        Retained: for each point, the menus of the Nibe
+ *                                    Menus dashboard it is shown in (empty outside
+ *                                    "menus" mode). Drives the Menu button.
  *
  *   Published (write, via HA mqtt.publish service):
  *     homeassistant/text/nibe_enable_entity/set   Point ID to enable.
@@ -139,11 +142,28 @@ class NibeEntityManager extends HTMLElement {
     // enabled_state (message delivery order is not guaranteed).
     this._lastKnownEnabledPoints = null;
 
+    // Where each point sits on the Nibe Menus dashboard, from
+    // nibe/browser/menu_links: point id -> [{menu, title, path}]. Empty
+    // outside "menus" mode, where that dashboard does not exist.
+    this.menuLinks = new Map();
+    this.menuSlug = '';
+
     this._hass = null;
     this.eventListenersSet = false;
     this._openModalId = null;  // tracks which modal is currently visible
 
     this.attachShadow({ mode: 'open' });
+
+    // Any link to a menu (in the menu choice or the details) jumps within
+    // Home Assistant instead of reloading the page. Registered once, here,
+    // on the shadow root itself: it survives a re-render, so setting it up
+    // with the other listeners would add another copy on every setConfig().
+    this.shadowRoot.addEventListener('click', (e) => {
+      const link = e.target.closest('[data-menu-path]');
+      if (!link) return;
+      e.preventDefault();
+      this._goToMenu(link.dataset.menuPath);
+    });
 
     this.mqttSetupDone = false;
     this.showMobileFilters = false;
@@ -780,6 +800,20 @@ class NibeEntityManager extends HTMLElement {
           word-break: break-word;
         }
 
+        .menu-choices {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+        }
+        .menu-choice {
+          color: var(--primary-color, #03a9f4);
+          text-decoration: none;
+        }
+        .menu-choices .menu-choice {
+          padding: 10px 12px;
+          border: 1px solid var(--divider-color, #ddd);
+          border-radius: 6px;
+        }
         .actions-container {
             display: flex;
             gap: 6px;
@@ -1146,6 +1180,16 @@ class NibeEntityManager extends HTMLElement {
         </div>
       </div>
 
+      <div class="modal" id="menu-modal">
+        <div class="modal-content">
+          <div class="modal-header">
+            <h2 class="modal-title">Menus</h2>
+            <button class="modal-close" id="close-menu">&times;</button>
+          </div>
+          <div class="modal-body" id="menu-content"></div>
+        </div>
+      </div>
+
       <div class="modal" id="details-modal">
         <div class="modal-content">
           <div class="modal-header">
@@ -1255,7 +1299,8 @@ class NibeEntityManager extends HTMLElement {
       'prev-page':        () => this.previousPage(),
       'next-page':        () => this.nextPage(),
       'close-changelog':  () => this.hideModal('changelog-modal'),
-      'close-details':    () => this.hideModal('details-modal')
+      'close-details':    () => this.hideModal('details-modal'),
+      'close-menu':       () => this.hideModal('menu-modal')
     };
 
     Object.entries(buttons).forEach(([id, handler]) => {
@@ -1514,6 +1559,10 @@ class NibeEntityManager extends HTMLElement {
         this._hass.connection.subscribeMessage(
           (msg) => this.handleCardVersionMessage(msg),
           { type: 'mqtt/subscribe', topic: 'nibe/browser/card_version' }
+        ),
+        this._hass.connection.subscribeMessage(
+          (msg) => this.handleMenuLinksMessage(msg),
+          { type: 'mqtt/subscribe', topic: 'nibe/browser/menu_links' }
         )
       );
 
@@ -2514,10 +2563,7 @@ class NibeEntityManager extends HTMLElement {
                    data-id="${entity.id}"
                    title="Enable this entity">Enable</button>`
             }
-            <button class="button-fixed button-fixed-secondary"
-                    data-action="details"
-                    data-id="${entity.id}"
-                    title="View entity details">Details</button>
+            ${this._menuButtonHtml(entity, 'button-fixed button-fixed-secondary')}
           </div>
         </td>
       </tr>
@@ -2587,9 +2633,7 @@ class NibeEntityManager extends HTMLElement {
                  data-action="enable"
                  data-id="${entity.id}">Enable</button>`
           }
-          <button class="card-button card-button-secondary"
-                  data-action="details"
-                  data-id="${entity.id}">Details</button>
+          ${this._menuButtonHtml(entity, 'card-button card-button-secondary')}
         </div>
       </div>
     `).join('');
@@ -2633,8 +2677,8 @@ class NibeEntityManager extends HTMLElement {
           case 'disable':
             this.disableEntities([pointId]);
             break;
-          case 'details':
-            this.showEntityDetails(pointId);
+          case 'menu':
+            this._openMenuLinks(pointId);
             break;
         }
       });
@@ -2698,7 +2742,7 @@ class NibeEntityManager extends HTMLElement {
         switch (action) {
           case 'enable':  this.enableEntities([pointId]);  break;
           case 'disable': this.disableEntities([pointId]); break;
-          case 'details': this.showEntityDetails(pointId); break;
+          case 'menu':    this._openMenuLinks(pointId);    break;
         }
       });
     });
@@ -2913,6 +2957,14 @@ class NibeEntityManager extends HTMLElement {
           <div class="detail-label">Title</div>
           <div class="detail-value">${this._esc(entity.title)}</div>
         </div>
+        ${this._menuLinksFor(entity.id).length ? `
+        <div class="detail-row">
+          <div class="detail-label">Found in</div>
+          <div class="detail-value">
+            ${this._menuLinksFor(entity.id).map(l => `<a class="menu-choice" href="${this._esc(this._menuUrl(l.path))}" data-menu-path="${this._esc(l.path)}">Menu ${this._esc(l.menu)} – ${this._esc(l.title)}</a>`).join('<br>')}
+          </div>
+        </div>
+        ` : ''}
         <div class="detail-row">
           <div class="detail-label">Description</div>
           <div class="detail-value" style="font-style: italic;">${entity.description ? this._esc(entity.description) : 'No description'}</div>
@@ -3112,6 +3164,109 @@ class NibeEntityManager extends HTMLElement {
     if (this._openModalId === 'snapshots-modal') {
       this._renderSnapshotsList();
     }
+  }
+
+  /**
+   * Handle the retained nibe/browser/menu_links message: for each point, the
+   * menus of the Nibe Menus dashboard it is shown in.
+   *
+   * Payload: {"slug": "nibe-menus", "links": {"606": [{"menu": "3.1.12",
+   * "title": "...", "path": "menu-3"}]}}. An empty "links" (or a payload
+   * that cannot be read) means no dashboard, so no Menu buttons. The slug
+   * and each path become part of a URL, so anything but letters, digits,
+   * hyphens and underscores is dropped.
+   */
+  handleMenuLinksMessage(msg) {
+    const safe = /^[A-Za-z0-9_-]+$/;
+    const links = new Map();
+    let slug = '';
+    try {
+      const payload = typeof msg.payload === 'string'
+                      ? msg.payload
+                      : new TextDecoder().decode(msg.payload);
+      const data = JSON.parse(payload);
+      if (typeof data.slug === 'string' && safe.test(data.slug)) slug = data.slug;
+      if (slug) {
+        Object.entries(data.links || {}).forEach(([key, menus]) => {
+          if (!/^\d+$/.test(key)) return;
+          const pointId = Number(key);
+          const valid = (Array.isArray(menus) ? menus : []).filter(
+            m => m && typeof m.path === 'string' && safe.test(m.path)
+          ).map(m => ({
+            menu: String(m.menu ?? ''),
+            title: String(m.title ?? ''),
+            path: m.path,
+          }));
+          if (valid.length) links.set(pointId, valid);
+        });
+      }
+    } catch {
+      links.clear();
+    }
+    this.menuLinks = links;
+    this.menuSlug = links.size ? slug : '';
+    this.updateTable();
+  }
+
+  /** Menu links of a point, or an empty list. */
+  _menuLinksFor(pointId) {
+    return this.menuLinks.get(pointId) || [];
+  }
+
+  /**
+   * The "Menu" button of a row or card: nothing when the point is in no
+   * menu of the dashboard, a button that jumps straight there when it is in
+   * one, and a button that offers the choice when it is in several.
+   */
+  _menuButtonHtml(entity, buttonClass) {
+    const links = this._menuLinksFor(entity.id);
+    if (!links.length) return '';
+    const title = links.length === 1
+      ? `Open menu ${links[0].menu} ${links[0].title}`
+      : 'Choose the menu to open';
+    return `<button class="${buttonClass}"
+                data-action="menu"
+                data-id="${entity.id}"
+                title="${this._esc(title)}">Menu${links.length > 1 ? ' ▾' : ''}</button>`;
+  }
+
+  /** The Menu button was pressed: jump, or let the user choose. */
+  _openMenuLinks(pointId) {
+    const links = this._menuLinksFor(pointId);
+    if (links.length === 1) {
+      this._goToMenu(links[0].path);
+    } else if (links.length > 1) {
+      this._showMenuChoice(pointId, links);
+    }
+  }
+
+  /** A small list of the menus a point is in, each one a link. */
+  _showMenuChoice(pointId, links) {
+    const entity = this.entities.get(pointId);
+    const items = links.map(l => `
+      <a class="menu-choice" href="${this._esc(this._menuUrl(l.path))}"
+         data-menu-path="${this._esc(l.path)}">Menu ${this._esc(l.menu)} – ${this._esc(l.title)}</a>
+    `).join('');
+    this.setModalContent(
+      'menu-modal',
+      entity ? entity.title : 'Menus',
+      `<div class="menu-choices">${items}</div>`
+    );
+    this.showModal('menu-modal');
+  }
+
+  _menuUrl(path) {
+    return `/${this.menuSlug}/${path}`;
+  }
+
+  /**
+   * Open a view of the Nibe Menus dashboard the way Home Assistant itself
+   * navigates: push the path and announce it with a location-changed event.
+   */
+  _goToMenu(path) {
+    if (this._openModalId) this.hideModal(this._openModalId);
+    window.history.pushState(null, '', this._menuUrl(path));
+    window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: false } }));
   }
 
   handleAppliedModeMessage(msg) {

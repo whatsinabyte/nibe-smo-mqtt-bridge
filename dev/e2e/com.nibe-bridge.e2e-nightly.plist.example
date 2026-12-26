@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Example launchd agent for dev/e2e/run-nightly.sh. Not installed by anything.
+  Replace REPO with the absolute path of this repository, then see README.md,
+  "Nightly run on a Mac that sleeps".
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.nibe-bridge.e2e-nightly</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>REPO/dev/e2e/run-nightly.sh</string>
+    </array>
+    <!-- 03:00 daily; the Mac is woken at 02:55 by `pmset repeat`. -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>3</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>/tmp/nibe-e2e-nightly.out</string>
+    <key>StandardErrorPath</key>
+    <string>/tmp/nibe-e2e-nightly.err</string>
+</dict>
+</plist>

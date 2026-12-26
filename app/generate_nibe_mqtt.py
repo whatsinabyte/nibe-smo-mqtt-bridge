@@ -114,7 +114,7 @@ from nibe_mqtt_publisher import (
 )
 from nibe_system_detection import family_from_model_name
 from nibe_test_runner import abort_test_suite
-from nibe_utils import TLS_COMPAT_CIPHERS, atomic_write_text, device_cert_name
+from nibe_utils import TLS_COMPAT_CIPHERS, as_object, atomic_write_text, device_cert_name
 
 # ============================================================================
 # BRIDGE VERSION
@@ -275,8 +275,24 @@ def load_config(cli_args: argparse.Namespace | None = None) -> BridgeConfig:
         return str(v) if v else None
 
     def _opt_int(options: dict, key: str) -> int | None:
+        """The option as a whole number, or None when absent or not one.
+
+        A value that is not a number is ignored with a warning, never raised:
+        the options are read in one block, and an error there would drop every
+        option after it — among them the TLS settings, which would then read
+        as "not configured" and connect unverified and unencrypted. Home
+        Assistant validates the file against config.yaml's schema; a file
+        written by hand (a standalone container) is not.
+        """
         v = options.get(key)
-        return int(str(v)) if v is not None else None
+        if v is None:
+            return None
+        try:
+            # A JSON number may be written 30.0; int(str(30.0)) would refuse it.
+            return int(v) if isinstance(v, float) else int(str(v))
+        except (ValueError, OverflowError):
+            deferred_warnings.append(f"options.json: {key}={v!r} is not a whole number — ignored")
+            return None
 
     def _validated_poll(value: int, source: str) -> int:
         """Clip poll interval to nearest valid value and warn if not exact."""
@@ -364,16 +380,17 @@ def load_config(cli_args: argparse.Namespace | None = None) -> BridgeConfig:
             )
             if "debug_mode" in opts:
                 cfg.debug_mode = bool(opts["debug_mode"])
-            if opts.get("poll_interval"):
-                cfg.poll_interval = _validated_poll(int(opts["poll_interval"]), "options.json")
-            if opts.get("api_failure_threshold"):
+            poll_interval = _opt_int(opts, "poll_interval")
+            if poll_interval:
+                cfg.poll_interval = _validated_poll(poll_interval, "options.json")
+            failure_threshold = _opt_int(opts, "api_failure_threshold")
+            if failure_threshold:
                 # Upper bound (100) mirrors config.yaml's schema: int(1,100).
-                cfg.api_failure_threshold = max(1, min(100, int(opts["api_failure_threshold"])))
-            if opts.get("changelog_retention_days"):
+                cfg.api_failure_threshold = max(1, min(100, failure_threshold))
+            retention_days = _opt_int(opts, "changelog_retention_days")
+            if retention_days:
                 # Upper bound (3650) mirrors config.yaml's schema: int(1,3650).
-                cfg.changelog_retention_days = max(
-                    1, min(3650, int(opts["changelog_retention_days"]))
-                )
+                cfg.changelog_retention_days = max(1, min(3650, retention_days))
             if opts.get("nibe_ca_cert"):
                 cfg.nibe_ca_cert = str(opts["nibe_ca_cert"])
             if opts.get("mqtt_tls") is True:
@@ -410,24 +427,37 @@ def load_config(cli_args: argparse.Namespace | None = None) -> BridgeConfig:
         cfg.language = env["NIBE_LANGUAGE"]
     if env.get("NIBE_REMOVE_FRONTEND") == "1":
         cfg.remove_frontend = True
+
     # Numeric env vars get their own try/except, unlike the plain string
     # settings above — a misconfigured/non-numeric value here must not crash
     # the whole add-on at startup (load_config runs before any exception
     # handling is installed), matching the defensive pattern already used
     # for options.json above.
-    try:
-        if env.get("NIBE_API_PORT"):
-            cfg.api_port = int(env["NIBE_API_PORT"])
-        if env.get("NIBE_MQTT_PORT"):
-            cfg.mqtt_port = int(env["NIBE_MQTT_PORT"])
-        if env.get("NIBE_POLL_INTERVAL"):
-            cfg.poll_interval = _validated_poll(
-                int(env["NIBE_POLL_INTERVAL"]), "NIBE_POLL_INTERVAL"
-            )
-        if env.get("NIBE_API_FAILURE_THRESHOLD"):
-            cfg.api_failure_threshold = max(1, min(100, int(env["NIBE_API_FAILURE_THRESHOLD"])))
-    except (ValueError, TypeError) as e:
-        deferred_warnings.append(f"Could not parse numeric environment variable: {e}")
+    def _env_int(name: str) -> int | None:
+        """The variable as a whole number; None when unset, blank or not one
+        (with a warning). Each is read on its own, so a bad one cannot drop
+        the others."""
+        raw = env.get(name)
+        if not raw:
+            return None
+        try:
+            return int(raw)
+        except ValueError:
+            deferred_warnings.append(f"{name}={raw!r} is not a whole number — ignored")
+            return None
+
+    api_port = _env_int("NIBE_API_PORT")
+    if api_port is not None:
+        cfg.api_port = api_port
+    mqtt_port = _env_int("NIBE_MQTT_PORT")
+    if mqtt_port is not None:
+        cfg.mqtt_port = mqtt_port
+    poll_interval_env = _env_int("NIBE_POLL_INTERVAL")
+    if poll_interval_env is not None:
+        cfg.poll_interval = _validated_poll(poll_interval_env, "NIBE_POLL_INTERVAL")
+    threshold_env = _env_int("NIBE_API_FAILURE_THRESHOLD")
+    if threshold_env is not None:
+        cfg.api_failure_threshold = max(1, min(100, threshold_env))
 
     # ── 4. CLI arguments — log level and mode only ───────────────────────
     # run.sh passes --log-level and --mode; other settings come from
@@ -784,7 +814,8 @@ def _derive_device_id(response: dict, fallback: str, persist_path: str | None = 
     if persist_path is None:
         persist_path = _DEVICE_ID_FILE
 
-    serial = (response.get("product", {}).get("serialNumber") or "").strip()
+    serial_raw = as_object(response.get("product")).get("serialNumber")
+    serial = serial_raw.strip() if isinstance(serial_raw, str) else ""
     if serial:
         safe = "".join(c for c in serial.lower() if c.isalnum() or c == "_")
         device_id = f"nibe_{safe}"
@@ -859,6 +890,15 @@ def _configure_mqtt_tls(mqtt_client: Any, cfg: "BridgeConfig") -> None:
     """
     if cfg.mqtt_tls:
         ca = cfg.mqtt_ca_cert if (cfg.mqtt_ca_cert and os.path.exists(cfg.mqtt_ca_cert)) else None
+        if cfg.mqtt_ca_cert and ca is None:
+            # Falls back to the system CA store, which still verifies: a broker
+            # with a private CA then fails the handshake with a bare SSL error.
+            log_mqtt.warning(
+                "mqtt_ca_cert file %s not found — verifying against the system CA store "
+                "instead. The add-on sees Home Assistant's config folder as /homeassistant "
+                "(/config/mqtt-ca.pem is /homeassistant/mqtt-ca.pem here).",
+                cfg.mqtt_ca_cert,
+            )
         mqtt_client.tls_set(ca_certs=ca)
         # pragma: no mutate start
         log_mqtt.info(
@@ -1010,7 +1050,7 @@ def _fetch_api_response(api_client: NibeApiClient) -> dict:
         # pragma: no mutate end
         return {}
 
-    product = response.get("product", {})
+    product = as_object(response.get("product"))
     # pragma: no mutate start
     log_startup.info(
         "Connected to %s %s (serial: %s, firmware: %s)",
@@ -1104,6 +1144,17 @@ def _build_infrastructure(
         sys.exit(1)
     except FileNotFoundError:
         # nibe_ca_cert is set but the file is missing; already logged.
+        sys.exit(1)
+    except OSError as e:
+        # nibe_ca_cert is set but can't be read: a directory, no permission.
+        # pragma: no mutate start
+        log_startup.error(
+            "Could not read nibe_ca_cert %s: %s — not connecting without verification. "
+            "Correct the path, or leave nibe_ca_cert blank to connect without verification.",
+            cfg.nibe_ca_cert,
+            e,
+        )
+        # pragma: no mutate end
         sys.exit(1)
     api_client = NibeApiClient(cfg.api_base_url, cfg.nibe_auth, ssl_context, cfg.language)
 
@@ -1327,6 +1378,32 @@ def _run_startup_sequence(
     initial_mode: str,
     set_entity_manager: Callable,
 ) -> tuple:
+    """_startup_sequence, cleaning up when a stop signal interrupts it (the
+    handler turns SIGTERM into KeyboardInterrupt)."""
+    built: list[EntityManager] = []
+
+    def remember(entity_manager: EntityManager) -> None:
+        built.append(entity_manager)
+        set_entity_manager(entity_manager)
+
+    try:
+        return _startup_sequence(
+            cfg, api_client, mqtt_client, response, device_id, initial_mode, remember
+        )
+    except KeyboardInterrupt:
+        _abort_startup(built[0] if built else None, mqtt_client)
+        raise
+
+
+def _startup_sequence(
+    cfg: BridgeConfig,
+    api_client: NibeApiClient,
+    mqtt_client: Any,
+    response: dict,
+    device_id: str,
+    initial_mode: str,
+    set_entity_manager: Callable,
+) -> tuple:
     """Assemble all subsystems and bring the bridge to ready state.
 
     Steps (in order):
@@ -1488,14 +1565,34 @@ def _run_startup_sequence(
         applied_mode=applied_mode,
         config_mode=initial_mode,
     )
-    _execute_startup_action(
-        entity_manager,
-        startup_action,
-        applied_mode,
-        initial_mode,
-        mqtt_client,
-        cfg.device_name,
-    )
+    if entity_manager.initial_discovery_complete:
+        _execute_startup_action(
+            entity_manager,
+            startup_action,
+            applied_mode,
+            initial_mode,
+            mqtt_client,
+            cfg.device_name,
+        )
+    else:
+        # The mode is not applied, and not recorded as applied: a mode changed
+        # in the options was then never applied once the device answered, as
+        # that decision (complete_deferred_discovery) found the mode already
+        # recorded. What the broker holds is restored all the same.
+        # pragma: no mutate start
+        log_restore.info(
+            "Device unreachable — the startup action ('%s') waits until it answers",
+            startup_action,
+        )
+        # pragma: no mutate end
+        entity_manager.restore_without_device()
+        # Entities left by the previous run still show their last value as
+        # available (a power cut skips the clean shutdown that clears them).
+        marked = publisher.mark_retained_unavailable(sorted(mqtt_enabled_points))
+        if marked:
+            # pragma: no mutate start
+            log_restore.info("Marked %d existing entities unavailable until it does", marked)
+            # pragma: no mutate end
 
     entity_manager.publish_enabled_state()
     entity_manager.publish_snapshots()
@@ -1533,7 +1630,7 @@ def _run_startup_sequence(
             lovelace_thread=lovelace_thread,
         )
     else:
-        remove_menu_dashboard()
+        remove_menu_dashboard(publisher)
 
     # ── Initial stats ─────────────────────────────────────────────────────────
     update_stats_and_health(entity_manager, publisher)
@@ -1675,6 +1772,41 @@ def _poll_loop(
 # ============================================================================
 
 
+def _publish_offline_availability(entity_manager: EntityManager | None, mqtt_client: Any) -> None:
+    """Publish 'offline' (retained) for every active entity and the bridge
+    itself, and wait briefly for the broker to confirm them."""
+    pending_publishes = []
+    if entity_manager is not None:
+        with entity_manager._active_entities_lock:
+            for entity_info in entity_manager.active_entities:
+                avail_topic = entity_info.get("availability_topic")
+                if avail_topic:
+                    result = mqtt_client.publish(avail_topic, "offline", retain=True)
+                    pending_publishes.append(result)
+    pending_publishes.append(mqtt_client.publish(MGMT_AVAIL_TOPIC, "offline", retain=True))
+
+    for pub in pending_publishes:
+        try:
+            pub.wait_for_publish(timeout=2.0)
+        except (ValueError, RuntimeError) as e:
+            # wait_for_publish() only raises these two.
+            log_mqtt.warning("Offline publish did not confirm: %s", e)  # pragma: no mutate
+
+
+def _abort_startup(entity_manager: EntityManager | None, mqtt_client: Any) -> None:
+    """Leave nothing looking alive after a stop signal during startup: the
+    entities restored so far and the bridge are published offline, and the
+    write executor is told to stop. (Before this the signal found only the
+    default handler, which ended the process at once and left every entity
+    "online" with its last value.)"""
+    # pragma: no mutate start
+    log_startup.info("Stopped during startup — publishing offline availability...")
+    # pragma: no mutate end
+    if entity_manager is not None:
+        entity_manager.begin_shutdown()
+    _publish_offline_availability(entity_manager, mqtt_client)
+
+
 def _shutdown(
     entity_manager: EntityManager,
     publisher: MqttDiscoveryPublisher,
@@ -1745,22 +1877,7 @@ def _shutdown(
             # pragma: no mutate end
 
     log_startup.info("Publishing offline availability...")  # pragma: no mutate
-    pending_publishes = []
-    with entity_manager._active_entities_lock:
-        for entity_info in entity_manager.active_entities:
-            avail_topic = entity_info.get("availability_topic")
-            if avail_topic:
-                result = mqtt_client.publish(avail_topic, "offline", retain=True)
-                pending_publishes.append(result)
-    pending_publishes.append(mqtt_client.publish(MGMT_AVAIL_TOPIC, "offline", retain=True))
-
-    for pub in pending_publishes:
-        try:
-            pub.wait_for_publish(timeout=2.0)
-        except (ValueError, RuntimeError) as e:
-            # wait_for_publish() only raises these two — see the analogous
-            # comment on the retained-topic clear above.
-            log_mqtt.warning("Offline publish did not confirm: %s", e)  # pragma: no mutate
+    _publish_offline_availability(entity_manager, mqtt_client)
 
     if remove_frontend:
         _cleanup_mqtt_retained(mqtt_client)
@@ -1837,21 +1954,10 @@ def main() -> None:
 
     atexit.register(_atexit_cleanup)
 
-    # ── Phase 2: startup sequence ─────────────────────────────────────────────
-    entity_manager, publisher, registry_watcher, mgmt_executor, test_executor = (
-        _run_startup_sequence(
-            cfg,
-            api_client,
-            mqtt_client,
-            response,
-            device_id,
-            initial_mode,
-            set_entity_manager,
-        )
-    )
-
     # ── Signal handlers: convert SIGTERM/SIGHUP into KeyboardInterrupt ────────
     # The add-on runs as a supervised container — no terminal, no Ctrl-C.
+    # Set before the startup sequence, which takes a while: a stop then found
+    # only the default handler, which ended the process at once.
     # KeyboardInterrupt is used purely as a lightweight internal shutdown signal.
     def _sigterm_handler(signum: int, _frame: Any) -> None:
         # pragma: no mutate start
@@ -1862,6 +1968,27 @@ def main() -> None:
 
     signal.signal(signal.SIGTERM, _sigterm_handler)
     signal.signal(signal.SIGHUP, _sigterm_handler)
+
+    # ── Phase 2: startup sequence ─────────────────────────────────────────────
+    try:
+        entity_manager, publisher, registry_watcher, mgmt_executor, test_executor = (
+            _run_startup_sequence(
+                cfg,
+                api_client,
+                mqtt_client,
+                response,
+                device_id,
+                initial_mode,
+                set_entity_manager,
+            )
+        )
+    except KeyboardInterrupt:
+        # _run_startup_sequence has published what there was offline.
+        shutting_down[0] = True
+        atexit.unregister(_atexit_cleanup)
+        _atexit_cleanup()
+        log_startup.info("Service stopped during startup")  # pragma: no mutate
+        return
 
     # ── Phase 3: poll loop ────────────────────────────────────────────────────
     with contextlib.suppress(KeyboardInterrupt):

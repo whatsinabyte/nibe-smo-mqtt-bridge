@@ -1,4 +1,4 @@
-# Real-stack end-to-end harness (manual, on-demand — not CI)
+# Real-stack end-to-end harness (manual or a nightly run on the developer Mac — not CI)
 
 This directory is a throwaway dev harness that proves the full loop actually
 works: a real Home Assistant instance, a real Mosquitto broker, the actual
@@ -6,8 +6,8 @@ bridge built from this repo's own `Dockerfile`, and the actual Lovelace card
 (`app/nibe-entity-manager-card.js`) loaded through HA's real frontend in a
 real Chromium browser driven by Playwright.
 
-It is **not** wired into CI and is never run automatically. Nothing here
-touches `app/tests-js/` or `.github/workflows/tests.yml`.
+It is **not** wired into CI (its mock controller replays a local-only dump of a real controller) and runs automatically only if you set up the optional nightly job below. Nothing here
+touches `app/tests-js/`, and CI only syntax-checks its shell scripts (`.github/workflows/tests.yml`).
 
 ## What this proves that the other two suites don't
 
@@ -95,6 +95,7 @@ either existing suite's coverage.
 | `tests/sg-ready-dynamic-discovery.spec.ts` | Writes to the SG Ready API-activation switch and confirms the points it unlocks (3260/10614 — absent from this dump entirely, injected via the mock's control channel) surface correctly classified and translated — 3260 as a sensor showing "Normal Price" for its value 10 — with the changelog recording the appearance. |
 | `tests/sg-ready-lifecycle.spec.ts` | Runs right after the discovery spec and takes the same three points through their whole lifecycle: disappearing and reappearing at runtime, then going away while the bridge is down (10613 switched off and the points withdrawn in the mock between a stop and a start). Requires the entities to be gone after the restart — the startup reconciliation used to leave their retained discovery configs behind as ghost entities — and checks after every step that the entity stats sensor's per-type counts still add up to its enabled count. |
 | `tests/supervisor-menus-dashboard.spec.ts` | Brings the bridge up in `menus` mode through the fake Supervisor, then disables and re-enables one menu point and reads the saved dashboard from HA's own `.storage`: after the disable it must no longer reference the deleted entity, and after the re-enable it must reference the new one. Both were races between the dashboard regen and the registry watcher's debounced refresh. Puts the bridge back to the harness default afterwards. |
+| `tests/docs-screenshots.spec.ts` | Not a test: skips unless `DOCS_SHOTS` is set. Takes the card pictures in `docs/img/` (`card-search.png`, `card-menu-list.png`, `card-details.png`) from the real card in menus mode, dark theme, full width, with the mock S40 dump (nothing personal in view). `DOCS_SHOTS=1 DOCS_IMG_DIR=/some/dir ./run.sh -- tests/docs-screenshots.spec.ts`, then look at the pictures before copying them over. |
 | `tests/menus-by-system.spec.ts` | Which menus the Menus dashboard shows for which kind of system. Recreates the mock controller as an SMO S40 (air/water), an S1155 (ground source) and an unrecognised system, brings the bridge up in `menus` mode through the fake Supervisor, and checks the saved dashboard for the family-tagged menus (fan de-icing for air/water; PVT source and the ground-source settings for ground source; all of them when the system is unknown). Puts the mock and the bridge back to the harness default afterwards. On demand only, not in the nightly run. |
 | `tests/menus-nested-dynamic.spec.ts` | Seeds a nested dynamic chain through the retained dynamic-map topic (switch 3846 shows select 3933, which shows sensor 248 — real points the mock serves) and requires 248's entity on the saved Nibe Menus dashboard. A dynamic point is only ever injected below its controller's row, and a dynamic controller has no row of its own, so 248 used to appear nowhere. Also pins the startup regression this spec first surfaced: the map's entries were judged against the static baseline, which leaves dynamic points out, so 3933's entry was marked firmware_removed although the controller served it and 248 was never even enabled. Also requires no injected row to show a "0 – 0" range — 248 declares `min == max` (no bounds), and used to read "Fan speed · 0 – 0 %". Then disables controller 3846 through the real disable command and requires 3933 and 248 to stay on the dashboard, under a row naming the controller's current value — they are live entities, and used to vanish with the controller's. Restores the original map afterwards. |
 | `tests/changelog-seq-restart.spec.ts` | Marks the changelog read through the real management button until the retained history's `_seq` is at least 2, restarts the bridge, marks it read again and requires the new `_seq` to continue past the old one. The card discards any history whose `_seq` isn't above the last it applied, and the bridge used to restart the counter in every process, so a card left open across a restart ignored changelog updates until reloaded. Asserted on what the bridge publishes, since restarting a container reloads the page in this harness (see ARCHITECTURE.md §6a). |
@@ -154,6 +155,14 @@ either existing suite's coverage.
 | `tests/transient-absence.spec.ts` | Withholds an enabled point from the mock's bulk response for four consecutive polls (`POST /mock-control/hidden/{id}`) and confirms the entity goes `unavailable` but is **not** deleted, stays enabled in the card, stays in `/data/wanted_points.json`, and recovers by itself once the point returns — the regression behind the 4.13.12 incident, where an incomplete point list served during a controller restart destroyed thirteen entities. The complementary "still absent after five minutes, so really disable it" branch is covered by pytest with a patched clock rather than by a five-minute e2e run. |
 | `tests/restart-survival.spec.ts` | Enables a point the configured mode would not have, restarts the bridge, and confirms every entity comes back — same object_ids, the manual addition live again, and still recorded as wanted. Covers ARCHITECTURE.md §4.4's central claim ("the bridge survives restarts without losing user customisations"), whose restore path no other spec enters. Compares object_id rather than entity_id, since a reclassified point legitimately changes domain. |
 | `tests/controller-outage.spec.ts` | Stops the mock API entirely and confirms the "API Reachable" management binary_sensor goes off after `api_failure_threshold` failed polls, that every point entity goes `unavailable` and stays so until the controller answers again, that **no entity is deleted** while the controller is merely unreachable, and that recovery is automatic. Pins the otherwise-unwritten requirement that a failed bulk fetch leaves `bulk_data` intact — if it ever cleared it, every point would look absent and `_ABSENT_GRACE_S` would delete the user's whole entity set. |
+| `tests/controller-flapping.spec.ts` | Takes the mock API away six times for 25 s each, with 20 s back in between, and confirms nothing changed: the same entities and enabled set, every entity with a value again, no restart of the bridge, no notification added or removed. The short-gap sibling of the outage spec, for a controller that is rebooting or on a bad link. About 5.5 minutes. |
+| `tests/cold-start.spec.ts` | Clears every retained topic the bridge owns, recreates the container (so its own `/data` goes too) and starts it in the default mode. Confirms the mode enabled a sensible number of points, each has an entity in Home Assistant and a value (except points the controller itself reports as not available), no ERROR was logged, and no "started without device" notice. The plain first start of a new install, which every other spec skips by starting from a stack that has entities. |
+| `tests/write-round-trip.spec.ts` | A decimal number written from HA (21.5, divisor 10) reaches the controller as 215 and the entity settles on it without flipping back; and a number outside its declared range, published straight to the command topic as any MQTT client could, is refused and never reaches the controller. The switch and select paths are in `switch-write` and `translation`. |
+| `tests/burst-and-churn.spec.ts` | Two ways of being faster than the bridge. Twelve number writes in a row end on the last one at the controller, the entity settles on it, and none logs an error. Thirty points enabled and then disabled in quick succession: each gets its entity and loses it, the bridge's own list agrees with Home Assistant, no error, no restart. |
+| `tests/soak.spec.ts` | Opt-in (`E2E_SOAK=1`, `E2E_SOAK_MINUTES`, 30 by default; skipped otherwise, as the nightly is an hour already). Moves 25 numeric sensors on the mock every 5 s, reads the bridge's memory once a minute, and holds it to: no growth beyond 25 MiB after the first minutes of warming up, no restart, no ERROR, every entity with a value at the end. Run it on its own: `E2E_SOAK=1 E2E_SOAK_MINUTES=60 ./run.sh -- tests/soak.spec.ts`. |
+| `tests/upgrade-path.spec.ts` | Extracts the latest release tag (`git archive`, into a gitignored `.release-*` folder inside the repo, which the Docker VM shares; nothing derived from the dump is stored), runs the stack's bridge on it with a point the default mode doesn't enable, then replaces the bridge by the current code keeping `/data`, as an add-on upgrade does. The same entities and ids, the same enabled set, every entity with a value, and no notification added. It checks by hash that the container ran the tag's code before and the current code after. Skipped where git has no tag. |
+| `tests/broker-flapping.spec.ts` | Stops the broker three times (20 s down, 45 s back; this broker keeps nothing across a restart). The bridge must be the same process with the same entities and enabled set, its retained list back on the broker, every entity with a value, and a write from HA must still reach the controller. About 3 minutes. |
+| `tests/language-matrix.spec.ts` | Starts the bridge in English, Dutch, German, Bulgarian (Cyrillic) and Norwegian, and compares what Home Assistant shows for point 3292's value 30 ("Active") with what each language's own `translations/<lang>.yaml` says, so the expectation cannot drift from the files. Writes its own options files (gitignored `bridge/options-tmp-*.json`). |
 | `tests/device-identity.spec.ts` | Restarts the bridge while the controller is unreachable and confirms the serial-derived `device_id` persisted to `/data/device_id` is reused, so the management device keeps its identity instead of falling back to the generic default and orphaning a ghost device in HA (ARCHITECTURE.md §4.1). Asserts on the retained discovery payload's `device.identifiers` — with HA 2024.10 an already-registered entity is updated in place and a discovery config naming a different device is ignored, so entity ids, device association and the device registry all look identical either way; the wrong identity is only visible in what the bridge publishes, which is also what any fresh consumer would act on. |
 | `tests/mode-switch-behavior.spec.ts` | Covers three promises at once: an ordinary same-mode restart must not run `apply_mode` (so manual Entity Manager additions survive), `merge` only ever adds, and `replace` disables what falls outside the new mode. Reads the exact enabled set from the retained `enabled_state` topic, and switches mode by mounting a different options file via `BRIDGE_OPTIONS` — not `NIBE_MODE`, which `run.sh`'s own `--mode` CLI flag outranks. |
 | `tests/mqtt-callback-robustness.spec.ts` | Fires malformed payloads (bad numbers, wrong JSON shapes, invalid UTF-8) at every subscribed management topic, then proves the bridge is **still processing MQTT** by enabling a real entity over the same connection. Covers ARCHITECTURE.md §3's no-exception-escapes-a-callback invariant, whose failure mode leaves the container up and the poll loop logging normally while every command is silently ignored forever — verified by removing `_guard_callback` and watching exactly that happen. |
@@ -315,6 +324,20 @@ lost what it logged. The next run moves it to `<container>.prev.log`, so
 rerunning a failed spec on its own doesn't wipe the log of the run it
 failed in.
 
+### Log hygiene
+
+After the run, `tests/support/log-hygiene-reporter.ts` reads the bridge logs
+this run wrote and lists every WARNING and ERROR line that
+`tests/support/log-allowlist.json` doesn't explain. The project's rule is that
+those levels mean someone has to act, so a line nobody expects is either a
+defect or logged at too high a level. The allow-list holds what the specs
+cause on purpose (a stopped mock API, malformed commands, a flagged write),
+each with its reason. The result is printed and kept in
+`bridge-logs/log-hygiene.txt`. It only reports; `E2E_LOG_HYGIENE=enforce`
+makes it fail an otherwise passing run, which is meant for the full suite.
+`tests/log-hygiene-logic.spec.ts` checks the scanner itself and needs no
+stack.
+
 ### Running in parallel
 
 The specs share one stack's state, so a single stack runs them one at a
@@ -392,6 +415,31 @@ HA_URL=http://localhost:18123 npx playwright test
 docker compose down -v   # -v also drops the ha-config volume — required for a clean re-seed
 rm -rf seed-out/*.json seed-out/*.txt
 ```
+
+### Which machines it runs on
+
+`run.sh` starts with `preflight.sh`, which refuses a machine the harness cannot run on reliably instead of letting it fail in ways that look like application bugs: fewer than 4 CPUs or 3.5 GiB of memory in the Docker VM (measured from the Docker daemon, so the Colima VM on a Mac), under 10 GiB free, no `docker compose` v2, no Node.js, or a Home Assistant OS / Supervised host (the harness would start a second Home Assistant beside the household's). It lists every problem it finds and exits with status 3. `E2E_FORCE=1 ./run.sh` reports them as warnings and carries on, for a machine whose numbers you know better. A full run took about an hour on a 4-CPU / 4 GiB Docker VM; the per-test timeouts (90 s, 30 s per expectation) were tuned there, so a slower machine is not just slower, it produces timeouts. The ODROID that runs the live Home Assistant is the case this exists for.
+
+### Nightly run on a Mac that sleeps
+
+`run-nightly.sh` is an unattended run: it starts Colima if it is not running, runs the suite under `caffeinate` (the Mac cannot sleep while it runs), saves the log in `dev/e2e/nightly-logs/` (the newest 14 are kept; `latest.log` and `latest-status` point at the last), stops Colima again if it was the one that started it, and shows a notification when a run fails. A run that exceeds `E2E_NIGHTLY_MAX_S` (3 hours) is stopped, so a hung one cannot keep the Mac awake until morning. The status is 0 for a pass, 2 if Colima would not start, 3 if the preflight refused, 124 for the time limit.
+
+A sleeping Mac runs no job, so two one-time steps are yours; nothing here installs either:
+
+Wake the Mac every day at 02:55, then check it with `pmset -g sched` (it lists "Repeating power events"). Run each command on its own, without a trailing `#` comment: zsh passes the comment to `pmset` as arguments, which fails with "badly formatted repeating power event".
+
+```bash
+sudo pmset repeat wakeorpoweron MTWRFSU 02:55:00
+```
+
+Install the launchd agent (put the repository's absolute path where the file says `REPO` first):
+
+```bash
+cp dev/e2e/com.nibe-bridge.e2e-nightly.plist.example ~/Library/LaunchAgents/com.nibe-bridge.e2e-nightly.plist
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.nibe-bridge.e2e-nightly.plist
+```
+
+To stop it, run `launchctl bootout gui/$(id -u)/com.nibe-bridge.e2e-nightly` and `sudo pmset repeat cancel`, one at a time. The wake works on mains power (a laptop also needs its lid open); the job runs in the logged-in user's session, so the Mac must stay logged in.
 
 ### Expected runtime
 

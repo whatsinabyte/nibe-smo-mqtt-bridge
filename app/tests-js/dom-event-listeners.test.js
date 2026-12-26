@@ -216,12 +216,11 @@ describe('attachTableEventListeners() — desktop row/checkbox/action callbacks'
     expect(spy).toHaveBeenCalledWith([1]);
   });
 
-  it('data-action=details button click opens the details modal for that row', () => {
+  it('a row has no button that opens the details — the row itself does', () => {
     const { el, harness } = createCard();
     harness.publish('nibe/browser/all_metadata', allMetadataPayload([sampleMetadataEntry({ id: 1 })]));
     el.updateTable();
-    el.shadowRoot.querySelector('button[data-action="details"][data-id="1"]').click();
-    expect(el._openModalId).toBe('details-modal');
+    expect(el.shadowRoot.querySelector('button[data-action="details"]')).toBeNull();
   });
 
   it('clicking a table row (not on a button/checkbox) opens details', () => {
@@ -233,13 +232,13 @@ describe('attachTableEventListeners() — desktop row/checkbox/action callbacks'
     expect(el._openModalId).toBe('details-modal');
   });
 
-  it('clicking a button inside the row does not also trigger the row-click details handler twice', () => {
+  it('clicking a button inside the row does not also open the details', () => {
     const { el, harness } = createCard();
     harness.publish('nibe/browser/all_metadata', allMetadataPayload([sampleMetadataEntry({ id: 1 })]));
     el.updateTable();
     const spy = vi.spyOn(el, 'showEntityDetails');
-    el.shadowRoot.querySelector('button[data-action="details"][data-id="1"]').click();
-    expect(spy).toHaveBeenCalledTimes(1);
+    el.shadowRoot.querySelector('button[data-action="enable"][data-id="1"]').click();
+    expect(spy).not.toHaveBeenCalled();
   });
 
   it('pressing Enter on a focused row opens details; other keys do nothing', () => {
@@ -293,12 +292,11 @@ describe('attachMobileEventListeners() — mobile card checkbox/action callbacks
     expect(spy).toHaveBeenCalledWith([1]);
   });
 
-  it('mobile details button click opens details modal', () => {
+  it('a mobile card has no button that opens the details — the card itself does', () => {
     const { el, harness } = createCard();
     harness.publish('nibe/browser/all_metadata', allMetadataPayload([sampleMetadataEntry({ id: 1 })]));
     el.updateTable();
-    el.shadowRoot.querySelector('#mobile-cards-container button[data-action="details"][data-id="1"]').click();
-    expect(el._openModalId).toBe('details-modal');
+    expect(el.shadowRoot.querySelector('#mobile-cards-container button[data-action="details"]')).toBeNull();
   });
 
   it('tapping a mobile card (not a button/checkbox) opens details', () => {

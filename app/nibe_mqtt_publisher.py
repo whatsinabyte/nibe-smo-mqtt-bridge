@@ -54,6 +54,10 @@ from nibe_entity_detection import (
 from nibe_system_detection import FALLBACK_MODEL
 from nibe_utils import fmt_ts as _fmt_ts
 
+# paho's MQTT_ERR_NO_CONN: the publish was refused because the client is not
+# connected (the publisher takes any client, so it does not import paho).
+_MQTT_ERR_NO_CONN = 4
+
 log_mqtt = logging.getLogger("nibe.mqtt")
 log_entities = logging.getLogger("nibe.entities")
 
@@ -195,6 +199,7 @@ class BrowserTopic(StrEnum):
     WANTED_POINTS = (
         f"{MQTT_PREFIX}/wanted_points"  # user-enabled point_ids, catch-all re-enable set
     )
+    MENU_LINKS = f"{MQTT_PREFIX}/menu_links"  # per point: the Nibe Menus views it is shown in
     RECLASSIFIED_POINTS = (
         f"{MQTT_PREFIX}/reclassified_points"  # binary_sensors observed non-0/1, now sensors
     )
@@ -359,6 +364,9 @@ class MqttDiscoveryPublisher:
     ) -> None:
         self.mqtt = mqtt_client
         self.device_info = device_info
+        # The menu links as last published, kept to publish them again when
+        # the broker loses its retained messages (republish_menu_links).
+        self._menu_links_payload: str | None = None
         # What the type codes name, e.g. "SMO S40 · S2125-12"; shown as the
         # Management device's Model while the API reports no product name.
         self.detected_system: str | None = None
@@ -500,6 +508,24 @@ class MqttDiscoveryPublisher:
         """
         self._point_retained_domains.setdefault(point_id, set()).add(entity_type)
 
+    def mark_retained_unavailable(self, point_ids: Iterable[int]) -> int:
+        """Publish "offline" on the availability topic of each point whose
+        retained discovery config the startup scan found; returns how many.
+
+        For a bridge that starts while the controller is unreachable (a power
+        cut restarts both): its entities keep the "online" and the values
+        retained from before, which only a clean shutdown clears, and would
+        show as available until the controller answers.
+        """
+        count = 0
+        for point_id in point_ids:
+            for domain in sorted(self._point_retained_domains.get(point_id, ())):
+                self.mqtt.publish(
+                    t_available(domain, create_entity_id(point_id)), "offline", retain=True
+                )
+                count += 1
+        return count
+
     # ------------------------------------------------------------------ #
     # Internal helpers                                                     #
     # ------------------------------------------------------------------ #
@@ -512,7 +538,15 @@ class MqttDiscoveryPublisher:
         showing stale values with no indication of why.
         """
         result = self.mqtt.publish(topic, payload, retain=True)
-        if result.rc != 0:
+        if result.rc == _MQTT_ERR_NO_CONN:
+            # The broker is away: its disconnect was logged once when it
+            # happened, and the retained state is published again on
+            # reconnect. A line per topic per poll for as long as the outage
+            # lasts (14 of them every 15 s) said nothing more.
+            # pragma: no mutate start
+            log_mqtt.debug("State not published, MQTT is disconnected: %s", topic)
+            # pragma: no mutate end
+        elif result.rc != 0:
             # pragma: no mutate start
             log_mqtt.warning("State publish failed for topic %s (rc=%d)", topic, result.rc)
             # pragma: no mutate end
@@ -1016,6 +1050,32 @@ class MqttDiscoveryPublisher:
         log_mqtt.debug("Publishing batched metadata for %d points", len(points_list))
         # pragma: no mutate end
         self.mqtt.publish(BrowserTopic.ALL_METADATA, payload, retain=True)
+
+    def publish_menu_links(self, slug: str, links: dict[int, list[dict]]) -> None:
+        """Publish, per point, the menus of the Nibe Menus dashboard it is shown in.
+
+        Published retained to ``nibe/browser/menu_links`` for the frontend
+        card's Menu button: ``{"slug": "nibe-menus", "links": {"606":
+        [{"menu": "3.1.12", "title": "...", "path": "menu-3"}]}}``. Empty
+        ``links`` means there is no dashboard (any other mode), and the card
+        shows no Menu buttons.
+        """
+        payload = json.dumps(
+            {
+                "slug": slug,
+                "links": {str(pid): menus for pid, menus in sorted(links.items())},
+            }
+        )
+        self._menu_links_payload = payload
+        self.mqtt.publish(BrowserTopic.MENU_LINKS, payload, retain=True)
+        log_mqtt.debug("Published menu links: %d points", len(links))  # pragma: no mutate
+
+    def republish_menu_links(self) -> None:
+        """Publish the menu links again, as last published, for a broker that
+        lost its retained messages (see EntityManager.republish_retained_state).
+        Nothing before the first publish_menu_links."""
+        if self._menu_links_payload is not None:
+            self.mqtt.publish(BrowserTopic.MENU_LINKS, self._menu_links_payload, retain=True)
 
     def publish_point_list(self, all_points_by_id: dict) -> None:
         """Publish the authoritative list of all known point IDs to MQTT.

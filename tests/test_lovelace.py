@@ -7314,7 +7314,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
             calls.append(payload)
             t = payload.get("type")
             if t == "lovelace/resources/list":
-                return {"result": resources}
+                return {"success": True, "result": resources}
             if ws_responses and t in ws_responses:
                 return ws_responses[t]
             return {"success": True}
@@ -7394,7 +7394,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
         def fake_ws_call(_ws, _mid, payload, _timeout=10):
             t = payload.get("type")
             if t == "lovelace/resources/list":
-                return {"result": resources}
+                return {"success": True, "result": resources}
             return {"success": True}
 
         with patch("nibe_lovelace._ws_call", side_effect=fake_ws_call) as mock_ws_call:
@@ -7414,7 +7414,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
         def fake_ws_call(_ws, _mid, payload, _timeout=10):
             t = payload.get("type")
             if t == "lovelace/resources/list":
-                return {"result": resources}
+                return {"success": True, "result": resources}
             return {"success": False}
 
         with patch("nibe_lovelace._ws_call", side_effect=fake_ws_call):
@@ -7438,7 +7438,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
             ids_seen.append(mid)
             t = payload.get("type")
             if t == "lovelace/resources/list":
-                return {"result": resources}
+                return {"success": True, "result": resources}
             return {"success": True}
 
         real_next_id = iter(range(101, 200)).__next__
@@ -7460,7 +7460,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
         def fake_ws_call(_ws, _mid, payload, _timeout=10):
             t = payload.get("type")
             if t == "lovelace/resources/list":
-                return {"result": resources}
+                return {"success": True, "result": resources}
             return {"success": True}
 
         with patch("nibe_lovelace._ws_call", side_effect=fake_ws_call):
@@ -7481,7 +7481,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
         def fake_ws_call(_ws, _mid, payload, _timeout=10):
             t = payload.get("type")
             if t == "lovelace/resources/list":
-                return {"result": resources}
+                return {"success": True, "result": resources}
             return {"success": True}
 
         with (
@@ -7505,7 +7505,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
 
         def fake_ws_call(_ws, _mid, payload, _timeout=10):
             if payload.get("type") == "lovelace/resources/list":
-                return {"result": resources}
+                return {"success": True, "result": resources}
             return {"success": True}
 
         with (
@@ -7527,7 +7527,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
 
         def fake_ws_call(_ws, _mid, payload, _timeout=10):
             if payload.get("type") == "lovelace/resources/list":
-                return {"result": resources}
+                return {"success": True, "result": resources}
             return {"success": True}
 
         with (
@@ -7549,7 +7549,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
 
         def fake_ws_call(_ws, _mid, payload, _timeout=10):
             if payload.get("type") == "lovelace/resources/list":
-                return {"result": []}
+                return {"success": True, "result": []}
             return {"success": True}
 
         with (
@@ -7572,7 +7572,7 @@ class TestSetupLovelaceResource(unittest.TestCase):
 
         def fake_ws_call(_ws, _mid, payload, _timeout=10):
             if payload.get("type") == "lovelace/resources/list":
-                return {"result": []}
+                return {"success": True, "result": []}
             return real_resp
 
         with (
@@ -8173,7 +8173,11 @@ class TestWsCallRemainingBranches(unittest.TestCase):
         ws = MagicMock()
         ws.recv.return_value = ""  # empty → break
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 0, 9999]  # enters loop once, then deadline exceeded
+            mock_time.monotonic.side_effect = [
+                0,
+                0,
+                9999,
+            ]  # enters loop once, then deadline exceeded
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result, {})
         ws.settimeout.assert_any_call(None)
@@ -8184,7 +8188,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
         ws = MagicMock()
         ws.recv.side_effect = OSError("connection reset")
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 0, 9999]
+            mock_time.monotonic.side_effect = [0, 0, 9999]
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result, {})
         ws.settimeout.assert_any_call(None)
@@ -8193,9 +8197,9 @@ class TestWsCallRemainingBranches(unittest.TestCase):
         import nibe_lovelace as nl
 
         ws = MagicMock()
-        # time.time always returns >= deadline → while loop body never entered
+        # time.monotonic always returns >= deadline → while loop body never entered
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 999]  # deadline=10, second call > deadline
+            mock_time.monotonic.side_effect = [0, 999]  # deadline=10, second call > deadline
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result, {})
 
@@ -8211,7 +8215,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
             # mutated default of 11, remaining would be 1.5s (also > 0,
             # so that alone isn't distinguishing) — instead assert the
             # exact settimeout() value passed, which is `deadline - now`.
-            mock_time.time.side_effect = [0, 9.5, 9999]
+            mock_time.monotonic.side_effect = [0, 9.5, 9999]
             ws.recv.return_value = ""  # break immediately after settimeout
             nl._ws_call(ws, 1, {"type": "ping"})
         ws.settimeout.assert_any_call(0.5)
@@ -8224,7 +8228,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
 
         ws = MagicMock()
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 10]  # deadline=10, remaining=0 exactly
+            mock_time.monotonic.side_effect = [0, 10]  # deadline=10, remaining=0 exactly
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result, {})
         ws.recv.assert_not_called()
@@ -8239,7 +8243,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
             json.dumps({"id": 1, "type": "result", "success": True}),  # correct
         ]
         with patch("nibe_lovelace.time") as mock_time:
-            mock_time.time.side_effect = [0, 0, 0, 9999]
+            mock_time.monotonic.side_effect = [0, 0, 0, 9999]
             result = nl._ws_call(ws, 1, {"type": "ping"})
         self.assertEqual(result.get("success"), True)
 
@@ -8259,7 +8263,7 @@ class TestWsCallRemainingBranches(unittest.TestCase):
         ]
         with patch("nibe_lovelace.time") as mock_time:
             # deadline calc, then two loop iterations 3s and 8s into the call.
-            mock_time.time.side_effect = [0, 3, 8]
+            mock_time.monotonic.side_effect = [0, 3, 8]
             result = nl._ws_call(ws, 1, {"type": "ping"}, timeout=10)
         self.assertEqual(result.get("success"), True)
         timeouts_used = [c.args[0] for c in ws.settimeout.call_args_list if c.args[0] is not None]
@@ -11687,13 +11691,16 @@ class TestLovelaceWebSocketCalls(unittest.TestCase):
                 )
             self.assertIs(ok, expected, responses)
 
-    def test_a_failed_resource_list_leads_to_a_create(self):
+    def test_a_failed_resource_list_does_not_lead_to_a_create(self):
+        """Without the list we cannot tell whether the card is registered;
+        creating anyway added a duplicate, which breaks Safari."""
         import nibe_lovelace as nl
 
-        calls, fake = self._record({"lovelace/resources/list": {}})
+        calls, fake = self._record({"lovelace/resources/list": {"success": False}})
         with patch("nibe_lovelace._ws_call", side_effect=fake):
-            nl._setup_lovelace_resource(MagicMock(), iter(range(1, 9)).__next__, "/local/c.js")
-        self.assertEqual(calls[-1][2], "lovelace/resources/create")
+            ok = nl._setup_lovelace_resource(MagicMock(), iter(range(1, 9)).__next__, "/local/c.js")
+        self.assertFalse(ok)
+        self.assertEqual([c[2] for c in calls], ["lovelace/resources/list"])
 
     def test_bridge_dashboard_create_and_config(self):
         import nibe_lovelace as nl
