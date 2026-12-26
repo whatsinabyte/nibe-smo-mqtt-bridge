@@ -899,9 +899,25 @@ class TestManagementHandlers(unittest.TestCase):
 
     def setUp(self):
         import concurrent.futures
+        import os
+        import tempfile
 
+        import nibe_test_runner
         from nibe_ha_integration import ManagementCommandHandler
 
+        # The run-tests tests below must never see (or overwrite) the real
+        # report: inside the add-on that file exists, and on a developer
+        # machine it does not, so the outcome would depend on where the suite
+        # runs. The directory does not exist, as on a developer machine.
+        report_dir = tempfile.TemporaryDirectory()
+        self.addCleanup(report_dir.cleanup)
+        report_patch = patch.object(
+            nibe_test_runner,
+            "_REPORT_PATH",
+            os.path.join(report_dir.name, "no-such-dir", "nibe_test_report.html"),
+        )
+        report_patch.start()
+        self.addCleanup(report_patch.stop)
         self.em = _make_em()
         self.mqtt = MagicMock()
         self.publisher = MagicMock()
