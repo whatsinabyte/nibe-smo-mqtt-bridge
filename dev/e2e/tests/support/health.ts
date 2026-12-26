@@ -48,7 +48,10 @@ export function enabledPoints(): number[] {
 
 /** The enabled points whose entity has no value: missing or unavailable,
  * except a point the controller itself reports as not available. */
-export async function withoutValue(token: string, enabled: number[], live: Map<number, string>): Promise<string[]> {
+export async function withoutValue(token: string, enabled: number[], _seen?: Map<number, string>): Promise<string[]> {
+  // The entities are read again on every call: a caller polling this with the
+  // map it read once would wait for entities that had long since appeared.
+  const live = await liveEntities(token);
   const notFitted = notAvailablePoints();
   const byId = new Map((await allStates(token)).map((s) => [s.entity_id, s.state]));
   return enabled
