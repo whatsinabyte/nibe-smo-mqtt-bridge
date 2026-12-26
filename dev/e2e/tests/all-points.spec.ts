@@ -96,13 +96,23 @@ test('the bridge with every point enabled keeps up', async () => {
   } finally {
     fs.rmSync(file, { force: true });
     await recreateBridge(DEFAULT_BRIDGE_ENV);
-    // The specs after this one share the stack: back to what it had.
+    // The specs after this one share the stack: back to the default mode's
+    // entities. The bridge's own list is the yardstick, not the count from
+    // before: a mode switch replaces the enabled set, so a point learned or
+    // enabled by an earlier spec is gone by design (mode_switch_behavior).
     await expect
-      .poll(async () => (await liveEntities(token)).size, {
-        timeout: 900_000,
-        intervals: [10_000],
-        message: 'the stack did not go back to its entities after the all mode',
-      })
-      .toBe(baselineCount);
+      .poll(
+        async () => {
+          const wanted = enabledPoints().length;
+          const live = (await liveEntities(token)).size;
+          return wanted > 0 && wanted <= baselineCount && live === wanted;
+        },
+        {
+          timeout: 900_000,
+          intervals: [10_000],
+          message: 'the stack did not go back to the default mode entities after the all mode',
+        }
+      )
+      .toBe(true);
   }
 });

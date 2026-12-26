@@ -60,6 +60,10 @@ async function settled(token: string): Promise<void> {
 test('retained topics do not accumulate over restarts, a mode change and an outage', async () => {
   test.setTimeout(1_500_000);
   const token = readToken();
+  // Start from the default mode's own set: a point an earlier spec enabled or
+  // the bridge learned is dropped by the mode round trip below (by design,
+  // mode_switch_behavior=replace), and would then look like a missing topic.
+  await recreateBridge(DEFAULT_BRIDGE_ENV);
   await settled(token);
   const baseline = owned();
   expect(baseline.size, 'precondition: the bridge owns no retained topics').toBeGreaterThan(50);

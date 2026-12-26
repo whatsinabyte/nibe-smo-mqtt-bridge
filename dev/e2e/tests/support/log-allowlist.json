@@ -80,6 +80,10 @@
     {
       "pattern": "^(Could not find Nibe API credentials|\\s+Add-on: set nibe_username|\\s+secrets\\.yaml: add)",
       "why": "bad-options.spec.ts starts the bridge on an options file that is not JSON, which holds no credentials; the three lines are the message the bridge owes then."
+    },
+    {
+      "pattern": "^Point 247 \\(Relay status \\(ERS 1\\)\\) classified as binary_sensor observed value 30",
+      "why": "binary-sensor-reclassification makes the mock report 30 for point 247 on purpose, to exercise the safety net that turns a binary sensor into a sensor."
     }
   ]
 }
