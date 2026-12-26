@@ -151,6 +151,38 @@ is the quickest way to see what a firmware update changed. It validates every
 response before replacing anything, so a failed request or an error page
 leaves the existing dump untouched rather than silently destroying it.
 
+### Weekly comparison with the reference dump
+
+The e2e harness replays one fixed dump on purpose: a failing run then means the
+code changed, never the data. `dev/dump-diff.py` is the other half. It asks the
+controller for its points once (a single read-only GET), compares them with
+`reference-dumps/all_points_en.json` and writes `reference-dumps/weekly/report_<date>.md`
+with:
+
+- points that appeared or disappeared (what a firmware update does);
+- a changed title, description, unit, size, divisor, range or register type;
+- a point the bridge would show as a binary sensor that reads something other
+  than 0 or 1;
+- a point with value labels that reads a value without a label.
+
+Readings the reference dump already has are not repeated. On macOS a
+difference also shows as a notification. The last eight fresh dumps are kept
+next to the reports (gitignored, like the dumps they come from).
+
+The password is never a flag. Store it once in the Keychain (the command asks
+for it):
+
+```bash
+security add-generic-password -a "$NIBE_USERNAME" -s nibe-bridge-dump -w
+NIBE_HOST=192.168.1.50 NIBE_USERNAME=admin dev/dump-diff.py
+```
+
+`dev/com.nibe-bridge.dump-diff.plist.example` is a launchd agent that runs it
+every Sunday at 02:30, before the nightly e2e run. Put your repository path,
+host and user into the copy, then load it the way `dev/e2e/README.md`
+describes for the nightly agent. `dev/dump-diff.py --fresh <file>` compares a
+file without touching the network.
+
 Where the manuals and firmware release notes live, and how to get the current
 edition of each, is recorded in
 [docs/reference-documents.md](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/docs/reference-documents.md).
