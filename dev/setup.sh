@@ -230,8 +230,26 @@ done
 #    and reports; it does not run `sudo port install` for you.
 # ---------------------------------------------------------------------------
 info "Docker / Colima"
+check_compose_v2() {
+    # Compose v2 plugin — MacPorts' docker port only ships the v1 standalone
+    # binary; see dev/e2e/README.md's Compose v1/v2 note for the fix.
+    if docker compose version >/dev/null 2>&1; then
+        ok "docker compose (v2 plugin) works"
+    else
+        todo "docker compose (v2) not working — see dev/e2e/README.md's Compose v1/v2 note"
+    fi
+}
+
 if ! command -v docker >/dev/null 2>&1; then
-    todo "docker not found — install via MacPorts: sudo port install docker colima docker-compose"
+    if [ "$(uname -s)" = "Darwin" ]; then
+        todo "docker not found — install via MacPorts: sudo port install docker colima docker-compose"
+    else
+        todo "docker not found — install Docker Engine and the compose plugin with your package manager"
+    fi
+elif [ "$(uname -s)" != "Darwin" ]; then
+    # Colima is the macOS way to get a Docker daemon; elsewhere Docker runs natively.
+    ok "docker found (Colima is only needed on macOS)"
+    check_compose_v2
 elif ! command -v colima >/dev/null 2>&1; then
     ok "docker found"
     todo "colima not found — install via MacPorts: sudo port install colima"
@@ -249,13 +267,7 @@ else
     else
         todo "colima installed but not running — start it: colima start --cpu 4 --memory 4"
     fi
-    # Compose v2 plugin — MacPorts' docker port only ships the v1 standalone
-    # binary; see dev/e2e/README.md's Compose v1/v2 note for the fix.
-    if docker compose version >/dev/null 2>&1; then
-        ok "docker compose (v2 plugin) works"
-    else
-        todo "docker compose (v2) not working — see dev/e2e/README.md's Compose v1/v2 note"
-    fi
+    check_compose_v2
 fi
 
 # ---------------------------------------------------------------------------
