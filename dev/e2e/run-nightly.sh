@@ -14,7 +14,7 @@
 # here installs either.
 #
 # Usage:  dev/e2e/run-nightly.sh [-- ARGS for playwright]
-#   E2E_NIGHTLY_MAX_S    stop a run after this many seconds (default 10800)
+#   E2E_NIGHTLY_MAX_S    stop the run (all passes together) after this many seconds (default 14400)
 #   E2E_NIGHTLY_KEEP     logs to keep (default 14)
 #   E2E_NIGHTLY_LOG_DIR  where the logs go (default dev/e2e/nightly-logs)
 #
@@ -24,7 +24,7 @@
 set -uo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 2
 
-MAX_S=${E2E_NIGHTLY_MAX_S:-10800}
+MAX_S=${E2E_NIGHTLY_MAX_S:-14400}
 KEEP=${E2E_NIGHTLY_KEEP:-14}
 LOG_DIR=${E2E_NIGHTLY_LOG_DIR:-$PWD/nightly-logs}
 mkdir -p "$LOG_DIR"
@@ -44,6 +44,42 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# One run of the suite against one controller's data. The caller sets the mock's
+# environment (MOCK_DUMP, MOCK_PRODUCT_NAME, ...); $1 names the pass, the rest
+# are the specs ("" = all). The time limit is what is left of MAX_S for the
+# whole script, so two passes together cannot keep the Mac awake past it.
+run_pass() {
+    local name=$1 left
+    shift
+    left=$((MAX_S - SECONDS))
+    if [ "$left" -lt 300 ]; then
+        echo "==> Pass '$name' skipped: the time limit is used up"
+        return 124
+    fi
+    echo "==> Pass: $name"
+
+    # The time limit: a hung run must not keep the Mac awake until morning.
+    caffeinate -i -s ./run.sh -- "$@" &
+    run_pid=$!
+    (
+        sleep "$left"
+        echo "==> Time limit reached, stopping the run"
+        pkill -TERM -P "$run_pid" 2>/dev/null
+        kill -TERM "$run_pid" 2>/dev/null
+    ) &
+    watchdog_pid=$!
+    wait "$run_pid"
+    pass_status=$?
+    kill "$watchdog_pid" 2>/dev/null
+    wait "$watchdog_pid" 2>/dev/null
+    [ "$pass_status" -eq 143 ] && pass_status=124
+
+    # run.sh tears its stack down on a normal end; after a kill it may not have.
+    ./run.sh --down >/dev/null 2>&1 || true
+    echo "==> Pass '$name' finished with status $pass_status"
+    return "$pass_status"
+}
+
 run_all() {
     echo "==> e2e nightly $STAMP on $(hostname)"
     if ! colima status >/dev/null 2>&1; then
@@ -56,24 +92,19 @@ run_all() {
         started_colima=1
     fi
 
-    # The time limit: a hung run must not keep the Mac awake until morning.
-    caffeinate -i -s ./run.sh -- "$@" &
-    run_pid=$!
-    (
-        sleep "$MAX_S"
-        echo "==> Time limit of ${MAX_S}s reached, stopping the run"
-        pkill -TERM -P "$run_pid" 2>/dev/null
-        kill -TERM "$run_pid" 2>/dev/null
-    ) &
-    watchdog_pid=$!
-    wait "$run_pid"
+    run_pass "air/water, the reference dump (SMO S40)" "$@"
     status=$?
-    kill "$watchdog_pid" 2>/dev/null
-    wait "$watchdog_pid" 2>/dev/null
-    [ "$status" -eq 143 ] && status=124
 
-    # run.sh tears its stack down on a normal end; after a kill it may not have.
-    ./run.sh --down >/dev/null 2>&1 || true
+    # The ground-source pass: the S1155 data from GitHub issue #82, for the one
+    # spec the air/water data cannot stand in for (the ground-source menus and
+    # registers). A full nightly only; a run with named specs is a run of those.
+    if [ "$#" -eq 0 ]; then
+        MOCK_DUMP=../../reference-dumps/all_points_en_s1155_issue82.json \
+            MOCK_PRODUCT_NAME=S1155 \
+            run_pass "ground source, the S1155 dump" tests/ground-source-s1155.spec.ts
+        second=$?
+        [ "$status" -eq 0 ] && status=$second
+    fi
 
     if [ "$status" -eq 0 ]; then
         echo "PASSED $STAMP" >"$LOG_DIR/latest-status"
