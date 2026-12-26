@@ -1,7 +1,16 @@
 import { test, expect } from '@playwright/test';
 import * as fs from 'fs';
 import { ALLOWLIST_FILE } from './support/log-hygiene-reporter';
-import { formatFindings, loadAllowList, parseLines, unexpected } from './support/log-hygiene';
+import {
+  formatFindings,
+  loadAllowList,
+  namedSecretLines,
+  parseHaMqttLines,
+  parseLines,
+  secretLeaks,
+  secretsFromOptions,
+  unexpected,
+} from './support/log-hygiene';
 
 /**
  * The scanner behind the whole-run log check (support/log-hygiene.ts): what it
@@ -50,4 +59,28 @@ test('every allow-list entry compiles and says why it is allowed', () => {
     expect(a.why.length, `${a.pattern} needs a reason`).toBeGreaterThan(10);
   }
   expect(fs.existsSync(ALLOWLIST_FILE)).toBe(true);
+});
+
+test("only Home Assistant's MQTT integration lines are read", () => {
+  const log = [
+    '2026-12-26 00:30:00.123 WARNING (MainThread) [homeassistant.components.mqtt.discovery] Invalid config for sensor.x',
+    '2026-12-26 00:30:01.123 ERROR (MainThread) [homeassistant.components.cloud] Cannot reach the cloud',
+    '2026-12-26 00:30:02.123 INFO (MainThread) [homeassistant.components.mqtt] connected',
+  ].join('\n');
+  expect(parseHaMqttLines(log).map((l) => `${l.level} ${l.logger}`)).toEqual([
+    'WARNING homeassistant.components.mqtt.discovery',
+  ]);
+});
+
+test('a secret in a log is found by its value and named, never quoted', () => {
+  const secrets = secretsFromOptions({ nibe_password: 'dev', mqtt_password: 'correct-horse', mode: 'essential', api_token: 'abcdefghij' });
+  expect(secrets.map((s) => s.name)).toEqual(['mqtt_password', 'api_token']);
+  const leaks = secretLeaks('connecting with correct-horse\nagain correct-horse\nfine', secrets);
+  expect(leaks).toEqual([{ name: 'mqtt_password', count: 2 }]);
+  expect(JSON.stringify(leaks)).not.toContain('correct-horse');
+});
+
+test('a credential printed next to its name is found, a masked one is not', () => {
+  const text = ['password: hunter22', 'token=abc123', 'password: ***', 'token: <redacted>', 'password: None', 'no secret here'].join('\n');
+  expect(namedSecretLines(text)).toEqual(['password: hunter22', 'token=abc123']);
 });

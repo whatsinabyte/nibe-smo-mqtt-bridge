@@ -1,0 +1,4 @@
+{
+  "_about": "WARNING and ERROR lines from Home Assistant's MQTT integration that are expected during an e2e run, each with the reason. Same rules as log-allowlist.json. Starts empty: calibrate from the first full run's report, and add a line only for behaviour a spec causes on purpose.",
+  "allowed": []
+}

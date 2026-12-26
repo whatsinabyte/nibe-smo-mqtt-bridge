@@ -69,7 +69,10 @@ with {"from_snapshot": true} publishes that instead of the current state.
 
 /mock-control/fail with {"count": N} answers the next N bulk fetches with
 HTTP 500, as an unreachable or restarting controller would, without
-restarting the mock (which would lose injected points and rules).
+restarting the mock (which would lose injected points and rules). A "kind"
+chooses another way to fail: "garbage" (200 with a body that is not JSON, as a
+proxy's error page), "truncated" (200 with a body cut off half way, as a
+dropped connection) or "slow" (the right answer after "delay" seconds).
 """
 
 from __future__ import annotations
@@ -80,6 +83,7 @@ import ssl
 import subprocess
 import sys
 import tempfile
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 DUMP_PATH = os.environ.get("MOCK_NIBE_DUMP", "/data/all_points_en.json")
@@ -102,6 +106,9 @@ LIST_LAGS = False
 SNAPSHOT: set[str] | None = None
 # Bulk fetches still to fail (/mock-control/fail).
 FAILS_LEFT = 0
+# How those fail: "error" (HTTP 500), "garbage", "truncated" or "slow".
+FAIL_KIND = "error"
+FAIL_DELAY = 0.0
 
 
 def _withheld_now() -> set[str]:
@@ -188,6 +195,14 @@ class Handler(BaseHTTPRequestHandler):
         if body:
             self.wfile.write(body)
 
+    def _send_raw(self, status: int, body: bytes, claimed: int | None = None) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body) if claimed is None else claimed))
+        self.end_headers()
+        self.wfile.write(body)
+        self.wfile.flush()
+
     def do_GET(self) -> None:  # noqa: N802 — stdlib method name
         path = self.path.split("?", 1)[0]
         if path == BASE_PATH or path == BASE_PATH + "/":
@@ -195,11 +210,22 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/mock-control/last-request":
             self._send_json(200, LAST_REQUEST)
         elif path == f"{BASE_PATH}/points":
-            global FAILS_LEFT
+            global FAILS_LEFT, FAIL_KIND, FAIL_DELAY
             if FAILS_LEFT > 0:
                 FAILS_LEFT -= 1
-                self._send_json(500, {"error": "mock failure"})
-                return
+                if FAIL_KIND == "garbage":
+                    self._send_raw(200, b"<html><body>502 Bad Gateway</body></html>")
+                    return
+                if FAIL_KIND == "truncated":
+                    good = json.dumps([{"parameterId": 1}] * 50).encode("utf-8")
+                    self._send_raw(200, good[: len(good) // 2], claimed=len(good))
+                    self.close_connection = True
+                    return
+                if FAIL_KIND == "slow":
+                    time.sleep(FAIL_DELAY)  # then answers as usual
+                else:
+                    self._send_json(500, {"error": "mock failure"})
+                    return
             LAST_REQUEST.clear()
             LAST_REQUEST.update(
                 {
@@ -365,7 +391,7 @@ class Handler(BaseHTTPRequestHandler):
     def _list_control(self, path: str) -> None:
         """/mock-control/shows, /list and /list-refresh — see the module
         docstring."""
-        global LIST_LAGS, SNAPSHOT, FAILS_LEFT
+        global LIST_LAGS, SNAPSHOT, FAILS_LEFT, FAIL_KIND, FAIL_DELAY
         length = int(self.headers.get("Content-Length", 0))
         try:
             body = json.loads((self.rfile.read(length) if length else b"{}").decode("utf-8"))
@@ -394,6 +420,8 @@ class Handler(BaseHTTPRequestHandler):
             SNAPSHOT = _withheld_now()
         elif path == "/mock-control/fail":
             FAILS_LEFT = int(body.get("count", 1))
+            FAIL_KIND = str(body.get("kind", "error"))
+            FAIL_DELAY = float(body.get("delay", 0))
         elif body.get("from_snapshot"):
             if SNAPSHOT is None:
                 self._send_json(400, {"error": "no snapshot recorded"})

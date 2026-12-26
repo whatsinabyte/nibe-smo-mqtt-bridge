@@ -6,16 +6,34 @@ import { haWs, HA_URL, readRetained } from './stack';
 /** What the bridge's entities should look like when it is healthy. */
 
 const REFERENCE_DUMP = path.join(__dirname, '..', '..', '..', '..', 'reference-dumps', 'all_points_en.json');
-// What a register reads when its sensor is not fitted: the controller's own
-// "not available" (s16 and s32), which the bridge publishes as unavailable.
-const NOT_AVAILABLE = new Set([-32768, -2147483648]);
+// What a register reads when its sensor is not fitted or nothing was ever set:
+// the "not available" of its own size (the bridge's own table, in
+// nibe_entity_manager.py), which the bridge publishes as unavailable. The
+// manual hourly prices (points 26817-26840) read the s32 maximum when unset.
+const NOT_AVAILABLE_BY_SIZE: Record<string, number> = {
+  s8: -128,
+  u8: 255,
+  s16: -32768,
+  u16: 65535,
+  s32: -2147483648,
+  u32: 4294967295,
+};
+const UNSET_AT_MAX = { from: 26817, to: 26840, value: 2147483647 };
 
 /** The points the mock serves as "not available": unavailable is right for them. */
 export function notAvailablePoints(): Set<number> {
   const dump = JSON.parse(fs.readFileSync(REFERENCE_DUMP, 'utf-8'));
   const out = new Set<number>();
   for (const p of Object.values<any>(dump)) {
-    if (NOT_AVAILABLE.has(p.value?.integerValue)) out.add(p.metadata.variableId);
+    const id = p.metadata.variableId;
+    const raw = p.value?.integerValue;
+    if (raw === NOT_AVAILABLE_BY_SIZE[p.metadata.variableSize]) out.add(id);
+    // A writable register whose value lies outside the range the controller
+    // itself gives for it is shown as unavailable rather than as a misleading
+    // value (an unused heating zone reads 0 in a 5-35 degree range).
+    const m = p.metadata;
+    if (m.modbusRegisterType === 'MODBUS_HOLDING_REGISTER' && m.minValue < m.maxValue && (raw < m.minValue || raw > m.maxValue)) out.add(id);
+    if (id >= UNSET_AT_MAX.from && id <= UNSET_AT_MAX.to && raw === UNSET_AT_MAX.value) out.add(id);
   }
   return out;
 }
@@ -48,7 +66,10 @@ export function enabledPoints(): number[] {
 
 /** The enabled points whose entity has no value: missing or unavailable,
  * except a point the controller itself reports as not available. */
-export async function withoutValue(token: string, enabled: number[], live: Map<number, string>): Promise<string[]> {
+export async function withoutValue(token: string, enabled: number[], _seen?: Map<number, string>): Promise<string[]> {
+  // The entities are read again on every call: a caller polling this with the
+  // map it read once would wait for entities that had long since appeared.
+  const live = await liveEntities(token);
   const notFitted = notAvailablePoints();
   const byId = new Map((await allStates(token)).map((s) => [s.entity_id, s.state]));
   return enabled

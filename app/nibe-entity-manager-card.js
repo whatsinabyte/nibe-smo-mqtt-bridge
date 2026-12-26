@@ -289,7 +289,7 @@ class NibeEntityManager extends HTMLElement {
 
         .stat-value {
           font-weight: 600;
-          color: var(--primary-color, #03a9f4);
+          color: color-mix(in srgb, var(--primary-color, #03a9f4) 60%, var(--primary-text-color, #212121));
         }
 
         .controls {
@@ -352,7 +352,7 @@ class NibeEntityManager extends HTMLElement {
         }
 
         .button-primary {
-          background: var(--primary-color, #03a9f4);
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 65%, black);
           color: white;
         }
 
@@ -363,12 +363,12 @@ class NibeEntityManager extends HTMLElement {
         }
 
         .button-success {
-          background: #43a047;
+          background: #2e7d32;
           color: white;
         }
 
         .button-danger {
-          background: #db4437;
+          background: #c62828;
           color: white;
         }
 
@@ -471,7 +471,7 @@ class NibeEntityManager extends HTMLElement {
         }
 
         .entity-table th {
-          background: var(--primary-color, #03a9f4);
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 65%, black);
           padding: 12px 8px;
           text-align: left;
           font-weight: 500;
@@ -537,7 +537,7 @@ class NibeEntityManager extends HTMLElement {
           font-family: monospace;
           font-weight: 700;
           font-size: 16px;
-          color: var(--primary-color, #03a9f4);
+          color: color-mix(in srgb, var(--primary-color, #03a9f4) 60%, var(--primary-text-color, #212121));
           margin-right: 8px;
         }
 
@@ -576,12 +576,12 @@ class NibeEntityManager extends HTMLElement {
         }
 
         .card-button-success {
-          background: #43a047;
+          background: #2e7d32;
           color: white;
         }
 
         .card-button-danger {
-          background: #db4437;
+          background: #c62828;
           color: white;
         }
 
@@ -624,21 +624,21 @@ class NibeEntityManager extends HTMLElement {
           align-items: center;
         }
 
-        .badge-sensor { background: #0DA035; }
-        .badge-binary_sensor { background: #039be5; }
+        .badge-sensor { background: #0b7a2e; }
+        .badge-binary_sensor { background: #0277bd; }
         .badge-number { background: #ff9800; }
         .badge-select { background: #f4b400; }
         .badge-switch { background: #DF4C1E; }
-        .badge-text { background: #9e9e9e; }
+        .badge-text { background: #757575; }
         .badge-button { background: #44739e; }
         .badge-text_sensor { background: #7e57c2; }
         .badge-time { background: #26a69a; }
         .badge-date { background: #26a69a; }
         .badge-datetime { background: #26a69a; }
-        .badge-enabled { background: #43a047; }
-        .badge-disabled { background: #9e9e9e; }
+        .badge-enabled { background: #2e7d32; }
+        .badge-disabled { background: #757575; }
         .badge-writable {
-          background: var(--primary-color, #03a9f4);
+          background: color-mix(in srgb, var(--primary-color, #03a9f4) 65%, black);
         }
 
         .page-info {
@@ -713,8 +713,8 @@ class NibeEntityManager extends HTMLElement {
           transform: translateX(0);
         }
 
-        .toast-success { background: #43a047; color: white; }
-        .toast-error { background: #db4437; color: white; }
+        .toast-success { background: #2e7d32; color: white; }
+        .toast-error { background: #c62828; color: white; }
         .toast-info { background: #03a9f4; color: white; }
 
         .modal {
@@ -806,7 +806,7 @@ class NibeEntityManager extends HTMLElement {
           gap: 8px;
         }
         .menu-choice {
-          color: var(--primary-color, #03a9f4);
+          color: color-mix(in srgb, var(--primary-color, #03a9f4) 60%, var(--primary-text-color, #212121));
           text-decoration: none;
         }
         .menu-choices .menu-choice {
@@ -835,13 +835,13 @@ class NibeEntityManager extends HTMLElement {
         }
 
         .button-fixed-success {
-            background: #43a047;
+            background: #2e7d32;
             color: white;
             border: none;
         }
 
         .button-fixed-danger {
-            background: #db4437;
+            background: #c62828;
             color: white;
             border: none;
         }
@@ -986,7 +986,7 @@ class NibeEntityManager extends HTMLElement {
 
         <!-- Desktop Filter Row -->
         <div class="filter-row">
-          <select class="filter-select" id="type-filter">
+          <select class="filter-select" id="type-filter" aria-label="Filter by entity type">
             <option value="">All Types</option>
             <option value="sensor">Sensor</option>
             <option value="binary_sensor">Binary Sensor</option>
@@ -1000,20 +1000,20 @@ class NibeEntityManager extends HTMLElement {
             <option value="time">Time</option>
           </select>
 
-          <select class="filter-select" id="status-filter">
+          <select class="filter-select" id="status-filter" aria-label="Filter by status">
             <option value="">All Status</option>
             <option value="enabled">Enabled</option>
             <option value="disabled">Disabled</option>
           </select>
 
-          <select class="filter-select" id="writable-filter"
+          <select class="filter-select" id="writable-filter" aria-label="Filter by access type"
                   title="Filter by access type: writable entities send commands to the controller">
             <option value="">All Access</option>
             <option value="true">Writable</option>
             <option value="false">Read-only</option>
           </select>
 
-          <select class="filter-select" id="dynamic-filter"
+          <select class="filter-select" id="dynamic-filter" aria-label="Filter by point type"
                   title="Dynamic entities appear only when a related operating mode is active — they cannot be disabled manually">
             <option value="">All Points</option>
             <option value="dynamic">Dynamic only</option>
@@ -1032,7 +1032,7 @@ class NibeEntityManager extends HTMLElement {
           <div class="mobile-filter-panel" id="mobile-filter-panel">
             <div class="mobile-filter-group">
               <div class="mobile-filter-label">Entity Type</div>
-              <select class="mobile-filter-select" id="mobile-type-filter">
+              <select class="mobile-filter-select" id="mobile-type-filter" aria-label="Entity type">
                 <option value="">All Types</option>
                 <option value="sensor">Sensor</option>
                 <option value="binary_sensor">Binary Sensor</option>
@@ -1049,7 +1049,7 @@ class NibeEntityManager extends HTMLElement {
 
             <div class="mobile-filter-group">
               <div class="mobile-filter-label">Status</div>
-              <select class="mobile-filter-select" id="mobile-status-filter">
+              <select class="mobile-filter-select" id="mobile-status-filter" aria-label="Status">
                 <option value="">All Status</option>
                 <option value="enabled">Enabled</option>
                 <option value="disabled">Disabled</option>
@@ -1058,7 +1058,7 @@ class NibeEntityManager extends HTMLElement {
 
             <div class="mobile-filter-group">
               <div class="mobile-filter-label">Access</div>
-              <select class="mobile-filter-select" id="mobile-writable-filter">
+              <select class="mobile-filter-select" id="mobile-writable-filter" aria-label="Access">
                 <option value="">All Access</option>
                 <option value="true">Writable</option>
                 <option value="false">Read-only</option>
@@ -1067,7 +1067,7 @@ class NibeEntityManager extends HTMLElement {
 
             <div class="mobile-filter-group">
               <div class="mobile-filter-label">Point Type</div>
-              <select class="mobile-filter-select" id="mobile-dynamic-filter">
+              <select class="mobile-filter-select" id="mobile-dynamic-filter" aria-label="Point type">
                 <option value="">All Points</option>
                 <option value="dynamic">Dynamic only</option>
                 <option value="static">Static only</option>
@@ -1076,7 +1076,7 @@ class NibeEntityManager extends HTMLElement {
 
             <div class="mobile-filter-group">
               <div class="mobile-filter-label">Sort By</div>
-              <select class="mobile-filter-select" id="mobile-sort-filter">
+              <select class="mobile-filter-select" id="mobile-sort-filter" aria-label="Sort by">
                 <option value="id-asc">ID (Low to High)</option>
                 <option value="id-desc">ID (High to Low)</option>
                 <option value="title-asc">Title (A-Z)</option>
@@ -1101,7 +1101,7 @@ class NibeEntityManager extends HTMLElement {
             <thead>
               <tr>
                 <th style="width: 30px;">
-                  <input type="checkbox" id="select-all-checkbox" class="checkbox">
+                  <input type="checkbox" id="select-all-checkbox" class="checkbox" aria-label="Select all entities on this page">
                 </th>
                 <th data-sort="id" style="width: 80px;">ID</th>
                 <th data-sort="type" style="width: 100px;">Type</th>
@@ -2516,9 +2516,10 @@ class NibeEntityManager extends HTMLElement {
     }
 
     tbody.innerHTML = pageEntities.map(entity => `
-      <tr data-id="${entity.id}" tabindex="0" role="button" aria-label="View details for ${this._esc(entity.title)}">
+      <tr data-id="${entity.id}" tabindex="0">
         <td>
           <input type="checkbox" class="checkbox entity-checkbox"
+                aria-label="Select ${this._esc(entity.title)}"
                 ${this.selectedIds.has(entity.id) ? 'checked' : ''}
                 data-id="${entity.id}">
         </td>
@@ -2531,7 +2532,7 @@ class NibeEntityManager extends HTMLElement {
             </span>
             ${entity.writable
               ? '<span class="badge badge-writable" title="Writable: this entity sends commands directly to the controller">Writable</span>'
-              : '<span class="badge" style="background:#607d8b;" title="Read-only: this entity can only be monitored, not controlled">Read-only</span>'
+              : '<span class="badge" style="background:#546e7a;" title="Read-only: this entity can only be monitored, not controlled">Read-only</span>'
             }
             ${entity.isDynamic
               ? '<span class="badge" style="background:#9c27b0;" title="Dynamic: this entity exists only while a related operating mode is active — it cannot be disabled manually">Dynamic</span>'
@@ -2595,11 +2596,12 @@ class NibeEntityManager extends HTMLElement {
     }
 
     container.innerHTML = pageEntities.map(entity => `
-      <div class="entity-card" data-id="${entity.id}" tabindex="0" role="button" aria-label="View details for ${this._esc(entity.title)}">
+      <div class="entity-card" data-id="${entity.id}" tabindex="0" role="group" aria-label="${this._esc(entity.title)}">
         <!-- Row 1: Checkbox + ID + Title -->
         <div class="card-row">
           <div class="card-checkbox">
             <input type="checkbox" class="checkbox-large mobile-entity-checkbox"
+                  aria-label="Select ${this._esc(entity.title)}"
                   ${this.selectedIds.has(entity.id) ? 'checked' : ''}
                   data-id="${entity.id}">
           </div>
@@ -2612,7 +2614,7 @@ class NibeEntityManager extends HTMLElement {
           <div class="card-badges">
             <span class="badge badge-${this._esc(entity.type)}">${this._esc(TYPE_DISPLAY_NAMES[entity.type] || entity.type.replace(/_/g, ' '))}</span>
             <span class="badge badge-${entity.enabled ? 'enabled' : 'disabled'}">${entity.enabled ? 'Enabled' : 'Disabled'}</span>
-            ${entity.writable ? '<span class="badge badge-writable">Writable</span>' : '<span class="badge" style="background:#607d8b;">Read-only</span>'}
+            ${entity.writable ? '<span class="badge badge-writable">Writable</span>' : '<span class="badge" style="background:#546e7a;">Read-only</span>'}
             ${entity.isDynamic ? '<span class="badge" style="background:#9c27b0;">Dynamic</span>' : ''}
           </div>
         </div>
@@ -2755,8 +2757,9 @@ class NibeEntityManager extends HTMLElement {
           this.showEntityDetails(pointId);
         }
       });
-      // Keyboard equivalent of the tap above — card has tabindex="0"
-      // role="button" so it's keyboard-focusable.
+      // Keyboard equivalent of the tap above — the card has tabindex="0" so
+      // it is keyboard-focusable. It holds a checkbox and buttons of its own,
+      // so it cannot also be a role="button" (interactive controls must not nest).
       card.addEventListener('keydown', (e) => {
         if ((e.key === 'Enter' || e.key === ' ')
             && !e.target.matches('input, button') && !e.target.closest('button')) {
@@ -2979,7 +2982,7 @@ class NibeEntityManager extends HTMLElement {
             </span>
             ${entity.writable
               ? '<span class="detail-badge badge-writable" title="Sends commands directly to the controller">Writable</span>'
-              : '<span class="detail-badge" style="background:#607d8b;" title="Read-only sensor — cannot be written">Read-only</span>'
+              : '<span class="detail-badge" style="background:#546e7a;" title="Read-only sensor — cannot be written">Read-only</span>'
             }
             ${entity.isDynamic
               ? '<span class="detail-badge" style="background:#9c27b0;" title="Exists only while a related operating mode is active — firmware-controlled">Dynamic</span>'
@@ -3558,11 +3561,11 @@ class NibeEntityManager extends HTMLElement {
         const formattedTime = this.formatDateTimeHA(new Date(timestamp * 1000));
 
         const accentColour = isHaDisable      ? '#f59e0b'
-                           : isLearned        ? '#43a047'
+                           : isLearned        ? '#2e7d32'
                            : isFirmwareChange ? '#8e24aa'
                            : 'var(--primary-color, #03a9f4)';
-        const removeColour = isHaDisable ? '#b45309' : '#db4437';
-        const removeBadge  = isHaDisable ? '#f59e0b' : '#9e9e9e';
+        const removeColour = isHaDisable ? '#b45309' : '#c62828';
+        const removeBadge  = isHaDisable ? '#f59e0b' : '#757575';
 
         const headerLabel = isHaDisable
           ? '🔒 Disabled via HA'
@@ -3582,7 +3585,7 @@ class NibeEntityManager extends HTMLElement {
              ">firmware update</span>`
           : isLearned
           ? `<span style="display:inline-block;padding:2px 8px;border-radius:10px;
-               font-size:11px;font-weight:600;color:white;background:#43a047;margin-left:8px;
+               font-size:11px;font-weight:600;color:white;background:#2e7d32;margin-left:8px;
              ">learned</span>`
           : `<span style="display:inline-block;padding:2px 8px;border-radius:10px;
                font-size:11px;font-weight:600;color:white;background:#1e88e5;margin-left:8px;
@@ -3619,7 +3622,7 @@ class NibeEntityManager extends HTMLElement {
           </div>
           <div style="color:var(--ha-color-primary-text);">
             ${added.map(e => `
-              <div style="margin-bottom:4px;color:#43a047;overflow-wrap:break-word;word-break:break-word;">
+              <div style="margin-bottom:4px;color:#2e7d32;overflow-wrap:break-word;word-break:break-word;">
                 ➕ #${this._num(e.id, '?')}: ${this._esc(e.title || 'Unknown')}
                 <span style="display:inline-block;padding:2px 6px;margin-left:8px;
                   border-radius:10px;font-size:11px;font-weight:600;color:white;background:#0DA035;
@@ -3706,7 +3709,7 @@ class NibeEntityManager extends HTMLElement {
         position: absolute;
         top: -5px;
         right: -5px;
-        background: #db4437;
+        background: #c62828;
         color: white;
         border-radius: 10px;
         min-width: 18px;

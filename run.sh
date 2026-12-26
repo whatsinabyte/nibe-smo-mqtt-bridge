@@ -66,6 +66,19 @@ cd /app
 # the HA Supervisor's own log viewer) can then lag behind real time by an
 # unpredictable amount until the buffer happens to fill or flush, rather
 # than showing lines as they're actually logged.
-exec python3 -u generate_nibe_mqtt.py \
-    --log-level "${LOG_LEVEL}" \
-    --mode      "${MODE}"
+#
+# A mode or log level the bridge doesn't know is not passed on: the argument
+# parser would refuse it and the container would exit. Left out, the bridge's
+# own options loader reads it from options.json, warns that it is not valid and
+# carries on with the default. Home Assistant's schema keeps such values out
+# of the add-on UI; a hand-edited options file does not.
+BRIDGE_ARGS=()
+case "${LOG_LEVEL}" in
+    debug|info|warning|error) BRIDGE_ARGS+=(--log-level "${LOG_LEVEL}") ;;
+esac
+case "${MODE}" in
+    essential|monitoring|advanced|menus|all|none) BRIDGE_ARGS+=(--mode "${MODE}") ;;
+esac
+
+# ${arr[@]+...}: an empty array is an unbound variable under `set -u` on bash < 4.4.
+exec python3 -u generate_nibe_mqtt.py ${BRIDGE_ARGS[@]+"${BRIDGE_ARGS[@]}"}

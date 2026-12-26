@@ -157,6 +157,15 @@ either existing suite's coverage.
 | `tests/controller-outage.spec.ts` | Stops the mock API entirely and confirms the "API Reachable" management binary_sensor goes off after `api_failure_threshold` failed polls, that every point entity goes `unavailable` and stays so until the controller answers again, that **no entity is deleted** while the controller is merely unreachable, and that recovery is automatic. Pins the otherwise-unwritten requirement that a failed bulk fetch leaves `bulk_data` intact — if it ever cleared it, every point would look absent and `_ABSENT_GRACE_S` would delete the user's whole entity set. |
 | `tests/controller-flapping.spec.ts` | Takes the mock API away six times for 25 s each, with 20 s back in between, and confirms nothing changed: the same entities and enabled set, every entity with a value again, no restart of the bridge, no notification added or removed. The short-gap sibling of the outage spec, for a controller that is rebooting or on a bad link. About 5.5 minutes. |
 | `tests/cold-start.spec.ts` | Clears every retained topic the bridge owns, recreates the container (so its own `/data` goes too) and starts it in the default mode. Confirms the mode enabled a sensible number of points, each has an entity in Home Assistant and a value (except points the controller itself reports as not available), no ERROR was logged, and no "started without device" notice. The plain first start of a new install, which every other spec skips by starting from a stack that has entities. |
+| `tests/ha-restart.spec.ts` | Restarts Home Assistant with the bridge running. The same entities come back, each with a value, a name the user gave one is kept, the enabled set is unchanged, the bridge process is the same and logged no error, and a write after the restart still reaches the controller. |
+| `tests/card-health.spec.ts` | Runs the usual round of card actions (search, every type filter, every sort, the details modal, the phone filter) at a desktop and at a phone width, and fails on any uncaught or console error that names the card. |
+| `tests/all-points.spec.ts` | Recreates the bridge in the `all` mode (over a thousand entities). Every enabled point gets an entity and a value, an entity update takes under 80% of the poll interval, memory stays under 600 MiB and no ERROR is logged; then the default mode is restored and the stack must be back at its own entities. Slow (up to 30 min). |
+| `tests/bad-options.spec.ts` | Starts the bridge on options it cannot use (a mode, a log level, a poll interval and a mode switch behaviour that do not exist, a file that is not JSON). It must reach "Bridge ready", say what it ignored, print no traceback and keep its entities. |
+| `tests/controller-garbled.spec.ts` | The controller answers one bulk fetch with an HTML page, a body cut off half way, or after the client's 30 s timeout (new `kind` and `delay` on the mock's `/mock-control/fail`). The bridge keeps running without a traceback and a value changed afterwards reaches Home Assistant. |
+| `tests/unwritable-data.spec.ts` | Replaces the bridge's state files in `/data` by directories, so every write fails. A new entity can still be switched on, values keep reaching Home Assistant, the bridge keeps running without a traceback, and no one complaint repeats more than ten times. |
+| `tests/shutdown.spec.ts` | A `docker stop` ends the bridge within the 10 s grace period (exit code not 137), logs "Shutting down" with no traceback and leaves its entities' availability at `offline`; a `docker kill` is announced by the broker's last will on the bridge's own availability topic. After either, a start brings the bridge back `online` with its entities. |
+| `tests/retained-topics.spec.ts` | Puts the bridge through two restarts, a recreation, a stay in the `monitoring` mode and a controller outage, then compares the retained topics it owns with the set it started with: none left behind, none missing. |
+| `tests/accessibility.spec.ts` | axe-core scan of the card (table, then with the details modal open). Critical and serious violations fail; lesser ones are listed in the test's annotations. Needs `@axe-core/playwright` (`npm ci` in `dev/e2e`). |
 | `tests/write-round-trip.spec.ts` | A decimal number written from HA (21.5, divisor 10) reaches the controller as 215 and the entity settles on it without flipping back; and a number outside its declared range, published straight to the command topic as any MQTT client could, is refused and never reaches the controller. The switch and select paths are in `switch-write` and `translation`. |
 | `tests/burst-and-churn.spec.ts` | Two ways of being faster than the bridge. Twelve number writes in a row end on the last one at the controller, the entity settles on it, and none logs an error. Thirty points enabled and then disabled in quick succession: each gets its entity and loses it, the bridge's own list agrees with Home Assistant, no error, no restart. |
 | `tests/soak.spec.ts` | Opt-in (`E2E_SOAK=1`, `E2E_SOAK_MINUTES`, 30 by default; skipped otherwise, as the nightly is an hour already). Moves 25 numeric sensors on the mock every 5 s, reads the bridge's memory once a minute, and holds it to: no growth beyond 25 MiB after the first minutes of warming up, no restart, no ERROR, every entity with a value at the end. Run it on its own: `E2E_SOAK=1 E2E_SOAK_MINUTES=60 ./run.sh -- tests/soak.spec.ts`. |
@@ -337,6 +346,17 @@ each with its reason. The result is printed and kept in
 makes it fail an otherwise passing run, which is meant for the full suite.
 `tests/log-hygiene-logic.spec.ts` checks the scanner itself and needs no
 stack.
+
+The same report covers two more things. Home Assistant's own log is read for
+the WARNING and ERROR lines its MQTT integration wrote (a discovery config it
+rejected, a payload it could not parse), against
+`tests/support/ha-log-allowlist.json`, which starts empty and is calibrated
+from the first full run. And the bridge and Home Assistant logs are searched
+for credentials: the values of the credential-named keys in
+`bridge/options.json` (only those of eight characters or more, so the
+harness's `dev` password is not one), the Home Assistant token of each stack,
+and any line that prints a password, token or secret next to its name. A
+leak is named in the report and never quoted.
 
 ### Running in parallel
 
