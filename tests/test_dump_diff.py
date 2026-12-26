@@ -141,3 +141,38 @@ class TestRun:
             status = dd.main(["--reference", str(ref), "--out", str(tmp_path)])
         assert status == 2
         assert "NIBE_HOST" in capsys.readouterr().err
+
+
+class TestOtherPlatforms:
+    """The tool is developer tooling, but contributors are not all on a Mac."""
+
+    def test_no_notification_is_attempted_off_macos(self):
+        with patch.object(dd.sys, "platform", "linux"), patch.object(dd.subprocess, "run") as run:
+            dd.notify("something")
+        run.assert_not_called()
+
+    def test_the_notification_is_sent_on_macos(self):
+        with patch.object(dd.sys, "platform", "darwin"), patch.object(dd.subprocess, "run") as run:
+            dd.notify("something")
+        run.assert_called_once()
+
+    def test_off_macos_the_password_comes_from_the_environment_only(self):
+        with (
+            patch.object(dd.sys, "platform", "win32"),
+            patch.object(dd.subprocess, "run") as run,
+            patch.dict("os.environ", {}, clear=True),
+        ):
+            try:
+                dd.password("admin")
+            except RuntimeError as exc:
+                assert "NIBE_PASSWORD" in str(exc)
+            else:
+                raise AssertionError("expected a RuntimeError")
+        run.assert_not_called()
+
+    def test_the_environment_password_wins_everywhere(self):
+        with (
+            patch.object(dd.sys, "platform", "win32"),
+            patch.dict("os.environ", {"NIBE_PASSWORD": "secret"}, clear=True),
+        ):
+            assert dd.password("admin") == "secret"

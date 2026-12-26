@@ -177,11 +177,24 @@ security add-generic-password -a "$NIBE_USERNAME" -s nibe-bridge-dump -w
 NIBE_HOST=192.168.1.50 NIBE_USERNAME=admin dev/dump-diff.py
 ```
 
-`dev/com.nibe-bridge.dump-diff.plist.example` is a launchd agent that runs it
-every Sunday at 02:30, before the nightly e2e run. Put your repository path,
-host and user into the copy, then load it the way `dev/e2e/README.md`
-describes for the nightly agent. `dev/dump-diff.py --fresh <file>` compares a
-file without touching the network.
+**Other systems.** `dev/dump-diff.py` uses only the standard library and its
+two macOS-only steps (the Keychain lookup and the notification) are skipped on
+other systems, so give it the password in `$NIBE_PASSWORD`. It has so far been
+run on macOS only.
+`dev/capture-reference-dump.sh` needs bash and curl. The nightly e2e run
+(`dev/e2e/run-nightly.sh`, Colima, `caffeinate`) is macOS-specific; elsewhere
+run `dev/e2e/run.sh` by hand with Docker.
+
+**Supported development systems.** macOS and Linux (CI runs the tests on
+Ubuntu). On Windows use WSL2: the shell scripts, the `Makefile` and the
+`.venv-check/bin/python` paths in the commands above assume a POSIX shell, and
+some tests use fixed `/tmp/...` paths. Native Windows has not been tried.
+
+Schedule it however you like (cron, a systemd timer, launchd, Task Scheduler).
+Under macOS launchd the venv's Python is refused local-network access ("No
+route to host"), so a launchd job there should download the points with the
+system `curl` and pass the file in with `dev/dump-diff.py --fresh <file>`,
+which compares a file without touching the network.
 
 Where the manuals and firmware release notes live, and how to get the current
 edition of each, is recorded in

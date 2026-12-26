@@ -172,6 +172,8 @@ def password(user: str) -> str:
     value = os.environ.get("NIBE_PASSWORD")
     if value:
         return value
+    if sys.platform != "darwin":
+        raise RuntimeError("no password: set NIBE_PASSWORD (the Keychain is macOS only)")
     result = subprocess.run(
         ["security", "find-generic-password", "-a", user, "-s", KEYCHAIN_SERVICE, "-w"],
         capture_output=True,
@@ -187,7 +189,12 @@ def password(user: str) -> str:
 
 
 def fetch(host: str, port: str, user: str) -> dict:
-    """The controller's point list, in English. The certificate is self-signed."""
+    """The controller's point list, in English. The certificate is self-signed.
+
+    Plain Python, so it runs anywhere. (Under macOS launchd the venv's Python
+    cannot reach the local network: a scheduled job there should download the
+    file with curl and pass it in with --fresh.)
+    """
     context = ssl.create_default_context()
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE
@@ -205,6 +212,8 @@ def fetch(host: str, port: str, user: str) -> dict:
 
 def notify(message: str) -> None:
     """A macOS notification; quietly nothing elsewhere."""
+    if sys.platform != "darwin":
+        return
     script = f'display notification "{message}" with title "Nibe bridge dump check"'
     subprocess.run(["osascript", "-e", script], check=False, capture_output=True)
 
