@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Example launchd agent for dev/dump-diff.py. Not installed by anything.
-  Replace REPO with the absolute path of this repository (its .venv-check
-  Python is used: the bridge code needs 3.12) and set NIBE_HOST and
-  NIBE_USERNAME. The password is not here: store it in the Keychain once, see
+  Example launchd agent for dev/dump-diff.sh. Not installed by anything.
+  Replace REPO with the absolute path of this repository and set NIBE_HOST and
+  NIBE_USERNAME. The script downloads with the system curl and then runs
+  dev/dump-diff.py from .venv-check (the bridge code needs 3.12): launchd's
+  Python cannot reach the local network on macOS, a shell and curl can. The password is not here: store it in the Keychain once, see
   the header of dev/dump-diff.py and CONTRIBUTING.md, "Weekly comparison".
 -->
 <plist version="1.0">
@@ -13,8 +14,7 @@
     <string>com.nibe-bridge.dump-diff</string>
     <key>ProgramArguments</key>
     <array>
-        <string>REPO/.venv-check/bin/python</string>
-        <string>REPO/dev/dump-diff.py</string>
+        <string>REPO/dev/dump-diff.sh</string>
     </array>
     <key>EnvironmentVariables</key>
     <dict>

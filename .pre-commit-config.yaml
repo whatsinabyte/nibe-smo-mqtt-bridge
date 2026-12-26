@@ -48,7 +48,7 @@ repos:
         # explicit file list rather than letting pre-commit pass whatever
         # changed, so a shellcheck run always checks every script even if
         # only one changed (cheap enough not to matter).
-        entry: shellcheck run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh dev/e2e/preflight.sh dev/e2e/run-nightly.sh
+        entry: shellcheck run.sh run-mutmut.sh dev/setup.sh dev/mosquitto.sh dev/e2e/run.sh dev/e2e/preflight.sh dev/e2e/run-nightly.sh dev/dump-diff.sh
         language: system
         pass_filenames: false
         files: \.sh$
