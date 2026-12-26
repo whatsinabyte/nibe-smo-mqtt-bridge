@@ -5,8 +5,8 @@ import { loginToHa, gotoLoggedIn } from './support/ha-login';
 /**
  * The Entity Manager card has no serious accessibility violation.
  *
- * axe-core scans the card (and only the card: Home Assistant's own chrome is
- * not ours to fix) for what a keyboard or screen-reader user would hit: a
+ * axe-core scans the page and the card's part of it is kept (Home Assistant's
+ * own chrome is not ours to fix) for what a keyboard or screen-reader user would hit: a
  * control without a name, a form field without a label, text that cannot be
  * read against its background. It runs on the table, and again with the
  * details modal open. Violations of "critical" and "serious" impact fail the
@@ -25,13 +25,22 @@ test('the card has no critical or serious accessibility violation', async ({ pag
   const rows = card.locator('tbody tr[data-id]');
   await expect(rows.first()).toBeVisible({ timeout: 60_000 });
 
+  // Home Assistant's page holds the card deep in shadow roots, which a CSS
+  // `include` cannot reach; axe reads through open shadow roots, so the whole
+  // page is scanned and only the nodes inside the card are kept.
   const scan = async (where: string) => {
-    const result = await new AxeBuilder({ page }).include('nibe-entity-manager-card').analyze();
-    return result.violations.map((v) => ({
-      where,
-      impact: v.impact ?? 'minor',
-      text: `${v.id}: ${v.help} (${v.nodes.length} element${v.nodes.length === 1 ? '' : 's'}; first: ${v.nodes[0]?.target.join(' ').slice(0, 120)})`,
-    }));
+    const result = await new AxeBuilder({ page }).analyze();
+    const out: { where: string; impact: string; text: string }[] = [];
+    for (const v of result.violations) {
+      const ours = v.nodes.filter((n) => JSON.stringify(n.target).includes('nibe-entity-manager-card'));
+      if (ours.length === 0) continue;
+      out.push({
+        where,
+        impact: v.impact ?? 'minor',
+        text: `${v.id}: ${v.help} (${ours.length} element${ours.length === 1 ? '' : 's'}; first: ${JSON.stringify(ours[0].target).slice(-120)})`,
+      });
+    }
+    return out;
   };
 
   const found = await scan('table');

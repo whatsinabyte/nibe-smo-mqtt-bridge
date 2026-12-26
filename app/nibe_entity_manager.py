@@ -101,7 +101,14 @@ from nibe_entity_detection import (
     reverse_divisor,
     typed_metadata,
 )
-from nibe_mqtt_publisher import BrowserTopic, MqttDiscoveryPublisher, t_attributes, t_config
+from nibe_mqtt_publisher import (
+    BrowserTopic,
+    MqttDiscoveryPublisher,
+    t_attributes,
+    t_available,
+    t_config,
+    t_state,
+)
 from nibe_system_detection import (
     FALLBACK_MODEL,
     HEAT_PUMP_TYPE_POINT,
@@ -1725,6 +1732,13 @@ class EntityManager:
 
             if entity_info.get("attributes_topic"):
                 self.mqtt.publish(entity_info["attributes_topic"], "", retain=True)
+
+            # Its last state and availability are retained too, and nothing
+            # reads them once the config is gone: left, they pile up on the
+            # broker with every point that is ever switched off.
+            for key in ("state_topic", "availability_topic"):
+                if entity_info.get(key):
+                    self.mqtt.publish(entity_info[key], "", retain=True)
 
             if entity_info.get("command_topic"):
                 self.mqtt.message_callback_remove(entity_info["command_topic"])
@@ -6186,6 +6200,8 @@ class EntityManager:
         for domain in _DISCOVERY_DOMAINS:
             self.mqtt.publish(t_config(domain, entity_id), "", retain=True)
             self.mqtt.publish(t_attributes(domain, entity_id), "", retain=True)
+            self.mqtt.publish(t_state(domain, entity_id), "", retain=True)
+            self.mqtt.publish(t_available(domain, entity_id), "", retain=True)
 
     def _resend_dynamic_removals(self) -> None:
         """Clear the discovery config of every known dynamic point that has

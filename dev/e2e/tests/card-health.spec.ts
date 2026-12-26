@@ -40,7 +40,8 @@ for (const [name, viewport] of [
     await gotoLoggedIn(page, '/nibe-bridge/entity-manager');
     const card = page.locator('nibe-entity-manager-card');
     await expect(card).toBeVisible({ timeout: 30_000 });
-    const rows = card.locator('tbody tr[data-id]');
+    const phone = viewport.width <= 600; // the card swaps its table for a list of cards
+    const rows = phone ? card.locator('#mobile-cards-container .entity-card') : card.locator('tbody tr[data-id]');
     await expect(rows.first()).toBeVisible({ timeout: 60_000 });
 
     // Search, and back.
@@ -51,30 +52,28 @@ for (const [name, viewport] of [
     await expect(rows.first()).toBeVisible({ timeout: 10_000 });
 
     // Every type in the filter, one after the other, then all.
-    const types = await card.locator('#type-filter option').evaluateAll((os) => os.map((o: any) => o.value));
+    if (phone) {
+      await card.evaluate((el: any) => el.shadowRoot.getElementById('mobile-filter-toggle')?.click());
+    }
+    const typeFilter = card.locator(phone ? '#mobile-type-filter' : '#type-filter');
+    const types = await typeFilter.locator('option').evaluateAll((os) => os.map((o: any) => o.value));
     for (const type of types) {
-      await card.locator('#type-filter').selectOption(type);
+      await typeFilter.selectOption(type);
       await page.waitForTimeout(150);
     }
-    await card.locator('#type-filter').selectOption(types[0] ?? '');
+    await typeFilter.selectOption(types[0] ?? '');
 
-    // Sort by each column that can be.
+    // Sort by each column that can be (the phone sorts from its filter panel).
     for (const th of await card.locator('th[data-sort]').all()) {
       if (await th.isVisible()) await th.click();
     }
 
     // The details of the first row, open and closed.
-    await rows.first().locator('td').nth(3).click();
+    await (phone ? rows.first() : rows.first().locator('td').nth(3)).click();
     const details = card.locator('#details-modal');
     await expect(details).toBeVisible({ timeout: 10_000 });
     await details.locator('.modal-close').first().click();
     await expect(details).toBeHidden({ timeout: 10_000 });
-
-    // The phone layout's filter panel.
-    if (viewport.width < 600) {
-      await card.evaluate((el: any) => el.shadowRoot.getElementById('mobile-filter-toggle')?.click());
-      await page.waitForTimeout(300);
-    }
 
     expect(issues, 'the card raised errors in the browser').toEqual([]);
   });

@@ -382,6 +382,24 @@ class TestEnableDisableEntity(unittest.TestCase):
         ]
         self.assertEqual(attr_calls, [])
 
+    def test_disable_clears_the_retained_state_and_availability_topics(self):
+        """Nothing reads a disabled entity's last state or availability, and a
+        retained message stays on the broker until it is cleared."""
+        self.em.enable_entity(self.point_id)
+        self.em.mqtt.reset_mock()
+        self.em.disable_entity(self.point_id)
+        for key in ("state_topic", "availability_topic"):
+            self.em.mqtt.publish.assert_any_call(self.mock_entity_info[key], "", retain=True)
+
+    def test_disable_without_state_or_availability_topic_clears_neither(self):
+        self.mock_entity_info["state_topic"] = None
+        self.mock_entity_info["availability_topic"] = None
+        self.em.enable_entity(self.point_id)
+        self.em.mqtt.reset_mock()
+        self.em.disable_entity(self.point_id)
+        cleared = [c.args[0] for c in self.em.mqtt.publish.call_args_list]
+        self.assertFalse([t for t in cleared if t.endswith(("/state", "/availability"))])
+
     def test_disable_unsubscribes_and_removes_callback_for_command_topic(self):
         """When entity_info has a command_topic, disable must remove the
         message callback and unsubscribe using THAT exact topic string."""
@@ -3243,13 +3261,15 @@ class TestResendDynamicRemovals(unittest.TestCase):
     def test_clears_every_domain_of_a_known_dynamic_point_without_entity(self):
         from nibe_entity_detection import create_entity_id
         from nibe_entity_manager import _DISCOVERY_DOMAINS
-        from nibe_mqtt_publisher import t_attributes, t_config
+        from nibe_mqtt_publisher import t_attributes, t_available, t_config, t_state
 
         em = self._em()
         em._resend_dynamic_removals()
         entity_id = create_entity_id(4694)
-        expected = {(4694, t_config(d, entity_id)) for d in _DISCOVERY_DOMAINS} | {
-            (4694, t_attributes(d, entity_id)) for d in _DISCOVERY_DOMAINS
+        expected = {
+            (4694, topic(d, entity_id))
+            for d in _DISCOVERY_DOMAINS
+            for topic in (t_config, t_attributes, t_state, t_available)
         }
         self.assertEqual(self._cleared(em), expected)
 
