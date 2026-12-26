@@ -643,6 +643,56 @@ class TestDiscoveryConfigSnapshots(unittest.TestCase):
         pub.update_raw_value(999, 4)
         self.assertEqual(pub._raw_values[999], 4)
 
+    def _select_with_raw_value_attributes(self):
+        pub, mqtt = self._pub()
+        select = self._point(301, "select")
+        select["description"] = "0 = Off, 2 = Comfort, 6 = Saving"
+        select["is_writable"] = True
+        select["metadata"].update(
+            {"isWritable": True, "modbusRegisterType": "MODBUS_HOLDING_REGISTER"}
+        )
+        pub.publish_entity_discovery(select, {})
+        mqtt.publish.reset_mock()
+        return pub, mqtt
+
+    def test_raw_value_attribute_is_retained(self):
+        """The attributes topic is retained, or a Home Assistant restart
+        would show the entity without its number."""
+        pub, mqtt = self._select_with_raw_value_attributes()
+        pub.update_raw_value(301, 2)
+        mqtt.publish.assert_called_once()
+        self.assertIs(mqtt.publish.call_args.kwargs.get("retain"), True)
+
+    def test_raw_value_attribute_hash_follows_a_delivered_publish(self):
+        """The attributes hash is what a discovery rebuild compares with: it
+        records a publish that was accepted, and keeps the old hash when the
+        client refused it, so the rebuild sends the number again."""
+        import hashlib
+
+        pub, mqtt = self._select_with_raw_value_attributes()
+        before = pub._attributes_hashes.get(301)
+
+        mqtt.publish.return_value = MagicMock(rc=1)
+        pub.update_raw_value(301, 2)
+        self.assertEqual(
+            pub._attributes_hashes.get(301), before, "a refused publish is not recorded"
+        )
+
+        mqtt.publish.return_value = MagicMock(rc=0)
+        pub.update_raw_value(301, 6)
+        sent = mqtt.publish.call_args.args[1]
+        self.assertEqual(
+            pub._attributes_hashes[301],
+            hashlib.md5(sent.encode(), usedforsecurity=False).hexdigest(),
+        )
+        self.assertNotEqual(pub._attributes_hashes[301], before)
+
+    def test_detected_system_is_not_set_before_the_first_poll(self):
+        """None, not an empty label: update_system_detection compares the new
+        label with it, and a label of None must not look like a change."""
+        pub, _ = self._pub()
+        self.assertIsNone(pub.detected_system)
+
     def test_switch_and_select_defaults_read_as_their_state_does(self):
         """default_status names a switch's default on/off and a select's by
         its option label, translated like their states."""

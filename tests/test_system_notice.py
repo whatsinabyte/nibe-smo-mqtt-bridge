@@ -71,6 +71,22 @@ class TestSystemSensorInputs(unittest.TestCase):
         self.assertEqual(seen, ["SMO S40 · S2125-12"])
         self.assertEqual(pub.detected_system, "SMO S40 · S2125-12")
 
+    def test_the_management_device_is_left_alone_while_no_code_is_read(self):
+        from nibe_mqtt_publisher import MqttDiscoveryPublisher
+
+        pub = MqttDiscoveryPublisher(
+            mqtt_client=MagicMock(), device_info={}, device_id="test", device_name="Test"
+        )
+        em = _em()
+        em._mgmt_discovery_args = ()
+        with (
+            patch.object(hi, "notify_ha"),
+            patch.object(hi, "dismiss_ha"),
+            patch.object(pub, "publish_management_discovery") as republish,
+        ):
+            hi.update_system_detection(em, pub)
+        republish.assert_not_called()
+
 
 class TestUnrecognisedNotice(unittest.TestCase):
     def test_the_notice_reads_exactly_and_links_the_codes(self):
