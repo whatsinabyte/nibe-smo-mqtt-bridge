@@ -543,3 +543,5 @@ homeassistant/sensor/nibe_bridge/available
 ```
 
 Payload: `online` or `offline`. All management entity discovery configs reference this topic as their `availability_topic`. When the bridge is offline, all management entities show as unavailable in HA.
+
+Every data entity lists two availability topics with `availability_mode: all`: its own (`.../<entity>/available`, which the bridge sets per point) and this one. The entity is available only while both say `online`. The broker publishes `offline` here as the bridge's last will when the bridge is killed, crashes or loses power, so all data entities then turn unavailable together instead of keeping their last values.

@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Data entities no longer keep showing their last value after the bridge is killed.** A clean stop already marked every entity unavailable, but a crash, a kill or a power cut only marked the bridge's own status unavailable, and the data entities stayed "available" with stale values. Each data entity now also depends on the bridge's status topic, so the broker's last will makes all of them unavailable at once. Entities are republished once with the new availability on the first start after the update; ids, history and customisations are unchanged.
+
 ### Added
 
 - **A weekly comparison of the controller's points with the reference dump** (`dev/dump-diff.py`, developer tooling). It lists points that appeared, disappeared or changed, and readings the bridge's rules do not expect, so a firmware update shows up before it surprises anyone. Read-only; nothing is committed.

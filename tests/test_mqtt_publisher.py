@@ -26,6 +26,7 @@ from hypothesis import strategies as st
 # Topic builder functions — imported at module level so mutmut can replace the
 # module cleanly between test runs without triggering import-lock timeouts.
 from nibe_mqtt_publisher import (
+    MgmtTopic,
     t_attributes,
     t_available,
     t_command,
@@ -480,9 +481,8 @@ class TestDiscoveryConfigSnapshots(unittest.TestCase):
             mqtt.reset_mock()
             pub.publish_entity_discovery(self._point(pid, entity_type), {})
             config = self._get_config(mqtt, entity_type, pid)
-            self.assertIn(
-                "availability_topic", config, f"pid={pid} config missing availability_topic"
-            )
+            self.assertIn("availability", config, f"pid={pid} config missing availability")
+            self.assertNotIn("availability_topic", config)
 
     def test_all_configs_have_unique_id(self):
         """Every discovery config must always include unique_id=nibe_{pid}."""
@@ -862,7 +862,7 @@ class TestDiscoveryConfigSnapshots(unittest.TestCase):
         pub.publish_entity_discovery(self._point(300, "button"), {})
         config = self._get_config(mqtt, "button", 300)
         self.assertEqual(config["unique_id"], "nibe_300")
-        self.assertIn("availability_topic", config)
+        self.assertIn("availability", config)
 
 
 # ---------------------------------------------------------------------------
@@ -8279,8 +8279,24 @@ class TestPublishEntityDiscoveryPayloadContent(unittest.TestCase):
         pub.publish_entity_discovery(self._sensor_point(), {})
         config_call = next(c for c in mqtt.publish.call_args_list if "/config" in c[0][0])
         payload = json.loads(config_call[0][1])
-        self.assertEqual(payload["payload_available"], "online")
-        self.assertEqual(payload["payload_not_available"], "offline")
+        for item in payload["availability"]:
+            self.assertEqual(item["payload_available"], "online")
+            self.assertEqual(item["payload_not_available"], "offline")
+
+    def test_available_only_when_entity_and_bridge_are_both_online(self):
+        """A killed bridge (the broker publishes its last will on the bridge
+        topic only) must make every data entity unavailable at once."""
+        pub, mqtt = self._pub()
+        pub.publish_entity_discovery(self._sensor_point(), {})
+        config_call = next(c for c in mqtt.publish.call_args_list if "/config" in c[0][0])
+        payload = json.loads(config_call[0][1])
+        topics = [item["topic"] for item in payload["availability"]]
+        self.assertEqual(len(topics), 2)
+        self.assertIn(MgmtTopic.AVAIL, topics)
+        self.assertEqual(payload["availability_mode"], "all")
+        # The entity's own topic is the one the bridge writes per point.
+        entity_info = pub.publish_entity_discovery(self._sensor_point(), {})
+        self.assertEqual(entity_info["availability_topic"], topics[0])
 
     def test_unique_id_format(self):
         """unique_id must be 'nibe_<point_id>' — HA uses this to track the entity."""
@@ -11601,8 +11617,9 @@ class TestPublishEntityDiscoveryExactBasePayload(unittest.TestCase):
         pub, mqtt = self._pub()
         pub.publish_entity_discovery(self._point(), {})
         payload = self._config_payload(mqtt)
-        self.assertEqual(payload["payload_available"], "online")
-        self.assertEqual(payload["payload_not_available"], "offline")
+        for item in payload["availability"]:
+            self.assertEqual(item["payload_available"], "online")
+            self.assertEqual(item["payload_not_available"], "offline")
 
     def test_entity_category_present_when_set(self):
         pub, mqtt = self._pub()

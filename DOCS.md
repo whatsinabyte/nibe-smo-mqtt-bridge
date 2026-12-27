@@ -956,6 +956,8 @@ See [The SUPERVISOR_TOKEN](#the-supervisor_token) below for the full list of wha
 
 **HA Core restart** — apps keep running. The bridge keeps polling, MQTT messages keep flowing, and when HA Core comes back up it reads all retained discovery configs and state topics from the broker. Entities don't go unavailable — they show the last retained value until the next poll.
 
+**The bridge stops unexpectedly** (a crash, a kill, a power cut) — the broker announces that the bridge is gone, and every data entity turns unavailable until the bridge is back, rather than showing its last value as if it were current.
+
 **Full supervisor restart or host reboot** — apps are stopped and restarted in dependency order. There is a window where the bridge is down; data from that period is not collected. The bridge has no local cache — it relies on the broker as its state store.
 
 **App update** — stops and restarts just that app. During the restart window (~5–30 seconds) no polling happens. On restart the bridge reconnects, restores its entity list from the broker's retained messages, and resumes polling.

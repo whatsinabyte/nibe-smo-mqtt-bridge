@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'child_process';
 import { readToken } from './support/ha-login';
-import { liveEntities } from './support/health';
+import { allStates, liveEntities } from './support/health';
 import { BRIDGE_CONTAINER, bridgeLogsSince, readRetained, retainedTopics } from './support/stack';
 
 /**
@@ -17,7 +17,9 @@ import { BRIDGE_CONTAINER, bridgeLogsSince, readRetained, retainedTopics } from 
  *    a bridge that is not there.
  *  - A kill (SIGKILL) gives it no chance to say anything: the broker's last
  *    will, registered when the bridge connected, must flip the bridge's own
- *    availability topic to "offline" on its behalf.
+ *    availability topic to "offline" on its behalf. Every data entity needs
+ *    that topic "online" as well as its own, so Home Assistant must show them
+ *    all unavailable rather than keep their last values looking live.
  *
  * Either way, starting it again must bring everything back to "online" with
  * its entities.
@@ -90,6 +92,13 @@ test('a kill is announced by the broker, and a restart brings the bridge back', 
   const before = (await liveEntities(token)).size;
   expect(readRetained(MGMT_AVAILABLE), 'precondition: the bridge is not online').toBe('online');
 
+  // Entities that have a value now: a kill must take it away from all of them.
+  const live = await liveEntities(token);
+  const stateOf = async () => new Map((await allStates(token)).map((s) => [s.entity_id, s.state]));
+  const now = await stateOf();
+  const withValue = [...live.values()].filter((e) => now.has(e) && now.get(e) !== 'unavailable');
+  expect(withValue.length, 'precondition: no entity has a value').toBeGreaterThan(10);
+
   execSync(`docker kill -s KILL ${BRIDGE_CONTAINER}`, { stdio: 'ignore' });
 
   // The broker sees the connection drop and publishes the last will.
@@ -100,11 +109,25 @@ test('a kill is announced by the broker, and a restart brings the bridge back', 
       message: "the broker did not publish the bridge's last will after it was killed",
     })
     .toBe('offline');
-  const stale = entityAvailabilityTopics()
-    .slice(0, 5)
-    .map((t) => `${t.split('/')[2]}=${readRetained(t)}`);
-  test.info().annotations.push({ type: 'after a kill', description: `entity availability: ${stale.join(', ')}` });
+  await expect
+    .poll(
+      async () => {
+        const states = await stateOf();
+        return withValue.filter((e) => states.get(e) !== 'unavailable').length;
+      },
+      { timeout: 60_000, intervals: [2_000], message: 'entities still show their last value after the bridge was killed' },
+    )
+    .toBe(0);
 
   await startAndWaitReady();
   await expectBackOnline(token, before, 'after a kill');
+  await expect
+    .poll(
+      async () => {
+        const states = await stateOf();
+        return withValue.filter((e) => states.get(e) === 'unavailable').length;
+      },
+      { timeout: 120_000, intervals: [3_000], message: 'entities did not get their values back after the restart' },
+    )
+    .toBeLessThan(withValue.length * 0.1);
 });
