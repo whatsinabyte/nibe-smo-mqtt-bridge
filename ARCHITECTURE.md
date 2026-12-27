@@ -48,7 +48,7 @@ Two consequences of that queue follow. `_STALE_WRITE_AGE_S` ages a pending write
 | Lock | Owner | Guards |
 |---|---|---|
 | `EntityManager._em_lock` | `nibe_entity_manager.py` | `last_states` writes from the poll loop and the write executor (an `RLock`) |
-| `EntityManager._post_write_lock` | `nibe_entity_manager.py` | `_window` (a `ScanWindow`) and `_late_tail` (a `LateTail`), each replaced whole — never changed in place — by the poll loop, the write executor and Force Poll on the management executor, so a reader always sees one consistent window |
+| `EntityManager._post_write_lock` | `nibe_entity_manager.py` | `_window` (a `ScanWindow`) and `_late_tail` (a `LateTail`), each replaced whole — never changed in place — by the poll loop, the write executor and Force Poll on the management executor, so a reader always sees one consistent window. Every assignment to either is made under it (reentrant, since `_start_late_tail` takes it and is also called with it held), and the poll loop ends a late-arrival period only if it is still the one it read (`_late_arrival`), so a period a write began meanwhile is kept |
 | `LRUCache` internal lock | `nibe_caching.py` | `_point_string_cache` / `_entity_type_cache`, mutated from both the poll thread and the write/management executors |
 | `HAEntityRegistryWatcher._registry_map_lock` | `nibe_ha_integration.py` | `_unique_id_map`, read by callbacks dispatched off the registry watcher's WebSocket thread while the watcher itself mutates it |
 | `_regen_timer_lock` (closure-local) | `nibe_lovelace.py`, `_on_enabled_state_change_factory` | the debounce `threading.Timer` reference, to prevent concurrent enable/disable events from orphaning a timer |
@@ -60,6 +60,7 @@ Two consequences of that queue follow. `_STALE_WRITE_AGE_S` ages a pending write
 | `EntityManager._snapshots_lock` | `nibe_entity_manager.py` | the read-modify-write of `snapshots.json`, so two snapshot commands can't overwrite each other |
 | `EntityManager._suppress_lock` | `nibe_entity_manager.py` | `_suppress_enabled_state_depth`, the counter that holds back the enabled-state publish during bulk changes |
 | `EntityManager._mgmt_subscriptions_lock` | `nibe_entity_manager.py` | `_mgmt_subscriptions`, the handlers replayed after a broker reconnect |
+| `EntityManager._availability_lock` | `nibe_entity_manager.py` | `_availability_sent`, together with the publish it records: "compare with what was sent, publish, record" is one step (`_publish_availability`), because the poll loop, the write executor, the management and watcher threads and the paho thread's reconnect (`republish_availability`) all do it, and a record made late by one could otherwise contradict the message another published in between, leaving a retained "online" that the next poll sees nothing to correct. Reentrant |
 | `NibeApiClient._lock` | `nibe_api.py` | one logical request in flight, retries included (§4.2) |
 | `HAEntityRegistryWatcher._ws_lock`, `_refresh_timer_lock` | `nibe_ha_integration.py` | the current WebSocket handle, and the debounce timer for registry refreshes |
 | `_menu_structure_cache_lock` | `nibe_lovelace.py` | `_menu_structure_cache`, read from several threads |

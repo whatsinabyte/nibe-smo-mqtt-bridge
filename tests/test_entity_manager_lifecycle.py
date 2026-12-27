@@ -2577,6 +2577,43 @@ class TestRepublishAvailability(unittest.TestCase):
         self.assertIn("homeassistant/sensor/nibe_100/available", topics)
         self.assertIn("homeassistant/sensor/nibe_200/available", topics)
 
+    def test_a_late_record_cannot_contradict_a_reconnect_republish(self):
+        """The poll thread publishes "offline" for an entity and, before it has
+        recorded that, the paho thread's reconnect republishes "online" for
+        everything. The record must end up saying what the broker last heard,
+        or the next poll finds "offline" already sent and never corrects it."""
+        import threading
+
+        em = _make_em()
+        topic = "homeassistant/sensor/nibe_100/available"
+        em.active_entities_by_id[100] = {"availability_topic": topic}
+        published = []
+        in_publish = threading.Event()
+        release = threading.Event()
+
+        def publish(published_topic, payload, **_kwargs):
+            published.append((published_topic, payload))
+            if payload == "offline" and not in_publish.is_set():
+                in_publish.set()
+                release.wait(5)  # the poll thread is inside its publish
+
+        em.mqtt.publish.side_effect = publish
+        poll = threading.Thread(
+            target=em._publish_availability, args=({"availability_topic": topic}, "offline")
+        )
+        poll.start()
+        self.assertTrue(in_publish.wait(5))
+        paho = threading.Thread(target=em.republish_availability)
+        paho.start()
+        paho.join(0.3)  # unguarded, it is done by now; guarded, it waits for the poll thread
+        release.set()
+        poll.join(5)
+        paho.join(5)
+
+        self.assertFalse(poll.is_alive() or paho.is_alive(), "a thread is stuck")
+        last_heard = [payload for t, payload in published if t == topic][-1]
+        self.assertEqual(em._availability_sent[topic], last_heard)
+
     def test_all_published_as_online(self):
         em = _make_em()
         em.active_entities_by_id[100] = {

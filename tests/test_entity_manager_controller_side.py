@@ -10,6 +10,7 @@ Shared fixtures are in conftest.py.
 """
 
 import unittest
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import nibe_entity_manager
@@ -223,6 +224,18 @@ class TestLateArrival(_Base):
             self.em._late_arrival(self._response(switch=1, new=True)), (SWITCH, 1, False, [NEW])
         )
         self.assertIsNone(self.em._late_tail)
+
+    def test_a_period_begun_meanwhile_is_not_cleared_with_the_old_one(self):
+        """The poll thread decides to end the period it read while the write
+        executor begins a new one; only the old one may be cleared."""
+
+        def decide(**_kwargs):
+            self.em._start_late_tail(OTHER, 1, False, after=0)
+            return SimpleNamespace(keep_tail=False, new_points=[])
+
+        with patch("nibe_entity_manager.late_arrival_decision", side_effect=decide):
+            self.assertIsNone(self.em._late_arrival(self._response(switch=1)))
+        self.assertEqual(self.em._late_tail.point, OTHER)
 
     def test_nothing_new_keeps_the_period(self):
         self.assertIsNone(self.em._late_arrival(self._response(switch=1)))
