@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A command from the card that arrives while the bridge restores or reads its tables no longer breaks the loop that is running.** Three loops ran directly over a set or table another thread can change: the startup restore (over the enabled points), the first discovery (over the point index), and the reads of the dynamic-point table. A set or dict that changes size during a loop raises, so a disable, an enable or a Flush Dynamic Map landing in that moment could stop the step. Each loop now runs over a copy, and a test fails if one runs over such a set directly. The windows were a few milliseconds; none has been seen on a real install.
+
 ---
 
 ## [1.7.1] — 2026-12-27

@@ -103,7 +103,7 @@ class DynamicPointEntry:
     def all_known_dynamic_points(self) -> set[int]:
         """Return the union of all dynamic point_ids across all values."""
         result: set[int] = set()
-        for pts in self.dynamic_points_by_value.values():
+        for pts in list(self.dynamic_points_by_value.values()):
             result.update(pts)
         return result
 
@@ -120,7 +120,9 @@ class DynamicPointEntry:
             "processed_values": sorted(self.processed_values),
             "unprocessed_values": sorted(self.unprocessed_values),
             "is_controlling": self.is_controlling,
-            "dynamic_points_by_value": {str(k): v for k, v in self.dynamic_points_by_value.items()},
+            "dynamic_points_by_value": {
+                str(k): v for k, v in list(self.dynamic_points_by_value.items())
+            },
             "firmware_removed": self.firmware_removed,
         }
 
@@ -224,18 +226,20 @@ class DynamicPointMap:
 
     def is_known_dynamic(self, point_id: int) -> bool:
         """Return True if point_id appears as a dynamic point in any entry."""
-        return any(point_id in entry.all_known_dynamic_points() for entry in self._table.values())
+        return any(
+            point_id in entry.all_known_dynamic_points() for entry in list(self._table.values())
+        )
 
     def all_known_dynamic_point_ids(self) -> set[int]:
         """Return the union of all known dynamic point_ids across all entries."""
         result: set[int] = set()
-        for entry in self._table.values():
+        for entry in list(self._table.values()):
             result.update(entry.all_known_dynamic_points())
         return result
 
     def controlling_entry_for_dynamic(self, dynamic_point_id: int) -> DynamicPointEntry | None:
         """Return the entry whose dynamic_points_by_value contains dynamic_point_id."""
-        for entry in self._table.values():
+        for entry in list(self._table.values()):
             if dynamic_point_id in entry.all_known_dynamic_points():
                 return entry
         return None
@@ -258,7 +262,7 @@ class DynamicPointMap:
         given the current values of their controlling switches/selects.
         """
         active: set[int] = set()
-        for entry in self._table.values():
+        for entry in list(self._table.values()):
             if not entry.is_controlling or entry.firmware_removed:
                 continue
             current_value = current_values.get(entry.point_id)
@@ -344,7 +348,7 @@ class DynamicPointMap:
         Returns the set of point_ids restored.
         """
         restored = set()
-        for point_id, entry in self._table.items():
+        for point_id, entry in list(self._table.items()):
             if entry.firmware_removed and point_id in bulk_point_ids:
                 entry.firmware_removed = False
                 restored.add(point_id)
@@ -365,7 +369,7 @@ class DynamicPointMap:
         """
         newly_marked = {
             point_id
-            for point_id, entry in self._table.items()
+            for point_id, entry in list(self._table.items())
             if point_id not in bulk_point_ids and not entry.firmware_removed
         }
         for point_id in newly_marked:
@@ -476,7 +480,7 @@ class DynamicPointMap:
         # pragma: no mutate start
         log.info("DynamicPointMap: FLUSH requested — resetting all entries to unprocessed")
         # pragma: no mutate end
-        for entry in self._table.values():
+        for entry in list(self._table.values()):
             all_vals = _all_values(all_points_by_id.get(entry.point_id, {}).get("metadata"))
             entry.processed_values = set()
             entry.unprocessed_values = all_vals
@@ -494,7 +498,7 @@ class DynamicPointMap:
 
     def serialise(self) -> str:
         """Serialise the full table to a JSON string for MQTT persistence."""
-        payload = {str(pid): entry.to_dict() for pid, entry in self._table.items()}
+        payload = {str(pid): entry.to_dict() for pid, entry in list(self._table.items())}
         return json.dumps(payload)
 
     def deserialise(self, json_str: str) -> int:
