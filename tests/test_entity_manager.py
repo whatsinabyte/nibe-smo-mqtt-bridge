@@ -1730,16 +1730,18 @@ class TestEmLockAttributes(unittest.TestCase):
             "_em_lock must be a reentrant lock (RLock) — Lock would deadlock",
         )
 
-    def test_post_write_lock_is_lock(self):
-        """_post_write_lock guards post_write_active and _post_write_until
-        against a TOCTOU race between the write executor and main thread."""
+    def test_post_write_lock_is_reentrant(self):
+        """_post_write_lock guards _window and _late_tail against a TOCTOU
+        race between the write executor, the poll loop and Force Poll.
+        _start_late_tail takes it and is also called with it held (when a
+        window ends), so a plain Lock would deadlock."""
         import threading
 
         em = _make_em()
         self.assertIsInstance(
             em._post_write_lock,
-            type(threading.Lock()),
-            "_post_write_lock must exist and be a threading.Lock",
+            type(threading.RLock()),
+            "_post_write_lock must be a reentrant lock (RLock) — Lock would deadlock",
         )
 
     def test_enable_entity_locked_exists(self):

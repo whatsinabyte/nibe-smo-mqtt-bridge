@@ -680,8 +680,11 @@ class EntityManager:
 
         # ── Post-write scan lock ──────────────────────────────────────────────
         # Protects _window and _late_tail, replaced by the write executor and
-        # the poll loop (and Force Poll on the management thread).
-        self._post_write_lock = threading.Lock()
+        # the poll loop (and Force Poll on the management thread). Every
+        # assignment to either is made under it, and the poll loop clears
+        # _late_tail only if it is still the one it read (_late_arrival).
+        # Reentrant: _start_late_tail takes it, and is also called with it held.
+        self._post_write_lock = threading.RLock()
 
         # ── Enabled-state tracking ────────────────────────────────────────────
         self.mqtt_enabled_points: set[int] = set()
@@ -861,6 +864,15 @@ class EntityManager:
         # Assistant. Now only a change is sent (_publish_availability,
         # _clear_state_once). Forgotten on disable and after a reconnect.
         self._availability_sent: dict[str, str] = {}
+        # Makes "compare with what was sent, publish, record it" one step. The
+        # poll loop, the write executor, the management and watcher threads and
+        # the paho thread's reconnect (republish_availability) all do it, and
+        # without this a record made late by one could contradict the message
+        # another published in between: the broker says online, the record
+        # says offline, and the next poll sees nothing to change. Reentrant:
+        # republish_availability calls _publish_availability. Nothing is
+        # waited for inside it but the publish itself.
+        self._availability_lock = threading.RLock()
         self._state_cleared: set[int] = set()
         # Points whose state was published since the MQTT connection was
         # made: an unchanged state is sent once more after a reconnect, as
@@ -1245,7 +1257,7 @@ class EntityManager:
             "Deferred discovery complete: %d points, %d enabled, %d active",
             len(self.all_points),
             len(self.mqtt_enabled_points),
-            len(self.active_entities),
+            len(self.active_entities_by_id),
         )
         # pragma: no mutate end
         for callback in list(self._after_deferred_discovery):
@@ -1758,7 +1770,8 @@ class EntityManager:
         self._state_cleared.discard(point_id)
         self._state_sent.discard(point_id)
         if entity_info and entity_info.get("availability_topic"):
-            self._availability_sent.pop(entity_info["availability_topic"], None)
+            with self._availability_lock:
+                self._availability_sent.pop(entity_info["availability_topic"], None)
         self._point_string_cache.pop(point_id)
         self._entity_type_cache.pop(
             point_id, None
@@ -2350,10 +2363,13 @@ class EntityManager:
         # entity loop and an MQTT reconnect both still hold the last values.
         if self._api_in_outage():
             payload = "offline"
-        if not topic or self._availability_sent.get(topic) == payload:
+        if not topic:
             return
-        self.mqtt.publish(topic, payload, retain=True)
-        self._availability_sent[topic] = payload
+        with self._availability_lock:
+            if self._availability_sent.get(topic) == payload:
+                return
+            self.mqtt.publish(topic, payload, retain=True)
+            self._availability_sent[topic] = payload
 
     def _clear_state_once(self, entity_info: dict) -> None:
         """Clear an entity's retained state (an empty payload) once, until a
@@ -2838,7 +2854,8 @@ class EntityManager:
         )
         if verdict == "block":
             self._attribution_blocked_until = now + _ABSENT_GRACE_S
-            self._late_tail = None
+            with self._post_write_lock:
+                self._late_tail = None
         return served if verdict == "ok" else None
 
     def _changed_candidates(self, response: dict) -> list[tuple[int, int, int, DynamicPointEntry]]:
@@ -2899,7 +2916,8 @@ class EntityManager:
         """Link new points to ``point_id`` at ``value`` for ``after`` seconds
         plus the late-arrival period (_late_arrival)."""
         until = late_tail_until(time.time(), after, _LATE_ARRIVAL_S, self.bulk_interval)
-        self._late_tail = LateTail(point_id, value, until, controller_side)
+        with self._post_write_lock:
+            self._late_tail = LateTail(point_id, value, until, controller_side)
 
     def _late_arrival(self, response: dict) -> tuple[int, int, bool, list[int]] | None:
         """New points that arrive after a switch's scan window ended, as
@@ -2943,7 +2961,11 @@ class EntityManager:
             known_dynamic=known_dynamic,
         )
         if not decision.keep_tail:
-            self._late_tail = None
+            # Only the period this poll read: a write that began a newer one
+            # meanwhile (the write executor) must keep it.
+            with self._post_write_lock:
+                if self._late_tail is tail:
+                    self._late_tail = None
         if not decision.new_points:
             return None
         return point_id, value, tail.controller_side, decision.new_points
@@ -3543,7 +3565,8 @@ class EntityManager:
         # A controller that doesn't answer may be restarting or updating:
         # points it serves next are its own, not a switch's (_attributable_poll).
         self._attribution_blocked_until = time.time() + _ABSENT_GRACE_S
-        self._late_tail = None
+        with self._post_write_lock:
+            self._late_tail = None
         if last_error is None:
             last_error = self._api.last_error
         if (
@@ -4890,7 +4913,8 @@ class EntityManager:
             # forces resends every state, availability and cleared state
             # included.
             self._state_sent.clear()
-            self._availability_sent.clear()
+            with self._availability_lock:
+                self._availability_sent.clear()
             self._state_cleared.clear()
         entity_count = 0
         with self._active_entities_lock:
@@ -5051,7 +5075,8 @@ class EntityManager:
             snapshot = list(self.active_entities_by_id.values())
         # After a reconnect the broker may have lost everything: forget what
         # was sent, so the next poll sends each entity's real availability.
-        self._availability_sent.clear()
+        with self._availability_lock:
+            self._availability_sent.clear()
         self._state_cleared.clear()
         for entity_info in snapshot:
             self._publish_availability(entity_info, "online")

@@ -646,6 +646,184 @@ class TestArchitectureDocumentNamesExist(unittest.TestCase):
                 self.assertFalse(name in known, f"{name} now exists in the code")
 
 
+class TestGuardedStateIsWrittenUnderItsLock(unittest.TestCase):
+    """The lock table in ARCHITECTURE.md says what each lock guards. Every
+    change to that state (an assignment, an item store, a mutating call) must
+    be made under the lock: in a ``with self.<lock>`` block, or in a method
+    that is only ever called from there. Reads are not checked: one read of a
+    reference or a dict is atomic under CPython.
+
+    Only the pairs listed here are checked. Other state is owned by one thread
+    or protected another way, which a scan of locks cannot tell from a gap, so
+    a pair is added when someone has established that it is guarded."""
+
+    _GUARDED: ClassVar[list[tuple[str, str, str, str]]] = [
+        ("nibe_entity_manager", "EntityManager", "pending_writes", "_pending_writes_lock"),
+        ("nibe_entity_manager", "EntityManager", "_write_queue_depth", "_write_queue_lock"),
+        ("nibe_entity_manager", "EntityManager", "active_entities_by_id", "_active_entities_lock"),
+        (
+            "nibe_entity_manager",
+            "EntityManager",
+            "_suppress_enabled_state_depth",
+            "_suppress_lock",
+        ),
+        ("nibe_entity_manager", "EntityManager", "_mgmt_subscriptions", "_mgmt_subscriptions_lock"),
+        ("nibe_entity_manager", "EntityManager", "_window", "_post_write_lock"),
+        ("nibe_entity_manager", "EntityManager", "_late_tail", "_post_write_lock"),
+        ("nibe_entity_manager", "EntityManager", "_availability_sent", "_availability_lock"),
+        ("nibe_entity_manager", "EntityManager", "last_states", "_em_lock"),
+        ("nibe_ha_integration", "HAEntityRegistryWatcher", "_unique_id_map", "_registry_map_lock"),
+    ]
+    _MUTATORS: ClassVar[set[str]] = {
+        "append",
+        "add",
+        "pop",
+        "clear",
+        "update",
+        "remove",
+        "discard",
+        "setdefault",
+        "extend",
+        "insert",
+        "popitem",
+        "move_to_end",
+    }
+
+    @classmethod
+    def _writes(cls, class_node: ast.ClassDef, attr: str, lock: str):
+        """(method, line, held) for each change to self.<attr> outside __init__,
+        and the call sites of the class's own methods, with the locks held."""
+        mutated: set[int] = set()
+        for node in ast.walk(class_node):
+            if isinstance(node, ast.Subscript) and isinstance(node.ctx, (ast.Store, ast.Del)):
+                mutated.add(id(node.value))
+            elif (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr in cls._MUTATORS
+            ):
+                mutated.add(id(node.func.value))
+            elif isinstance(node, ast.AugAssign):
+                mutated.add(id(node.target))
+        writes: list[tuple[str, int, bool]] = []
+        calls: dict[str, list[tuple[str, bool]]] = {}
+
+        def visit(node: ast.AST, method: str, held: bool, top: ast.FunctionDef) -> None:
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.Lambda)) and (
+                node is not top
+            ):
+                held = False  # a closure runs later, not under the lock around its definition
+            if isinstance(node, ast.With):
+                inner = held or any(
+                    isinstance(i.context_expr, ast.Attribute) and i.context_expr.attr == lock
+                    for i in node.items
+                )
+                for item in node.items:
+                    visit(item.context_expr, method, held, top)
+                for child in node.body:
+                    visit(child, method, inner, top)
+                return
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "self"
+            ):
+                calls.setdefault(node.func.attr, []).append((method, held))
+            if (
+                isinstance(node, ast.Attribute)
+                and isinstance(node.value, ast.Name)
+                and node.value.id == "self"
+                and node.attr == attr
+                and (isinstance(node.ctx, (ast.Store, ast.Del)) or id(node) in mutated)
+            ):
+                writes.append((method, node.lineno, held))
+            for child in ast.iter_child_nodes(node):
+                visit(child, method, held, top)
+
+        for fn in class_node.body:
+            if isinstance(fn, ast.FunctionDef) and fn.name != "__init__":
+                for child in fn.body:
+                    visit(child, fn.name, False, fn)
+        return writes, calls
+
+    @staticmethod
+    def _held_by_callers(calls: dict[str, list[tuple[str, bool]]], methods: set[str]) -> set[str]:
+        """Methods every call to which is made under the lock (or from such a
+        method): found by starting from "all of them" and dropping any with a
+        call site that holds nothing, until nothing changes."""
+        held = {m for m in methods if calls.get(m)}
+        changed = True
+        while changed:
+            changed = False
+            for method in sorted(held):
+                if not all(under or caller in held for caller, under in calls[method]):
+                    held.discard(method)
+                    changed = True
+        return held
+
+    def _unguarded(self, class_node: ast.ClassDef, attr: str, lock: str):
+        writes, calls = self._writes(class_node, attr, lock)
+        methods = {fn.name for fn in class_node.body if isinstance(fn, ast.FunctionDef)}
+        by_callers = self._held_by_callers(calls, methods)
+        found = [
+            f"{class_node.name}.{method}:{line}"
+            for method, line, held in writes
+            if not held and method not in by_callers
+        ]
+        return found, writes
+
+    def test_each_listed_attribute_is_changed_only_under_its_lock(self):
+        for module, cls, attr, lock in self._GUARDED:
+            node = next(
+                n for n in ast.walk(_TREES[module]) if isinstance(n, ast.ClassDef) and n.name == cls
+            )
+            with self.subTest(attribute=f"{cls}.{attr}", lock=lock):
+                found, writes = self._unguarded(node, attr, lock)
+                self.assertTrue(writes, "no change to it was found: the check is not looking")
+                self.assertEqual(found, [], f"changed without {lock}")
+
+    def test_the_check_can_fail(self):
+        source = (
+            "class C:\n"
+            "    def locked(self):\n"
+            "        with self._lock:\n"
+            "            self.x = 1\n"
+            "    def bare(self):\n"
+            "        self.x = 2\n"
+            "    def item(self):\n"
+            "        self.x[1] = 2\n"
+            "    def call(self):\n"
+            "        self.x.clear()\n"
+            "    def closure(self):\n"
+            "        with self._lock:\n"
+            "            def later():\n"
+            "                self.x = 3\n"
+            "    def helper(self):\n"
+            "        self.x = 4\n"
+            "    def caller(self):\n"
+            "        with self._lock:\n"
+            "            self.helper()\n"
+        )
+        node = ast.parse(source).body[0]
+        found, _ = self._unguarded(node, "x", "_lock")
+        self.assertEqual(sorted(found), ["C.bare:6", "C.call:10", "C.closure:14", "C.item:8"])
+
+    def test_a_helper_called_both_ways_is_not_credited(self):
+        source = (
+            "class C:\n"
+            "    def helper(self):\n"
+            "        self.x = 1\n"
+            "    def inside(self):\n"
+            "        with self._lock:\n"
+            "            self.helper()\n"
+            "    def outside(self):\n"
+            "        self.helper()\n"
+        )
+        found, _ = self._unguarded(ast.parse(source).body[0], "x", "_lock")
+        self.assertEqual(found, ["C.helper:3"])
+
+
 class TestTestSuiteRules(unittest.TestCase):
     def test_entity_manager_tests_do_not_freeze_time(self):
         """freeze_time contaminates xdist workers; patch time.time instead."""
