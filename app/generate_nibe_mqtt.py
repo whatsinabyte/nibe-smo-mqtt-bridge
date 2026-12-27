@@ -106,6 +106,8 @@ from nibe_lovelace import (
     teardown_lovelace,
 )
 from nibe_mqtt_publisher import (
+    HA_ALL_TOPICS_WILDCARD,
+    HA_TOPIC_PREFIX,
     MGMT_AVAIL_TOPIC,
     MQTT_PREFIX,
     BrowserTopic,
@@ -628,7 +630,7 @@ def _cleanup_mqtt_retained(mqtt_client: Any) -> None:
         # so the third segment always starts with "nibe_".
         # The nibe/browser/# namespace is always ours so no filter needed there.
         parts = topic.split("/")
-        if topic.startswith("homeassistant/") and (
+        if topic.startswith(HA_TOPIC_PREFIX) and (
             len(parts) < 3 or not parts[2].startswith("nibe_")
         ):
             return
@@ -642,7 +644,7 @@ def _cleanup_mqtt_retained(mqtt_client: Any) -> None:
     # valid. We use "homeassistant/+/+/+" to collect all discovery topics and
     # then only clear the ones that belong to this bridge (unique_id starts
     # with "nibe_"), relying on the payload filter in _on_retained.
-    ha_wildcard = "homeassistant/+/+/+"
+    ha_wildcard = HA_ALL_TOPICS_WILDCARD
     browser_wildcard = f"{MQTT_PREFIX}/#"
 
     mqtt_client.subscribe(ha_wildcard)

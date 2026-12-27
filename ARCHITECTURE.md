@@ -443,9 +443,9 @@ Found by the e2e harness (`menus-nested-dynamic.spec.ts`), not by any unit test,
 
 So every successful poll now also calls `restore_from_bulk` (`EntityManager._restore_reappeared_map_entries`) and persists the map when an entry came back; before, a dynamic select hidden at the last restart kept having its learned outcomes ignored, was never probed and had nothing injected below it on the menu dashboard, until a later restart happened to catch it present.
 
-**Persistence:** the map is serialised to JSON and published to a retained MQTT topic (`nibe/browser/dynamic_point_map`) so it survives restarts. The module has no I/O of its own — all persistence is delegated to `EntityManager._persist_dynamic_map()`.
+**Persistence:** the map is serialised to JSON and kept in two places that `EntityManager._persist_dynamic_map()` writes together, the file first: the retained MQTT topic `nibe/browser/dynamic_point_map` (primary) and `/data/dynamic_point_map.json` (fallback, read at startup only when nothing came back from MQTT). The module touches the file only in `to_file` and `from_file`; it does no MQTT or HTTP.
 
-**What this module does not do:** no I/O, no MQTT, no HTTP. Pure data structure with JSON serialisation.
+**What this module does not do:** no MQTT, no HTTP, and file access only in `to_file` and `from_file`. Otherwise a plain data structure with JSON serialisation.
 
 ---
 

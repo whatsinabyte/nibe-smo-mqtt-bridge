@@ -70,6 +70,7 @@ Each entry in `settings` represents one firmware data point.
 | `tip` | — | string | Green callout. Actionable guidance specific to this setting. |
 | `note` | — | string | Blue callout. Context, caveats, cross-references specific to this setting. |
 | `warning` | — | string | Red callout. Safety-critical information specific to this setting. |
+| `accessory_flags` | — | list of point ids | For a row of a menu the accessory does not own (the pool rows of the statistics menu): the points whose value says the accessory is added. The row is hidden on the same rule as a menu with `accessory_flags`, and nothing else of its menu changes. |
 
 ### Annotation precedence for settings
 
