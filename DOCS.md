@@ -261,8 +261,8 @@ The Management device's **Entity Mode** sensor confirms which mode is currently 
 
 After starting, two devices appear under **Settings → Devices & Services → MQTT**:
 
-- **Your controller device** (named after your hardware — e.g. **SMO S40**, **VVM S320**) — all discovered sensors and controls
-- **Management device** — controls for the bridge itself
+- **Your controller device** (named after your hardware — e.g. **SMO S40**, **VVM S320**) — all discovered sensors and controls. Its page shows the model (the controller and heat pump the type codes name, for example `SMO S40 · S2125-12`, unless the controller reports a name of its own), the serial number, and the firmware of the controller and of the heat pump's outdoor unit, for example `SMO S40 4.13 · S2125-12 3.3.1`. The controller's patch level is not available locally, so the controller shows major and minor only.
+- **Management device** — controls for the bridge itself. Its page shows the same model and serial number, the bridge's version as its firmware, and a link to the controller device it belongs to.
 
 ### Entity types
 

@@ -5,6 +5,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 
 import nibe_ha_integration as hi
+from nibe_system_detection import detect_system, firmware_label
 
 
 def _em(model="Nibe S-series", bulk=None, notice=None):
@@ -12,6 +13,7 @@ def _em(model="Nibe S-series", bulk=None, notice=None):
     em.device_info = {"model": model}
     em.bulk_data = bulk if bulk is not None else {}
     em._system_notice_codes = notice
+    em.firmware_versions.return_value = {}
     return em
 
 
@@ -250,3 +252,136 @@ class TestManagementDeviceModel(unittest.TestCase):
         pub = self._publisher("SMO S40")
         pub.detected_system = "SMO S40 · S2125-12"
         self.assertEqual(pub._management_model(), "SMO S40")
+
+
+class TestFirmwareLabel(unittest.TestCase):
+    def _detection(self, controller=40, heat_pump=17):
+        return detect_system(controller, heat_pump, None, 12)
+
+    def test_names_each_unit_with_its_version(self):
+        label = firmware_label(self._detection(), {2509: "4.13", 2453: "3.3.1"})
+        self.assertEqual(label, "SMO S40 4.13 · S2125-12 3.3.1")
+
+    def test_a_unit_that_is_not_read_is_left_out(self):
+        self.assertEqual(firmware_label(self._detection(), {2509: "4.13"}), "SMO S40 4.13")
+        self.assertEqual(firmware_label(self._detection(), {2453: "3.3.1"}), "S2125-12 3.3.1")
+
+    def test_nothing_read_gives_none(self):
+        self.assertIsNone(firmware_label(self._detection(), {}))
+
+    def test_a_unit_the_table_does_not_name_is_called_what_it_is(self):
+        label = firmware_label(self._detection(99, 99), {2509: "4.13", 2453: "3.3.1"})
+        self.assertEqual(label, "Controller 4.13 · Heat pump 3.3.1")
+
+
+class TestDeviceCardFollowsTheSystem(unittest.TestCase):
+    def _pub(self):
+        pub = MagicMock()
+        pub.detected_system = None
+        pub.firmware_label = None
+        return pub
+
+    def _run(self, em, pub):
+        with patch.object(hi, "notify_ha"), patch.object(hi, "dismiss_ha"):
+            hi.update_system_detection(em, pub)
+
+    def test_a_new_system_and_firmware_republish_both_devices_once(self):
+        pub = self._pub()
+        em = _em(bulk=_bulk(40, 17, size=12))
+        em._mgmt_discovery_args = ("essential", False)
+        em.firmware_versions.return_value = {2509: "4.13", 2453: "3.3.1"}
+        self._run(em, pub)
+        self._run(em, pub)
+        pub.publish_management_discovery.assert_called_once_with("essential", False)
+        em.republish_entity_devices.assert_called_once_with()
+        self.assertEqual(pub.firmware_label, "SMO S40 4.13 · S2125-12 3.3.1")
+
+    def test_a_firmware_update_alone_republishes_the_entities_only(self):
+        pub = self._pub()
+        em = _em(bulk=_bulk(40, 17, size=12))
+        em._mgmt_discovery_args = ("essential", False)
+        em.firmware_versions.return_value = {2509: "4.13"}
+        self._run(em, pub)
+        pub.publish_management_discovery.reset_mock()
+        em.republish_entity_devices.reset_mock()
+        em.firmware_versions.return_value = {2509: "4.14"}
+        self._run(em, pub)
+        pub.publish_management_discovery.assert_not_called()
+        em.republish_entity_devices.assert_called_once_with()
+        self.assertEqual(pub.firmware_label, "SMO S40 4.14")
+
+    def test_nothing_is_republished_before_the_management_device_exists(self):
+        pub = self._pub()
+        em = _em(bulk=_bulk(40, 17, size=12))
+        em._mgmt_discovery_args = None
+        em.firmware_versions.return_value = {2509: "4.13"}
+        self._run(em, pub)
+        em.republish_entity_devices.assert_not_called()
+        self.assertEqual(pub.firmware_label, "SMO S40 4.13")
+
+    def test_no_firmware_before_the_codes_are_read(self):
+        pub = self._pub()
+        em = _em()
+        em._mgmt_discovery_args = ("essential", False)
+        em.firmware_versions.return_value = {2509: "4.13"}
+        self._run(em, pub)
+        em.republish_entity_devices.assert_not_called()
+        self.assertIsNone(pub.firmware_label)
+
+
+class TestDeviceBlocks(unittest.TestCase):
+    def _publisher(self, model="Nibe S-series", bridge_version="1.7.1"):
+        from nibe_mqtt_publisher import MqttDiscoveryPublisher
+
+        return MqttDiscoveryPublisher(
+            MagicMock(),
+            {
+                "identifiers": ["dev"],
+                "model": model,
+                "model_id": "nibe-n",
+                "manufacturer": "NIBE",
+                "serial_number": "SN-TEST",
+            },
+            "dev",
+            "Test Device",
+            bridge_version=bridge_version,
+        )
+
+    def test_the_data_entities_device_names_the_system_and_its_firmware(self):
+        pub = self._publisher()
+        pub.detected_system = "SMO S40 · S2125-12"
+        pub.firmware_label = "SMO S40 4.13 · S2125-12 3.3.1"
+        device = pub._entity_device()
+        self.assertEqual(device["model"], "SMO S40 · S2125-12")
+        self.assertEqual(device["sw_version"], "SMO S40 4.13 · S2125-12 3.3.1")
+        self.assertEqual(device["model_id"], "nibe-n")
+        self.assertEqual(device["serial_number"], "SN-TEST")
+        self.assertEqual(pub.device_info["model"], "Nibe S-series", "the API's block is not edited")
+        self.assertNotIn("sw_version", pub.device_info)
+
+    def test_before_the_codes_are_read_the_device_is_as_the_api_gave_it(self):
+        self.assertEqual(self._publisher()._entity_device(), self._publisher().device_info)
+
+    def test_the_apis_own_model_is_kept_on_the_data_entities_device(self):
+        pub = self._publisher(model="SMO S40")
+        pub.detected_system = "SMO S40 · S2125-12"
+        self.assertEqual(pub._entity_device()["model"], "SMO S40")
+
+    def _management_device(self, pub):
+        import json
+
+        pub.publish_management_discovery("essential", False)
+        for call in pub.mqtt.publish.call_args_list:
+            topic, payload = call.args[0], call.args[1]
+            if str(topic).endswith("nibe_active_mode/config"):
+                return json.loads(payload)["device"]
+        raise AssertionError("no mode config published")
+
+    def test_the_management_device_shows_the_bridge_version_and_hangs_under_the_main_device(self):
+        device = self._management_device(self._publisher())
+        self.assertEqual(device["sw_version"], "1.7.1")
+        self.assertEqual(device["via_device"], "dev")
+
+    def test_a_publisher_without_a_bridge_version_leaves_the_firmware_line_out(self):
+        device = self._management_device(self._publisher(bridge_version=""))
+        self.assertNotIn("sw_version", device)

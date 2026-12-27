@@ -241,6 +241,22 @@ def describe(detection: SystemDetection) -> str:
     return " · ".join(parts)[:255]
 
 
+def firmware_label(detection: SystemDetection, versions: dict[int, str]) -> str | None:
+    """The firmware of the units the type codes name, for the device card:
+    "SMO S40 4.13 · S2125-12 3.3.1". ``versions`` holds the decoded version of
+    the controller (point 2509) and of the heat pump's outdoor unit (2453);
+    one that isn't read is left out, and None says neither is."""
+    parts: list[str] = []
+    for point_id, label, fallback in (
+        (2509, detection.controller_label, "Controller"),
+        (2453, detection.heat_pump_label, "Heat pump"),
+    ):
+        version = versions.get(point_id)
+        if version:
+            parts.append(f"{label or fallback} {version}")
+    return " · ".join(parts)[:255] or None
+
+
 def current_system_detection(model_name: str | None, bulk_data: object) -> SystemDetection:
     """The detection for the model the API reported and the type codes in
     the latest bulk data."""

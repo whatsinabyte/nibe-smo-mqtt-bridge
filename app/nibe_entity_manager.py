@@ -6264,6 +6264,33 @@ class EntityManager:
             self.mqtt.publish(t_state(domain, entity_id), "", retain=True)
             self.mqtt.publish(t_available(domain, entity_id), "", retain=True)
 
+    def firmware_versions(self) -> dict[int, str]:
+        """The decoded version of the controller (2509) and of the heat pump's
+        outdoor unit (2453), for those the latest poll read; a register that
+        reads zero or "not available" (negative) is left out."""
+        versions: dict[int, str] = {}
+        for point_id in (2509, 2453):
+            raw = (self.bulk_data.get(point_id) or {}).get("raw_value")
+            if isinstance(raw, (int, float)) and raw > 0:
+                versions[point_id] = _format_version(point_id, raw)
+        return versions
+
+    def republish_entity_devices(self) -> None:
+        """Publish every entity's discovery config again after what its device
+        card shows has changed (the system the type codes name, its firmware).
+        A config whose content is unchanged is not sent."""
+        if not self.initial_discovery_complete or not self._pub:
+            return
+        with self._em_lock:
+            with self._active_entities_lock:
+                snapshot = list(self.active_entities_by_id.values())
+            for entity_info in snapshot:
+                point = self.all_points_by_id.get(entity_info["point_id"]) or entity_info.get(
+                    "point_data"
+                )
+                if point is not None:
+                    self._pub.publish_entity_discovery(point, self.bulk_data)
+
     def _resend_dynamic_removals(self) -> None:
         """Clear the discovery config of every known dynamic point that has
         no entity now, again.

@@ -1451,6 +1451,7 @@ def _startup_sequence(
         device_id=device_id,
         device_name=cfg.device_name,
         value_translations=value_translations,
+        bridge_version=BRIDGE_VERSION,
     )
 
     entity_manager = EntityManager(
