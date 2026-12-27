@@ -105,6 +105,90 @@ class TestMqttCommandPayloadFuzzing(unittest.TestCase):
             self.assertIn("time", entry)
 
 
+_KNOWN_HOSTILE = [
+    "nan", "inf", "-inf", "1e999", "-1e999", "1e-999", "0x10", "1_000", "+5", "--5", "5.5",
+    "  7  ", "\u0663", "\uff11\uff12", "99999999999999999999", "-1", "101", "7", "3", "65536",
+    "23:59", "24:00", "12:60", "-1:30", "1:2:3:4", "on\x00", "ON ", "none", "null",
+]  # fmt: skip
+
+_HOSTILE_PAYLOADS = st.one_of(
+    st.binary(max_size=80),
+    st.text(max_size=40).map(lambda s: s.encode("utf-8", errors="replace")),
+    st.sampled_from(_KNOWN_HOSTILE).map(str.encode),
+)
+
+
+class TestHostileCommandPayloadsNeverWriteOutOfRange(unittest.TestCase):
+    """Never crashing is covered above. This is the stronger property: whatever
+    reaches the write, from any payload on a command topic, is a value the entity
+    allows. The command topics are open to any MQTT client."""
+
+    def _written(self, entity_type, payload, metadata=None, mapping=None):
+        em, entity_info = TestMqttCommandPayloadFuzzing()._em_with_entity(entity_type=entity_type)
+        entity_info["entity_type"] = entity_type
+        entity_info.setdefault("point_data", {})
+        if metadata:
+            entity_info["metadata"].update(metadata)
+        message = MagicMock()
+        message.payload = payload
+        message.topic = entity_info["command_topic"]
+        em._submit_write = MagicMock()
+        with patch("nibe_entity_manager.get_value_mapping", return_value=mapping):
+            em._handle_command(entity_info, message)
+        return [call.args[2] for call in em._submit_write.call_args_list]
+
+    def test_a_valid_payload_is_written_so_the_checks_below_are_not_empty(self):
+        mapping = {0: "Off", 1: "On", 5: "Auto"}
+        meta = {"minValue": 0, "maxValue": 100}
+        self.assertEqual(self._written("number", b"50", meta), [50])
+        self.assertEqual(self._written("select", b"Auto", mapping=mapping), [5])
+        self.assertEqual(self._written("switch", b"ON"), [1])
+        self.assertEqual(self._written("time", b"12:30"), [45000])
+
+    def test_every_known_hostile_payload_stays_inside_every_entity(self):
+        """The listed payloads on every entity type, not left to chance sampling."""
+        mapping = {0: "Off", 1: "On", 5: "Auto"}
+        for text in _KNOWN_HOSTILE:
+            payload = text.encode()
+            with self.subTest(payload=text):
+                for value in self._written("number", payload, {"minValue": 0, "maxValue": 100}):
+                    self.assertTrue(0 <= value <= 100, value)
+                for value in self._written("select", payload, mapping=mapping):
+                    self.assertIn(value, mapping)
+                for value in self._written("switch", payload):
+                    self.assertIn(value, (0, 1))
+                for value in self._written("time", payload):
+                    self.assertTrue(0 <= value < 86400 and value % 60 == 0, value)
+
+    @given(_HOSTILE_PAYLOADS)
+    def test_a_number_is_written_inside_its_range_or_not_at_all(self, payload):
+        for value in self._written("number", payload, {"minValue": 0, "maxValue": 100}):
+            self.assertIsInstance(value, int)
+            self.assertTrue(0 <= value <= 100, value)
+
+    @given(_HOSTILE_PAYLOADS)
+    def test_a_number_with_a_scale_stays_inside_its_raw_range(self, payload):
+        meta = {"minValue": -50, "maxValue": 300, "divisor": 10}
+        for value in self._written("number", payload, meta):
+            self.assertTrue(-50 <= value <= 300, value)
+
+    @given(_HOSTILE_PAYLOADS)
+    def test_a_select_writes_only_one_of_its_own_keys(self, payload):
+        mapping = {0: "Off", 1: "On", 5: "Auto"}
+        for value in self._written("select", payload, mapping=mapping):
+            self.assertIn(value, mapping)
+
+    @given(_HOSTILE_PAYLOADS)
+    def test_a_switch_writes_zero_or_one(self, payload):
+        for value in self._written("switch", payload):
+            self.assertIn(value, (0, 1))
+
+    @given(_HOSTILE_PAYLOADS)
+    def test_a_time_is_written_as_a_minute_of_the_day(self, payload):
+        for value in self._written("time", payload):
+            self.assertTrue(0 <= value < 86400 and value % 60 == 0, value)
+
+
 class TestRedundantWriteSkip(unittest.TestCase):
     """A command whose value already matches the last-polled bulk value must
     be skipped before it ever reaches the write executor — no PATCH to the

@@ -29,6 +29,7 @@ def _run(drop=(), **changes):
     )
 
 
+@unittest.skipUnless(SCRIPT.is_file(), "dev/e2e is not in the add-on image")
 class TestPreflight(unittest.TestCase):
     def test_a_machine_with_enough_room_passes(self):
         result = _run()
