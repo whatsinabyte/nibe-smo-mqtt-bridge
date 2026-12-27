@@ -16,6 +16,7 @@ import ast
 import re
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from unittest.mock import MagicMock
 
 import nibe_entity_manager
@@ -203,6 +204,246 @@ class TestNoSleepInTheEntityManager(unittest.TestCase):
             if isinstance(node, ast.Attribute) and node.attr == "sleep"
         ]
         self.assertEqual(sleeps, [])
+
+
+class TestFilesAreWrittenAtomically(unittest.TestCase):
+    """The /data fallback files are read back with a parse failure taken as
+    "no data", so a half-written file silently loses what it held. They go
+    through nibe_utils.atomic_write_text (a sibling temp file and os.replace),
+    never a truncating open(path, "w") that a kill can interrupt."""
+
+    # Written in place on purpose: the Lovelace flag files hold a constant
+    # word and the card is copied again on every start.
+    _MAY_TRUNCATE: ClassVar[set[str]] = {"nibe_lovelace"}
+
+    @staticmethod
+    def _opens_for_writing(tree: ast.Module) -> list[int]:
+        lines = []
+        for node in ast.walk(tree):
+            if not (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "open"
+            ):
+                continue
+            mode = node.args[1] if len(node.args) > 1 else None
+            for kw in node.keywords:
+                if kw.arg == "mode":
+                    mode = kw.value
+            if (
+                isinstance(mode, ast.Constant)
+                and isinstance(mode.value, str)
+                and set(mode.value) & set("wax+")
+            ):
+                lines.append(node.lineno)
+        return lines
+
+    def test_only_the_lovelace_module_opens_a_file_for_writing(self):
+        offenders = {
+            name: self._opens_for_writing(tree)
+            for name, tree in _TREES.items()
+            if name not in self._MAY_TRUNCATE and self._opens_for_writing(tree)
+        }
+        self.assertEqual(offenders, {})
+
+    def test_no_module_writes_through_path_helpers(self):
+        for name, tree in _TREES.items():
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Attribute) and node.attr in {"write_text", "write_bytes"}:
+                    self.fail(
+                        f"{name}:{node.lineno} writes with {node.attr}, not atomic_write_text"
+                    )
+
+    def test_the_check_can_fail_and_the_allowed_writes_exist(self):
+        """Vacuous otherwise: the scan must see the writes it lets through."""
+        self.assertTrue(self._opens_for_writing(_TREES["nibe_lovelace"]))
+        self.assertTrue(self._opens_for_writing(ast.parse('open(p, "w")')))
+        self.assertTrue(self._opens_for_writing(ast.parse('open(p, mode="ab")')))
+        self.assertFalse(self._opens_for_writing(ast.parse('open(p, "rb")')))
+        for name in ("nibe_entity_manager", "nibe_dynamic_map"):
+            self.assertIn("atomic_write_text(", (_APP_DIR / f"{name}.py").read_text())
+
+
+class TestWritabilityIsNeverTheFirmwareFlag(unittest.TestCase):
+    """The firmware's isWritable flag disagrees with what the registers
+    allow; a point is writable by its register type (is_writable_point)."""
+
+    def test_no_code_reads_the_flag(self):
+        found = []
+        for name, tree in _TREES.items():
+            docstrings = {
+                id(node.body[0].value)
+                for node in ast.walk(tree)
+                if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef))
+                and node.body
+                and isinstance(node.body[0], ast.Expr)
+            }
+            for node in ast.walk(tree):
+                read_as_attribute = isinstance(node, ast.Attribute) and node.attr == "isWritable"
+                read_as_key = (
+                    isinstance(node, ast.Constant)
+                    and node.value == "isWritable"
+                    and id(node) not in docstrings
+                )
+                if read_as_attribute or read_as_key:
+                    found.append(f"{name}:{node.lineno}")
+        self.assertEqual(found, [])
+
+    def test_the_scan_sees_the_flag_when_it_is_read(self):
+        """The flag is named in one docstring, so the docstring skip is real."""
+        text = (_APP_DIR / "nibe_entity_detection.py").read_text()
+        self.assertIn("isWritable", text)
+
+
+class TestMqttCallbacksDoNotBlock(unittest.TestCase):
+    """paho runs every callback on its one network thread. A callback that
+    waits stops all MQTT traffic (commands, keepalives, reconnects), so heavy
+    work is handed to an executor. This catches the plain cases: a callback
+    that sleeps, joins, waits or takes a future's result."""
+
+    _BLOCKING: ClassVar[set[str]] = {"result", "sleep", "join", "wait", "wait_for_publish"}
+
+    @staticmethod
+    def _name(node: ast.AST) -> str | None:
+        if isinstance(node, ast.Name):
+            return node.id
+        if isinstance(node, ast.Attribute):
+            return node.attr
+        return None
+
+    def _registered(self, tree: ast.Module) -> set[str]:
+        names: set[str] = set()
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "message_callback_add"
+                and len(node.args) > 1
+            ):
+                if (name := self._name(node.args[1])) is not None:
+                    names.add(name)
+            elif isinstance(node, ast.Assign):
+                for target in node.targets:
+                    is_hook = isinstance(target, ast.Attribute) and target.attr in {
+                        "on_connect",
+                        "on_disconnect",
+                        "on_message",
+                    }
+                    if is_hook and (name := self._name(node.value)) is not None:
+                        names.add(name)
+        return names
+
+    def _blocking_calls(self, fn: ast.FunctionDef) -> list[int]:
+        return [
+            node.lineno
+            for node in ast.walk(fn)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in self._BLOCKING
+        ]
+
+    def test_registered_callbacks_never_block(self):
+        checked = 0
+        for name, tree in _TREES.items():
+            registered = self._registered(tree)
+            for fn in ast.walk(tree):
+                if isinstance(fn, ast.FunctionDef) and fn.name in registered:
+                    checked += 1
+                    with self.subTest(module=name, callback=fn.name):
+                        self.assertEqual(self._blocking_calls(fn), [], "blocks the MQTT thread")
+        self.assertGreaterEqual(checked, 12, "too few callbacks found: the scan is not looking")
+
+    def test_the_check_can_fail(self):
+        fn = ast.parse("def cb(c, u, m):\n    time.sleep(1)\n    f.result()").body[0]
+        self.assertEqual(self._blocking_calls(fn), [2, 3])
+        tree = ast.parse("client.message_callback_add(t, cb)\nclient.on_connect = on_c")
+        self.assertEqual(self._registered(tree), {"cb", "on_c"})
+
+
+class TestMenuStructureFollowsItsSchema(unittest.TestCase):
+    """docs/menu-structure-schema.md says which fields a menu and a setting
+    have; the dashboard builder reads them without checking."""
+
+    _MENU_REQUIRED: ClassVar[set[str]] = {"id", "title", "description"}
+    _MENU_OPTIONAL: ClassVar[set[str]] = {
+        "settings",
+        "submenus",
+        "tip",
+        "note",
+        "warning",
+        "local_api",
+        "family",
+        "accessory_flags",
+        "split_submenus",
+    }
+    _SETTING_REQUIRED: ClassVar[set[str]] = {"label", "point_id", "range"}
+    _SETTING_OPTIONAL: ClassVar[set[str]] = {"tip", "note", "warning", "accessory_flags"}
+    _TEXT_FIELDS: ClassVar[tuple[str, ...]] = ("tip", "note", "warning")
+
+    @classmethod
+    def _menus(cls):
+        import yaml
+
+        data = yaml.safe_load((_APP_DIR / "menu_structure.yaml").read_text(encoding="utf-8"))
+
+        def walk(menus):
+            for menu in menus:
+                yield menu
+                yield from walk(menu.get("submenus") or [])
+
+        return list(walk(data["menus"]))
+
+    def test_the_file_has_menus_and_settings_to_check(self):
+        """Vacuous otherwise: an empty or renamed key would pass silently."""
+        menus = self._menus()
+        self.assertGreater(len(menus), 100)
+        self.assertGreater(sum(len(m.get("settings") or []) for m in menus), 500)
+
+    def test_every_menu_has_its_required_fields_and_no_unknown_ones(self):
+        for menu in self._menus():
+            with self.subTest(menu=menu.get("id")):
+                self.assertLessEqual(self._MENU_REQUIRED, set(menu))
+                self.assertLessEqual(set(menu), self._MENU_REQUIRED | self._MENU_OPTIONAL)
+                self.assertIsInstance(menu["id"], str, "quote menu ids: YAML reads 1.10 as 1.1")
+                for field in ("title", "description", *self._TEXT_FIELDS):
+                    if field in menu:
+                        self.assertIsInstance(menu[field], str)
+                if "family" in menu:
+                    self.assertIn(menu["family"], {"air_water", "water_water"})
+                for flag in menu.get("accessory_flags") or []:
+                    self.assertIsInstance(flag, int)
+
+    def test_menu_ids_are_unique(self):
+        ids = [m["id"] for m in self._menus()]
+        self.assertEqual(sorted({i for i in ids if ids.count(i) > 1}), [])
+
+    def test_every_setting_has_its_required_fields_and_no_unknown_ones(self):
+        for menu in self._menus():
+            for setting in menu.get("settings") or []:
+                with self.subTest(menu=menu["id"], setting=setting.get("label")):
+                    self.assertLessEqual(self._SETTING_REQUIRED, set(setting))
+                    self.assertLessEqual(
+                        set(setting), self._SETTING_REQUIRED | self._SETTING_OPTIONAL
+                    )
+                    self.assertIsInstance(setting["label"], str)
+                    self.assertIsInstance(setting["range"], str)
+                    point_id = setting["point_id"]
+                    self.assertTrue(point_id is None or type(point_id) is int)
+                    for field in self._TEXT_FIELDS:
+                        if field in setting:
+                            self.assertIsInstance(setting[field], str)
+
+
+class TestHypothesisProfilesDoNotKeepADatabase(unittest.TestCase):
+    """A shared example database made the non-deterministic hashing of
+    Unicode surrogates on Python 3.12 raise FlakyStrategyDefinition."""
+
+    def test_every_profile_conftest_registers_has_no_database(self):
+        from hypothesis import settings
+
+        for name in ("ci", "thorough", "nightly"):
+            with self.subTest(profile=name):
+                self.assertIsNone(settings.get_profile(name).database)
 
 
 class TestTestSuiteRules(unittest.TestCase):
