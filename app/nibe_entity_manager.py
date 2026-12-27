@@ -102,6 +102,8 @@ from nibe_entity_detection import (
     typed_metadata,
 )
 from nibe_mqtt_publisher import (
+    HA_CONFIG_WILDCARD,
+    HA_TOPIC_PREFIX,
     BrowserTopic,
     MqttDiscoveryPublisher,
     t_attributes,
@@ -1327,7 +1329,7 @@ class EntityManager:
 
         def on_config(_client: Any, _userdata: Any, message: Any) -> None:
             topic = message.topic
-            if topic.startswith("homeassistant/") and topic.endswith("/config") and message.payload:
+            if topic.startswith(HA_TOPIC_PREFIX) and topic.endswith("/config") and message.payload:
                 try:
                     config = json.loads(message.payload.decode("utf-8"))
                     # This topic also carries other integrations' configs, in
@@ -1366,7 +1368,7 @@ class EntityManager:
         def on_sentinel(_client: Any, _userdata: Any, _message: Any) -> None:
             sentinel_received.set()
 
-        config_topic = "homeassistant/+/+/config"
+        config_topic = HA_CONFIG_WILDCARD
         self.mqtt.subscribe(config_topic)
         self.mqtt.message_callback_add(config_topic, on_config)
         self.mqtt.subscribe(_SENTINEL_TOPIC)
@@ -5108,10 +5110,10 @@ class EntityManager:
             except ValueError:
                 pass
 
-        candidate = f"homeassistant/{domain}/{slug}/config"
+        candidate = t_config(domain, slug)
         with self._active_entities_lock:
             for pid, ei in self.active_entities_by_id.items():
-                known = f"homeassistant/{ei['entity_type']}/{ei['entity_id']}/config"
+                known = t_config(ei["entity_type"], ei["entity_id"])
                 if known == candidate:
                     return pid
 

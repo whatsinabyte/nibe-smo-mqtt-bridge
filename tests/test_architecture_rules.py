@@ -1,0 +1,275 @@
+"""
+test_architecture_rules.py
+==========================
+The structural rules of ARCHITECTURE.md, checked on the source itself.
+
+The unit tests protect what each module decides and the e2e suite protects how
+the whole behaves; neither notices a pure module gaining an I/O import, two
+modules importing each other, or a topic string built outside the publisher.
+These checks read the modules with ``ast`` and run in about a second.
+
+A failure names the rule and the line. If a rule has to change, change it here
+and in ARCHITECTURE.md in the same commit, so the two keep saying the same.
+"""
+
+import ast
+import re
+import unittest
+from pathlib import Path
+from unittest.mock import MagicMock
+
+import nibe_entity_manager
+from nibe_mqtt_publisher import MqttDiscoveryPublisher
+
+_APP_DIR = Path(nibe_entity_manager.__file__).resolve().parent
+_TESTS_DIR = Path(__file__).resolve().parent
+
+
+def _parse(path: Path) -> ast.Module:
+    return ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+
+
+_TREES = {p.stem: _parse(p) for p in sorted(_APP_DIR.glob("*.py"))}
+_MODULES = set(_TREES)
+
+
+def _imports(tree: ast.Module) -> set[str]:
+    """Top-level names of everything the module imports, anywhere in it."""
+    found: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            found |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+            found.add(node.module.split(".")[0])
+    return found
+
+
+_APP_IMPORTS = {name: _imports(tree) & _MODULES for name, tree in _TREES.items()}
+_OTHER_IMPORTS = {name: _imports(tree) - _MODULES for name, tree in _TREES.items()}
+
+# Modules that must stay pure: what they may import from the bridge, and the
+# standard-library or third-party modules that would make them do I/O.
+_PURE = {
+    "nibe_entity_detection": set(),
+    "nibe_system_detection": {"nibe_entity_detection"},
+    "nibe_attribution": set(),
+    "nibe_caching": set(),  # an LRU cache with a lock
+    "nibe_discovery_config": {"nibe_entity_detection"},
+    "nibe_accessory_menus": set(),
+}
+_IO_MODULES = {
+    "os",
+    "sys",
+    "socket",
+    "ssl",
+    "subprocess",
+    "shutil",
+    "tempfile",
+    "urllib",
+    "http",
+    "signal",
+    "concurrent",
+    "paho",
+    "websocket",
+    "yaml",
+    "time",
+}
+
+
+class TestPureModulesStayPure(unittest.TestCase):
+    def test_the_list_names_real_modules(self):
+        """Vacuous otherwise: a renamed module would drop out of the check."""
+        self.assertLessEqual(set(_PURE), _MODULES)
+
+    def test_pure_modules_import_only_what_they_are_allowed_to(self):
+        for name, allowed in _PURE.items():
+            with self.subTest(module=name):
+                self.assertLessEqual(
+                    _APP_IMPORTS[name],
+                    allowed,
+                    f"{name} must not import {sorted(_APP_IMPORTS[name] - allowed)}",
+                )
+
+    def test_pure_modules_do_no_io(self):
+        for name in _PURE:
+            with self.subTest(module=name):
+                self.assertEqual(
+                    _OTHER_IMPORTS[name] & _IO_MODULES,
+                    set(),
+                    f"{name} must stay free of I/O, but imports it",
+                )
+
+    def test_the_io_check_can_fail(self):
+        """The same check, on modules that really do I/O, finds it."""
+        self.assertTrue(_OTHER_IMPORTS["nibe_api"] & _IO_MODULES)
+        self.assertTrue(_OTHER_IMPORTS["nibe_utils"] & _IO_MODULES)
+
+
+class TestLayering(unittest.TestCase):
+    def test_no_module_imports_a_module_that_imports_it(self):
+        def reaches(start: str, target: str, seen: set[str]) -> bool:
+            for dep in _APP_IMPORTS[start]:
+                if dep == target:
+                    return True
+                if dep not in seen:
+                    seen.add(dep)
+                    if reaches(dep, target, seen):
+                        return True
+            return False
+
+        cycles = sorted(name for name in _MODULES if reaches(name, name, set()))
+        self.assertEqual(cycles, [], f"import cycles through {cycles}")
+
+    def test_nothing_imports_the_entry_point(self):
+        importers = sorted(n for n, deps in _APP_IMPORTS.items() if "generate_nibe_mqtt" in deps)
+        self.assertEqual(importers, [])
+
+    def test_lower_layers_do_not_import_upwards(self):
+        """The publisher and the entity manager sit below the dashboard and
+        Home Assistant integration code."""
+        above = {"nibe_lovelace", "nibe_ha_integration", "nibe_test_runner", "generate_nibe_mqtt"}
+        for name in ("nibe_mqtt_publisher", "nibe_entity_manager", "nibe_discovery_config"):
+            with self.subTest(module=name):
+                self.assertEqual(_APP_IMPORTS[name] & above, set(), f"{name} imports upwards")
+        self.assertNotIn("nibe_entity_manager", _APP_IMPORTS["nibe_mqtt_publisher"])
+
+
+class TestTopicStringsAreBuiltInThePublisher(unittest.TestCase):
+    _TOPIC = re.compile(r"^(homeassistant|nibe)/")
+
+    def _literals_outside_the_publisher(self) -> list[str]:
+        found = []
+        for name, tree in _TREES.items():
+            if name == "nibe_mqtt_publisher":
+                continue
+            docstrings = {
+                id(node.body[0].value)
+                for node in ast.walk(tree)
+                if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef))
+                and node.body
+                and isinstance(node.body[0], ast.Expr)
+            }
+            for node in ast.walk(tree):
+                if isinstance(node, ast.JoinedStr) and node.values:
+                    node = node.values[0]
+                if (
+                    isinstance(node, ast.Constant)
+                    and isinstance(node.value, str)
+                    and id(node) not in docstrings
+                    and self._TOPIC.match(node.value)
+                ):
+                    found.append(f"{name}:{node.lineno}: {node.value!r}")
+        return found
+
+    def test_no_module_but_the_publisher_writes_a_topic_literal(self):
+        self.assertEqual(self._literals_outside_the_publisher(), [])
+
+    def test_the_publisher_does_define_them(self):
+        """Vacuous otherwise: the scan would pass if topics lived nowhere."""
+        publisher = (_APP_DIR / "nibe_mqtt_publisher.py").read_text()
+        self.assertIn('_HA_BASE = "homeassistant"', publisher)
+        self.assertIn("class MgmtTopic", publisher)
+
+
+class TestDynamicMapTouchesFilesOnlyInItsFileMethods(unittest.TestCase):
+    def test_file_calls_are_in_to_file_and_from_file(self):
+        tree = _TREES["nibe_dynamic_map"]
+        outside = []
+        for cls in (n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)):
+            for fn in (n for n in cls.body if isinstance(n, ast.FunctionDef)):
+                for node in ast.walk(fn):
+                    if (
+                        isinstance(node, ast.Call)
+                        and isinstance(node.func, ast.Name)
+                        and node.func.id in {"open", "atomic_write_text"}
+                        and fn.name not in {"to_file", "from_file"}
+                    ):
+                        outside.append(f"{cls.name}.{fn.name}:{node.lineno}")
+        self.assertEqual(outside, [])
+
+    def test_the_file_methods_do_use_files(self):
+        """Vacuous otherwise: the allowed places must be where the I/O is."""
+        source = (_APP_DIR / "nibe_dynamic_map.py").read_text()
+        self.assertIn("atomic_write_text(", source)
+        self.assertIn("open(path", source)
+
+
+class TestNoSleepInTheEntityManager(unittest.TestCase):
+    def test_the_manager_never_sleeps(self):
+        """It runs on the poll and MQTT threads; a sleep would stall both."""
+        sleeps = [
+            node.lineno
+            for node in ast.walk(_TREES["nibe_entity_manager"])
+            if isinstance(node, ast.Attribute) and node.attr == "sleep"
+        ]
+        self.assertEqual(sleeps, [])
+
+
+class TestTestSuiteRules(unittest.TestCase):
+    def test_entity_manager_tests_do_not_freeze_time(self):
+        """freeze_time contaminates xdist workers; patch time.time instead."""
+        files = sorted(_TESTS_DIR.glob("test_entity_manager*.py"))
+        self.assertTrue(files, "no entity manager tests found")
+        for path in files:
+            with self.subTest(file=path.name):
+                self.assertNotIn("freeze_time", path.read_text())
+
+
+class TestWritableEntitiesAreNotOptimistic(unittest.TestCase):
+    """Home Assistant must wait for the bridge's confirmation instead of
+    flipping the control and flipping it back when a write fails."""
+
+    _WRITABLE = ("switch", "number", "select", "time", "text")
+
+    def _config(self, entity_type: str) -> dict:
+        import json
+
+        mqtt = MagicMock()
+        mqtt.publish.return_value = MagicMock(rc=0)
+        publisher = MqttDiscoveryPublisher(
+            mqtt_client=mqtt,
+            device_info={"identifiers": ["nibe_test"], "name": "Test"},
+            device_id="nibe_test",
+            device_name="Test",
+        )
+        point = {
+            "variableId": 4242,
+            "display_title": "Point",
+            "entity_type": entity_type,
+            "entity_category": "config",
+            "is_writable": True,
+            "is_dynamic": False,
+            "description": "0=Off;1=On",
+            "metadata": {
+                "unit": "",
+                "shortUnit": "",
+                "minValue": 0,
+                "maxValue": 1,
+                "modbusRegisterID": 4242,
+                "modbusRegisterType": "MODBUS_HOLDING_REGISTER",
+                "variableType": "integer",
+                "variableSize": "u8",
+                "isWritable": True,
+                "divisor": 1,
+                "decimal": 0,
+                "intDefaultValue": 0,
+                "stringDefaultValue": "",
+                "change": 1,
+            },
+        }
+        publisher.publish_entity_discovery(point, {})
+        for call in mqtt.publish.call_args_list:
+            if call.args[0].endswith("/config"):
+                return json.loads(call.args[1])
+        self.fail(f"no discovery config was published for {entity_type}")
+
+    def test_every_writable_entity_type_sets_optimistic_false(self):
+        for entity_type in self._WRITABLE:
+            with self.subTest(entity_type=entity_type):
+                config = self._config(entity_type)
+                self.assertIn("command_topic", config)
+                self.assertIs(config.get("optimistic"), False)
+
+
+if __name__ == "__main__":
+    unittest.main()

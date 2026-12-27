@@ -36,7 +36,7 @@ For running tests only — no Nibe controller or HA installation required.
 ```
 app/                    ← all Python source modules + menu_structure.yaml
   menu_structure.yaml   ← Nibe Menus dashboard structure (schema: [docs/menu-structure-schema.md](https://github.com/whatsinabyte/nibe-smo-mqtt-bridge/blob/main/docs/menu-structure-schema.md))
-tests/                  ← test suite (31 test files + conftest.py + js_card_harness.py)
+tests/                  ← test suite (45 test files + conftest.py + js_card_harness.py)
 translations/           ← bg, cs, da, de, en, es, et, fi, fr, hu, it, lt, lv, nl, no, pl, ro, ru, sk, sl, sv, uk.yaml
 config.yaml             ← add-on manifest
 Dockerfile

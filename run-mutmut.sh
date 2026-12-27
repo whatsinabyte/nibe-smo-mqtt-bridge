@@ -168,7 +168,7 @@ ARG="${1:-}"
 # exercise it — e.g. nibe_discovery_config.py's original phase 1 config
 # included test_lovelace.py alongside its own test file, so that stays.
 MODULES=(
-    "nibe_mqtt_publisher|tests/test_mqtt_publisher.py,tests/test_system_notice.py,tests/test_lovelace.py,tests/test_discovery_config.py,tests/test_menu_links.py,tests/test_entity_manager_discovery.py"
+    "nibe_mqtt_publisher|tests/test_mqtt_publisher.py,tests/test_system_notice.py,tests/test_lovelace.py,tests/test_discovery_config.py,tests/test_menu_links.py,tests/test_entity_manager_discovery.py,tests/test_ha_integration.py"
     "nibe_discovery_config|tests/test_mqtt_publisher.py,tests/test_lovelace.py,tests/test_discovery_config.py"
     "nibe_entity_detection|tests/test_entity_detection.py,tests/test_dynamic_map.py,tests/test_api.py"
     "nibe_dynamic_map|tests/test_entity_detection.py,tests/test_dynamic_map.py,tests/test_api.py"
@@ -176,7 +176,7 @@ MODULES=(
     "nibe_attribution|tests/test_attribution.py,tests/test_entity_manager_dynamic.py,tests/test_entity_manager_commands.py"
     "nibe_entity_manager|tests/test_entity_manager.py,tests/test_entity_manager_changelog.py,tests/test_entity_manager_commands.py,tests/test_entity_manager_controller_side.py,tests/test_entity_manager_discovery.py,tests/test_entity_manager_dynamic.py,tests/test_entity_manager_dynamic_parts.py,tests/test_entity_manager_lifecycle.py,tests/test_entity_manager_polling.py,tests/test_entity_manager_running_totals.py,tests/test_entity_manager_snapshots.py,tests/test_entity_manager_state.py,tests/test_ha_integration.py,tests/test_generate.py,tests/test_lovelace.py"
     "nibe_ha_integration|tests/test_ha_integration.py,tests/test_system_notice.py,tests/test_accessory_menus.py,tests/test_lovelace.py,tests/test_caching.py,tests/test_utils.py,tests/test_generate.py,tests/test_connectivity_check.py"
-    "nibe_lovelace|tests/test_ha_integration.py,tests/test_lovelace.py,tests/test_caching.py,tests/test_utils.py,tests/test_generate.py,tests/test_connectivity_check.py"
+    "nibe_lovelace|tests/test_ha_integration.py,tests/test_lovelace.py,tests/test_caching.py,tests/test_utils.py,tests/test_generate.py,tests/test_connectivity_check.py,tests/test_menu_links.py"
     "nibe_caching|tests/test_ha_integration.py,tests/test_lovelace.py,tests/test_caching.py,tests/test_utils.py,tests/test_generate.py,tests/test_connectivity_check.py"
     "nibe_test_runner|tests/test_ha_integration.py,tests/test_lovelace.py,tests/test_caching.py,tests/test_utils.py,tests/test_generate.py,tests/test_connectivity_check.py"
     "nibe_utils|tests/test_ha_integration.py,tests/test_lovelace.py,tests/test_caching.py,tests/test_utils.py,tests/test_generate.py,tests/test_connectivity_check.py"

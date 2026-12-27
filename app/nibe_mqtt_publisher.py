@@ -69,6 +69,11 @@ _REGISTER_TYPE_ATTR: dict[str, str] = {
 
 # ── Topic prefix constants ─────────────────────────────────────────────────────
 _HA_BASE = "homeassistant"
+# Subscriptions and prefix checks on Home Assistant's discovery topics, for the
+# modules that read them. Topic strings are built only in this module.
+HA_TOPIC_PREFIX = f"{_HA_BASE}/"
+HA_CONFIG_WILDCARD = f"{_HA_BASE}/+/+/config"
+HA_ALL_TOPICS_WILDCARD = f"{_HA_BASE}/+/+/+"
 MQTT_PREFIX = "nibe/browser"
 
 
