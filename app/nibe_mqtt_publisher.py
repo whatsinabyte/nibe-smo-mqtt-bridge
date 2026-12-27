@@ -585,9 +585,25 @@ class MqttDiscoveryPublisher:
             "name": title,
             "unique_id": f"nibe_{point_id}",
             "device": self.device_info,
-            "availability_topic": t_available(entity_type, entity_id),
-            "payload_available": "online",
-            "payload_not_available": "offline",
+            # Available only while BOTH the entity's own topic and the bridge's
+            # status topic say "online". The own topic carries the per-point
+            # state (an API outage, a sentinel, a dropped running total); the
+            # bridge topic carries the broker's last will, so a bridge that
+            # is killed or loses power turns every entity unavailable at once
+            # instead of leaving its last values looking live.
+            "availability": [
+                {
+                    "topic": t_available(entity_type, entity_id),
+                    "payload_available": "online",
+                    "payload_not_available": "offline",
+                },
+                {
+                    "topic": MgmtTopic.AVAIL,
+                    "payload_available": "online",
+                    "payload_not_available": "offline",
+                },
+            ],
+            "availability_mode": "all",
         }
         if category:
             config["entity_category"] = category
@@ -803,7 +819,7 @@ class MqttDiscoveryPublisher:
             "entity_type": entity_type,
             "state_topic": config.get("state_topic"),
             "command_topic": config.get("command_topic"),
-            "availability_topic": config["availability_topic"],
+            "availability_topic": config["availability"][0]["topic"],
             "attributes_topic": config.get("json_attributes_topic"),
             "metadata": metadata,
             "is_writable": is_writable,
