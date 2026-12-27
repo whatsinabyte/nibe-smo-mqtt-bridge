@@ -117,7 +117,7 @@ from nibe_system_detection import (
     heat_pump_size_from_bulk_data,
     with_size,
 )
-from nibe_utils import SNAPSHOT_NAME_MAX, as_object, atomic_write_text, clip
+from nibe_utils import SNAPSHOT_NAME_MAX, as_object, atomic_write_text, clip, never_raises
 from nibe_utils import fmt_ts as _fmt_ts
 
 log_api = logging.getLogger("nibe.api")
@@ -1327,6 +1327,7 @@ class EntityManager:
         discovered_points: set[int] = set()
         sentinel_received = threading.Event()
 
+        @never_raises(log_mqtt, "the discovery scan")
         def on_config(_client: Any, _userdata: Any, message: Any) -> None:
             topic = message.topic
             if topic.startswith(HA_TOPIC_PREFIX) and topic.endswith("/config") and message.payload:
@@ -1365,6 +1366,7 @@ class EntityManager:
                     log_discovery.warning("Could not parse config from %s: %s", topic, e)
                     # pragma: no mutate end
 
+        @never_raises(log_mqtt, "the discovery scan sentinel")
         def on_sentinel(_client: Any, _userdata: Any, _message: Any) -> None:
             sentinel_received.set()
 
@@ -1473,6 +1475,7 @@ class EntityManager:
                 if entity_info["command_topic"]:
 
                     def _make_handler(ei: dict) -> Callable:
+                        @never_raises(log_mqtt, "an entity command")
                         def handler(_client: Any, _userdata: Any, message: Any) -> None:
                             self._handle_command(ei, message)
 
@@ -1641,6 +1644,7 @@ class EntityManager:
 
         if entity_info["command_topic"]:
 
+            @never_raises(log_mqtt, "an entity command")
             def command_handler(_client: Any, _userdata: Any, message: Any) -> None:
                 self._handle_command(entity_info, message)
 
@@ -4897,6 +4901,7 @@ class EntityManager:
                 continue
 
             def _make_handler(ei: dict) -> Callable:
+                @never_raises(log_mqtt, "an entity command")
                 def handler(_client: Any, _userdata: Any, message: Any) -> None:
                     self._handle_command(ei, message)
 
@@ -6001,6 +6006,7 @@ class EntityManager:
         received: threading.Event = threading.Event()
         result: list[str | None] = [None]
 
+        @never_raises(log_mqtt, "the applied-mode read")
         def on_message(_client: Any, _userdata: Any, message: Any) -> None:
             if message.payload:
                 try:
@@ -6255,6 +6261,7 @@ class EntityManager:
         message re-deliveries (triggered by our own publishes) are ignored.
         """
 
+        @never_raises(log_mqtt, "the dynamic map restore")
         def on_dynamic_map_message(_client: Any, _userdata: Any, message: Any) -> None:
             if self.initial_discovery_complete:
                 return
@@ -6298,6 +6305,7 @@ class EntityManager:
                 )
                 # pragma: no mutate end
 
+        @never_raises(log_mqtt, "the active dynamic points restore")
         def on_active_dynamic_message(_client: Any, _userdata: Any, message: Any) -> None:
             if self.initial_discovery_complete:
                 return
@@ -6327,6 +6335,7 @@ class EntityManager:
                 log_discovery.warning("Could not restore active_dynamic_points from MQTT: %s", e)
                 # pragma: no mutate end
 
+        @never_raises(log_mqtt, "the wanted points restore")
         def on_wanted_points_message(_client: Any, _userdata: Any, message: Any) -> None:
             if self.initial_discovery_complete:
                 return
@@ -6353,6 +6362,7 @@ class EntityManager:
                 log_discovery.warning("Could not restore wanted_points from MQTT: %s", e)
                 # pragma: no mutate end
 
+        @never_raises(log_mqtt, "the reclassified points restore")
         def on_reclassified_points_message(_client: Any, _userdata: Any, message: Any) -> None:
             if self.initial_discovery_complete:
                 return

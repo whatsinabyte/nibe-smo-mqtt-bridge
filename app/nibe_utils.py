@@ -13,10 +13,13 @@ device_cert_name, which reads the configured nibe_ca_cert.
 """
 
 import contextlib
+import functools
+import logging
 import os
 import ssl
 import tempfile
 import time
+from collections.abc import Callable
 from typing import Any
 
 # Cipher-string suffix used to widen OpenSSL's TLS compatibility (below its
@@ -152,3 +155,28 @@ def clip(value: object, limit: int = 80) -> str:
     """
     text = str(value)
     return text if len(text) <= limit else text[:limit] + "…"
+
+
+def never_raises(
+    log: logging.Logger, what: str
+) -> Callable[[Callable[..., None]], Callable[..., None]]:
+    """Decorate an MQTT callback so that nothing it raises leaves it.
+
+    paho runs every callback on its one network thread, and an exception that
+    escapes ends that thread's read loop for good, which is also its reconnect
+    loop: the bridge then looks alive and ignores Home Assistant until it is
+    restarted. The failure is logged with its traceback instead, naming what
+    the callback was doing.
+    """
+
+    def decorate(fn: Callable[..., None]) -> Callable[..., None]:
+        @functools.wraps(fn)
+        def guarded(*args: Any, **kwargs: Any) -> None:
+            try:
+                fn(*args, **kwargs)
+            except Exception:
+                log.exception("Unhandled exception in %s", what)  # pragma: no mutate
+
+        return guarded
+
+    return decorate

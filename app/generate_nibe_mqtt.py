@@ -116,7 +116,13 @@ from nibe_mqtt_publisher import (
 )
 from nibe_system_detection import family_from_model_name
 from nibe_test_runner import abort_test_suite
-from nibe_utils import TLS_COMPAT_CIPHERS, as_object, atomic_write_text, device_cert_name
+from nibe_utils import (
+    TLS_COMPAT_CIPHERS,
+    as_object,
+    atomic_write_text,
+    device_cert_name,
+    never_raises,
+)
 
 # ============================================================================
 # BRIDGE VERSION
@@ -621,6 +627,7 @@ def _cleanup_mqtt_retained(mqtt_client: Any) -> None:
     retained_topics = set()
     sentinel_received = threading.Event()
 
+    @never_raises(log_mqtt, "the scan of retained topics")
     def _on_retained(_client: Any, _userdata: Any, message: Any) -> None:
         topic = message.topic
         if not message.retain or not message.payload or topic == _SENTINEL:
@@ -636,6 +643,7 @@ def _cleanup_mqtt_retained(mqtt_client: Any) -> None:
             return
         retained_topics.add(topic)
 
+    @never_raises(log_mqtt, "the retained-topic scan sentinel")
     def _on_sentinel(_client: Any, _userdata: Any, _message: Any) -> None:
         sentinel_received.set()
 

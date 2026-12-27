@@ -329,3 +329,52 @@ class TestDeviceCertName(unittest.TestCase):
         cert, _ = make_test_cert(self._dir, "dev", "06500000000003")
         with patch.object(ssl, "_ssl", object()):
             self.assertIsNone(device_cert_name(cert))
+
+
+class TestNeverRaises(unittest.TestCase):
+    """An exception leaving an MQTT callback ends paho's network thread for
+    good, so the decorator logs it and swallows it."""
+
+    def test_the_call_passes_through_with_its_arguments(self):
+        import logging
+
+        from nibe_utils import never_raises
+
+        seen = []
+
+        @never_raises(logging.getLogger("t"), "a thing")
+        def callback(client, userdata, message):
+            """Doc."""
+            seen.append((client, userdata, message))
+
+        self.assertIsNone(callback(1, 2, message=3))
+        self.assertEqual(seen, [(1, 2, 3)])
+        self.assertEqual(callback.__name__, "callback")
+        self.assertEqual(callback.__doc__, "Doc.")
+
+    def test_an_exception_is_logged_with_what_was_being_done_and_not_raised(self):
+        import logging
+
+        from nibe_utils import never_raises
+
+        @never_raises(logging.getLogger("nibe.test"), "the thing it does")
+        def callback(*_args):
+            raise ValueError("boom")
+
+        with self.assertLogs("nibe.test", level="ERROR") as logs:
+            self.assertIsNone(callback())
+        self.assertIn("Unhandled exception in the thing it does", logs.output[0])
+        self.assertIn("ValueError: boom", logs.output[0])
+
+    def test_only_exceptions_are_swallowed(self):
+        """A KeyboardInterrupt or SystemExit is not an error to hide."""
+        import logging
+
+        from nibe_utils import never_raises
+
+        @never_raises(logging.getLogger("t"), "x")
+        def callback():
+            raise KeyboardInterrupt
+
+        with self.assertRaises(KeyboardInterrupt):
+            callback()

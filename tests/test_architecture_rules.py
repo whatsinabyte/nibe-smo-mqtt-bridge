@@ -446,6 +446,206 @@ class TestHypothesisProfilesDoNotKeepADatabase(unittest.TestCase):
                 self.assertIsNone(settings.get_profile(name).database)
 
 
+class TestMqttCallbacksNeverRaise(unittest.TestCase):
+    """No exception may leave an MQTT callback: it would end paho's network
+    thread, which is also its reconnect loop (ARCHITECTURE.md, threading)."""
+
+    @staticmethod
+    def _is_guarded(fn: ast.FunctionDef) -> bool:
+        def name(node: ast.AST) -> str | None:
+            if isinstance(node, ast.Call):
+                node = node.func
+            if isinstance(node, ast.Name):
+                return node.id
+            return node.attr if isinstance(node, ast.Attribute) else None
+
+        if any(name(d) == "never_raises" for d in fn.decorator_list):
+            return True
+        body = [
+            s
+            for s in fn.body
+            if not (isinstance(s, ast.Expr) and isinstance(s.value, ast.Constant))
+        ]
+        return (
+            len(body) == 1
+            and isinstance(body[0], ast.Try)
+            and any(h.type is None or name(h.type) == "Exception" for h in body[0].handlers)
+        )
+
+    def test_every_registered_callback_is_guarded(self):
+        finder = TestMqttCallbacksDoNotBlock()
+        checked = guarded_by_decorator = 0
+        for module, tree in _TREES.items():
+            registered = finder._registered(tree)
+            for fn in ast.walk(tree):
+                if isinstance(fn, ast.FunctionDef) and fn.name in registered:
+                    checked += 1
+                    guarded_by_decorator += bool(fn.decorator_list)
+                    with self.subTest(module=module, callback=fn.name, line=fn.lineno):
+                        self.assertTrue(
+                            self._is_guarded(fn),
+                            "needs @never_raises or a single try/except Exception",
+                        )
+        self.assertGreaterEqual(checked, 12)
+        self.assertGreaterEqual(guarded_by_decorator, 10, "the decorator is not being found")
+
+    def test_the_check_can_fail(self):
+        bare = ast.parse("def cb(c, u, m):\n    x = m.topic\n").body[0]
+        wrapped = ast.parse(
+            "def cb(c, u, m):\n    try:\n        x = 1\n    except Exception:\n        pass"
+        ).body[0]
+        narrow = ast.parse(
+            "def cb(c, u, m):\n    try:\n        x = 1\n    except ValueError:\n        pass"
+        ).body[0]
+        decorated = ast.parse("@never_raises(log, 'x')\ndef cb(c, u, m):\n    x = m.topic\n").body[
+            0
+        ]
+        self.assertFalse(self._is_guarded(bare))
+        self.assertFalse(self._is_guarded(narrow))
+        self.assertTrue(self._is_guarded(wrapped))
+        self.assertTrue(self._is_guarded(decorated))
+
+
+class TestWritesAreSerialisedOnOneWorker(unittest.TestCase):
+    def test_executors_have_the_documented_worker_counts(self):
+        found = {}
+        for module, tree in _TREES.items():
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.Call)
+                    and getattr(node.func, "attr", getattr(node.func, "id", None))
+                    == "ThreadPoolExecutor"
+                ):
+                    kw = {k.arg: getattr(k.value, "value", None) for k in node.keywords}
+                    found[(module, kw.get("thread_name_prefix"))] = kw.get("max_workers")
+        self.assertEqual(
+            found,
+            {
+                ("nibe_entity_manager", "nibe_write"): 1,
+                ("generate_nibe_mqtt", "nibe_mgmt"): 2,
+                ("generate_nibe_mqtt", "nibe_test_runner"): 1,
+                ("nibe_ha_integration", "nibe_test_runner"): 1,
+            },
+        )
+
+    def test_the_controller_is_written_only_by_the_write_worker(self):
+        calls = []
+        references = []
+        for module, tree in _TREES.items():
+            for fn in ast.walk(tree):
+                if not isinstance(fn, ast.FunctionDef):
+                    continue
+                for node in ast.walk(fn):
+                    if isinstance(node, ast.Call):
+                        called = getattr(node.func, "attr", getattr(node.func, "id", None))
+                        if called == "write_point":
+                            calls.append(f"{module}.{fn.name}")
+                        if called == "_handle_command_worker":
+                            references.append(f"{module}.{fn.name} calls it directly")
+        self.assertEqual(calls, ["nibe_entity_manager._handle_command_worker"])
+        self.assertEqual(references, [])
+
+    def test_the_write_worker_is_only_ever_handed_to_the_executor(self):
+        """_handle_command_worker is passed to _submit_write and nowhere else."""
+        tree = _TREES["nibe_entity_manager"]
+        handed = 0
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call):
+                for arg in node.args:
+                    if isinstance(arg, ast.Attribute) and arg.attr == "_handle_command_worker":
+                        self.assertEqual(getattr(node.func, "attr", None), "_submit_write")
+                        handed += 1
+        self.assertGreaterEqual(handed, 1)
+
+
+class TestFileIsWrittenBeforeTheRetainedTopic(unittest.TestCase):
+    """A crash between the two may leave the file one version behind the
+    broker's copy, never the other way round (ARCHITECTURE.md, durability)."""
+
+    _FILE: ClassVar[set[str]] = {"atomic_write_text", "to_file"}
+
+    def test_persist_functions_write_the_file_first(self):
+        both = []
+        for fn in ast.walk(_TREES["nibe_entity_manager"]):
+            if not (isinstance(fn, ast.FunctionDef) and fn.name.startswith("_persist")):
+                continue
+            files, publishes = [], []
+            for node in ast.walk(fn):
+                if isinstance(node, ast.Call):
+                    called = getattr(node.func, "attr", getattr(node.func, "id", None))
+                    if called in self._FILE:
+                        files.append(node.lineno)
+                    elif called == "publish":
+                        publishes.append(node.lineno)
+            if files and publishes:
+                both.append(fn.name)
+                with self.subTest(function=fn.name):
+                    self.assertLess(
+                        max(files), min(publishes), "publishes before it writes the file"
+                    )
+        self.assertGreaterEqual(len(both), 3, "the persist functions were not found")
+
+
+class TestArchitectureDocumentNamesExist(unittest.TestCase):
+    """ARCHITECTURE.md names functions and constants in backticks; a rename
+    leaves prose describing code that no longer exists. Names of things that
+    live outside the repository are listed here with the reason."""
+
+    _OUTSIDE: ClassVar[dict[str, str]] = {
+        "tmp_path_factory": "pytest's own fixture, named in the mutmut caveat",
+    }
+    _DOCUMENT = _TESTS_DIR.parent / "ARCHITECTURE.md"
+    _NAME = re.compile(r"`([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?:\(\))?`")
+
+    @classmethod
+    def _repository_text(cls) -> str:
+        parts = []
+        for folder, patterns in (
+            ("app", ("*.py", "*.js")),
+            ("tests", ("*.py",)),
+            ("dev", ("*.py", "*.sh", "*.ts", "*.yml", "*.yaml")),
+        ):
+            for pattern in patterns:
+                for path in (cls._DOCUMENT.parent / folder).rglob(pattern):
+                    if "node_modules" not in path.parts and path.name != Path(__file__).name:
+                        parts.append(path.read_text(encoding="utf-8", errors="ignore"))
+        parts.append((cls._DOCUMENT.parent / "run.sh").read_text(encoding="utf-8"))
+        return "\n".join(parts)
+
+    @classmethod
+    def _identifiers(cls) -> set[str]:
+        """Whole identifiers, so that a renamed _persist_x does not still
+        match inside _persist_x_2."""
+        return set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", cls._repository_text()))
+
+    @unittest.skipUnless(
+        (_TESTS_DIR.parent / "ARCHITECTURE.md").is_file(), "the document is not in this image"
+    )
+    def test_every_named_function_and_constant_exists(self):
+        known = self._identifiers()
+        names = {
+            n for n in self._NAME.findall(self._DOCUMENT.read_text(encoding="utf-8")) if "_" in n
+        }
+        self.assertGreater(len(names), 200, "the scan found too few names")
+        missing = sorted(
+            n for n in names if n.split(".")[-1] not in known and n not in self._OUTSIDE
+        )
+        self.assertEqual(missing, [], "named in ARCHITECTURE.md but not found in the code")
+
+    @unittest.skipUnless(
+        (_TESTS_DIR.parent / "ARCHITECTURE.md").is_file(), "the document is not in this image"
+    )
+    def test_the_exceptions_are_still_needed(self):
+        """An entry that now exists in the code, or is no longer in the
+        document, is dropped from the list."""
+        known = self._identifiers()
+        document = self._DOCUMENT.read_text(encoding="utf-8")
+        for name in self._OUTSIDE:
+            with self.subTest(name=name):
+                self.assertTrue(f"`{name}" in document, f"{name} is no longer in the document")
+                self.assertFalse(name in known, f"{name} now exists in the code")
+
+
 class TestTestSuiteRules(unittest.TestCase):
     def test_entity_manager_tests_do_not_freeze_time(self):
         """freeze_time contaminates xdist workers; patch time.time instead."""
