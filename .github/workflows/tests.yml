@@ -99,6 +99,13 @@ jobs:
       - name: Run test suite
         run: pytest -n auto --dist=loadscope --cov=app --cov-report=term-missing --cov-fail-under=99.5
 
+      - name: Run the suite in the add-on image layout
+        # The add-on's "Run Test Suite" button runs the tests where only what
+        # the Dockerfile copies exists (no dev/, docs/ or run-mutmut.sh). A
+        # test that needs one of those fails there and passes everywhere else,
+        # which three tests did before this step existed.
+        run: python dev/check_image_layout.py -n auto --dist=loadscope
+
   js-tests:
     runs-on: ubuntu-latest
     defaults:
