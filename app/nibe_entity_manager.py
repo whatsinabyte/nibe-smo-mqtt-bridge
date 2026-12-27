@@ -666,6 +666,25 @@ class EntityManager:
         # _reconcile_dynamic_points all acquire this lock and then call
         # enable_entity / disable_entity, which also acquire it.
         #
+        # Startup is the exception, and deliberately so. Before
+        # initial_discovery_complete is set, the retained-state handlers on
+        # paho's thread (_setup_dynamic_map_loading) add ids to
+        # active_dynamic_points, _wanted_points and _binary_sensor_reclassified,
+        # and the main thread (discover_points, restore_from_mqtt) adds to
+        # active_dynamic_points, _wanted_points and _absent_at_startup, all
+        # without this lock. That holds because (1) each handler returns at
+        # once when initial_discovery_complete is set, so paho writes nothing
+        # after startup; (2) every one of these writes only adds ids, a union
+        # of what the retained topic, the file and the broker's enabled list
+        # hold, so their order does not matter, and each add or update is one
+        # atomic call under the GIL; (3) a loop over one of these sets while
+        # another thread may add to it runs over a copy (sorted()); (4) the
+        # file fallback in discover_points rebinds _wanted_points only while
+        # it is empty, and the file is written before the retained topic, so
+        # an update lost in that window is in the file. Anything that removes
+        # ids, or reads and then decides, belongs under this lock; new startup
+        # writes must be additions to those sets and keep (1).
+        #
         # NOTE: all_points_by_id and baseline_point_ids are NOT fully covered
         # by this lock. _enable_entity_locked/_disable_entity_locked read and
         # (via _index_point/_deindex_point) mutate all_points_by_id under this
@@ -1135,7 +1154,11 @@ class EntityManager:
 
         # Resolve entity types for all indexed points so populate_from_bulk
         # can filter to switches and selects only.
-        entity_types = {pid: pt.get("entity_type", "") for pid, pt in self.all_points_by_id.items()}
+        # A copy: a disable from the card removes points from the index on
+        # another thread (_deindex_point) while a deferred discovery runs.
+        entity_types = {
+            pid: pt.get("entity_type", "") for pid, pt in list(self.all_points_by_id.items())
+        }
         added = self.dynamic_point_map.populate_from_bulk(self.all_points_by_id, entity_types)
         if added:
             # pragma: no mutate start
@@ -1446,7 +1469,12 @@ class EntityManager:
         republished = 0
         failed_points = []
 
-        for point_id in self.mqtt_enabled_points:
+        # A copy: an enable or disable command from the management thread
+        # changes mqtt_enabled_points while this loop runs (the command
+        # handlers are registered before the scan), and a set that changes
+        # size during iteration raises. sorted() is one C call, so it needs
+        # no lock.
+        for point_id in sorted(self.mqtt_enabled_points):
             point = self.all_points_by_id.get(point_id)
             if not point:
                 # pragma: no mutate start

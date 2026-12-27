@@ -558,6 +558,192 @@ class TestWritesAreSerialisedOnOneWorker(unittest.TestCase):
         self.assertGreaterEqual(handed, 1)
 
 
+class TestStartupHandlersStopWritingOnceStartupIsDone(unittest.TestCase):
+    """The retained-state handlers write the startup sets without _em_lock
+    (ARCHITECTURE.md, locks). That holds only while each of them returns at
+    once when initial_discovery_complete is set."""
+
+    HANDLERS: ClassVar[tuple[str, ...]] = (
+        "on_dynamic_map_message",
+        "on_active_dynamic_message",
+        "on_wanted_points_message",
+        "on_reclassified_points_message",
+    )
+
+    def test_each_returns_first_thing_when_discovery_is_complete(self):
+        found = {}
+        for node in ast.walk(_TREES["nibe_entity_manager"]):
+            if isinstance(node, ast.FunctionDef) and node.name in self.HANDLERS:
+                first = node.body[0]
+                found[node.name] = (
+                    isinstance(first, ast.If)
+                    and ast.unparse(first.test) == "self.initial_discovery_complete"
+                    and len(first.body) == 1
+                    and isinstance(first.body[0], ast.Return)
+                )
+        self.assertEqual(found, dict.fromkeys(self.HANDLERS, True))
+
+
+class TestSharedContainersAreLoopedOverACopy(unittest.TestCase):
+    """A dict or set another thread may add to or remove from raises when a
+    loop sees it change size. These are changed from more than one thread
+    (ARCHITECTURE.md, locks), so a loop over one runs over a copy."""
+
+    SHARED: ClassVar[frozenset[str]] = frozenset(
+        {
+            "all_points_by_id",
+            "_table",
+            "dynamic_points_by_value",
+            "mqtt_enabled_points",
+            "active_dynamic_points",
+            "_wanted_points",
+        }
+    )
+
+    @classmethod
+    def _bare(cls, node: ast.AST) -> str | None:
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr in ("items", "values", "keys")
+        ):
+            node = node.func.value
+        if (
+            isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "self"
+            and node.attr in cls.SHARED
+        ):
+            return node.attr
+        return None
+
+    def test_no_loop_runs_directly_over_one(self):
+        found = []
+        for module, tree in _TREES.items():
+            for node in ast.walk(tree):
+                iters = []
+                if isinstance(node, ast.For):
+                    iters = [node.iter]
+                elif isinstance(node, (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)):
+                    iters = [g.iter for g in node.generators]
+                for it in iters:
+                    name = self._bare(it)
+                    if name:
+                        found.append(f"{module}:{it.lineno} loops over self.{name}")
+        self.assertEqual(found, [])
+
+
+class TestLocksAreTakenInOneOrder(unittest.TestCase):
+    """Two locks taken in opposite orders can deadlock, and a plain Lock taken
+    twice by one thread always does. For each class, collect "holding A, takes
+    B" from nested `with self.<lock>` blocks and from calls to the class's
+    own methods made under one, then require no cycle and no plain Lock
+    taken while it is held. Calls through other objects and callbacks are not
+    followed; every lock outside EntityManager is a leaf (it calls nothing
+    that takes another)."""
+
+    @staticmethod
+    def _graph(klass: ast.ClassDef):
+        locks: dict[str, str] = {}
+        for n in ast.walk(klass):
+            if (
+                isinstance(n, ast.Assign)
+                and isinstance(n.value, ast.Call)
+                and getattr(n.value.func, "attr", getattr(n.value.func, "id", ""))
+                in ("Lock", "RLock")
+            ):
+                for tg in n.targets:
+                    if isinstance(tg, ast.Attribute) and isinstance(tg.value, ast.Name):
+                        locks[tg.attr] = getattr(
+                            n.value.func, "attr", getattr(n.value.func, "id", "")
+                        )
+        methods = {m.name: m for m in klass.body if isinstance(m, ast.FunctionDef)}
+
+        def taken(w: ast.With) -> list[str]:
+            return [
+                it.context_expr.attr
+                for it in w.items
+                if isinstance(it.context_expr, ast.Attribute)
+                and isinstance(it.context_expr.value, ast.Name)
+                and it.context_expr.value.id == "self"
+                and it.context_expr.attr in locks
+            ]
+
+        def own_call(n: ast.AST) -> str | None:
+            if (
+                isinstance(n, ast.Call)
+                and isinstance(n.func, ast.Attribute)
+                and isinstance(n.func.value, ast.Name)
+                and n.func.value.id == "self"
+                and n.func.attr in methods
+            ):
+                return n.func.attr
+            return None
+
+        may = {name: set() for name in methods}
+        calls: dict[str, set[str]] = {name: set() for name in methods}
+        for name, m in methods.items():
+            for n in ast.walk(m):
+                if isinstance(n, ast.With):
+                    may[name].update(taken(n))
+                called = own_call(n)
+                if called:
+                    calls[name].add(called)
+        changed = True
+        while changed:
+            changed = False
+            for name in methods:
+                for called in calls[name]:
+                    if not may[called] <= may[name]:
+                        may[name] |= may[called]
+                        changed = True
+
+        edges: set[tuple[str, str]] = set()
+
+        def walk(node: ast.AST, held: list[str]) -> None:
+            for child in ast.iter_child_nodes(node):
+                if isinstance(child, ast.With):
+                    got = taken(child)
+                    edges.update((h, g) for h in held for g in got)
+                    walk(child, held + got)
+                else:
+                    called = own_call(child)
+                    if called:
+                        edges.update((h, g) for h in held for g in may[called])
+                    walk(child, held)
+
+        for m in methods.values():
+            walk(m, [])
+        return locks, edges
+
+    def test_no_cycle_and_no_plain_lock_taken_twice(self):
+        problems = []
+        for module, tree in _TREES.items():
+            for cls in [n for n in ast.walk(tree) if isinstance(n, ast.ClassDef)]:
+                locks, edges = self._graph(cls)
+                problems += [
+                    f"{module}.{cls.name}: plain {a} is taken while held"
+                    for a, b in edges
+                    if a == b and locks[a] == "Lock"
+                ]
+                problems += [
+                    f"{module}.{cls.name}: {a} and {b} are taken in both orders"
+                    for a, b in edges
+                    if a < b and (b, a) in edges
+                ]
+        self.assertEqual(problems, [])
+
+    def test_the_entity_manager_lock_is_the_outermost(self):
+        for node in ast.walk(_TREES["nibe_entity_manager"]):
+            if isinstance(node, ast.ClassDef) and node.name == "EntityManager":
+                _locks, edges = self._graph(node)
+                self.assertEqual(
+                    [e for e in edges if e[1] == "_em_lock" and e[0] != "_em_lock"], []
+                )
+                return
+        self.fail("EntityManager not found")
+
+
 class TestFileIsWrittenBeforeTheRetainedTopic(unittest.TestCase):
     """A crash between the two may leave the file one version behind the
     broker's copy, never the other way round (ARCHITECTURE.md, durability)."""

@@ -1031,6 +1031,19 @@ class TestRestoreFromMqtt(unittest.TestCase):
         result = em.restore_from_mqtt()
         self.assertEqual(result, 0)
 
+    def test_a_point_enabled_meanwhile_does_not_break_the_restore(self):
+        # An enable command from the management thread lands while the
+        # restore is publishing: the set it loops over changes size.
+        em = self._make_em_with_points([100, 200])
+        em.mqtt_enabled_points.update({100, 200})
+
+        def publish(point, _bulk):
+            em.mqtt_enabled_points.add(300)
+            return self._entity_info(point["variableId"])
+
+        em._pub.publish_entity_discovery.side_effect = publish
+        self.assertEqual(em.restore_from_mqtt(), 2)
+
     def test_returns_restored_count(self):
         em = self._make_em_with_points([100, 200])
         em.mqtt_enabled_points.update({100, 200})
