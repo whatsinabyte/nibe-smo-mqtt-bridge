@@ -9,6 +9,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **The device pages show more of what the bridge knows.** The controller device now shows the system the type codes name as its model (for example `SMO S40 · S2125-12`, as the Management device already did) when the controller reports no name of its own, and the firmware of the controller and of the heat pump's outdoor unit (`SMO S40 4.13 · S2125-12 3.3.1`). The Management device shows the bridge's version as its firmware and is linked to the controller device. The entities are published again once, after the first poll has read the type codes, and again after a firmware update changes a version; entity ids, history and customisations are unchanged.
+
 ### Fixed
 
 - **A command from the card that arrives while the bridge restores or reads its tables no longer breaks the loop that is running.** Three loops ran directly over a set or table another thread can change: the startup restore (over the enabled points), the first discovery (over the point index), and the reads of the dynamic-point table. A set or dict that changes size during a loop raises, so a disable, an enable or a Flush Dynamic Map landing in that moment could stop the step. Each loop now runs over a copy, and a test fails if one runs over such a set directly. The windows were a few milliseconds; none has been seen on a real install.

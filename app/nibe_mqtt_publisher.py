@@ -366,6 +366,7 @@ class MqttDiscoveryPublisher:
         device_id: str,
         device_name: str,
         value_translations: dict[str, str] | None = None,
+        bridge_version: str = "",
     ) -> None:
         self.mqtt = mqtt_client
         self.device_info = device_info
@@ -375,6 +376,11 @@ class MqttDiscoveryPublisher:
         # What the type codes name, e.g. "SMO S40 · S2125-12"; shown as the
         # Management device's Model while the API reports no product name.
         self.detected_system: str | None = None
+        # The firmware of those units, e.g. "SMO S40 4.13 · S2125-12 3.3.1";
+        # the data entities' device shows it as Firmware.
+        self.firmware_label: str | None = None
+        # The bridge's own version, shown as the Management device's Firmware.
+        self.bridge_version = bridge_version
         self.device_id = device_id
         self.device_name = device_name
         # {english_label: translated_label} for select entities' options
@@ -589,7 +595,7 @@ class MqttDiscoveryPublisher:
         config: dict = {
             "name": title,
             "unique_id": f"nibe_{point_id}",
-            "device": self.device_info,
+            "device": self._entity_device(),
             # Available only while BOTH the entity's own topic and the bridge's
             # status topic say "online". The own topic carries the per-point
             # state (an API outage, a sentinel, a dropped running total); the
@@ -1198,6 +1204,17 @@ class MqttDiscoveryPublisher:
             json.dumps({"consecutive_failures": api_consecutive_failures}),
         )
 
+    def _entity_device(self) -> dict:
+        """The device block of the data entities: the API's device information
+        with the Model the Management device shows, and the firmware of the
+        units the type codes name."""
+        device = dict(self.device_info)
+        if "model" in device:
+            device["model"] = self._management_model()
+        if self.firmware_label:
+            device["sw_version"] = self.firmware_label
+        return device
+
     def _management_model(self) -> str:
         """The API's product name; when it sent none, the system the type
         codes name (or the raw code if it is not in the table)."""
@@ -1406,6 +1423,9 @@ class MqttDiscoveryPublisher:
             "manufacturer": self.device_info.get("manufacturer", "NIBE"),
             "model": self._management_model(),
             "serial_number": self.device_info.get("serial_number", ""),
+            "sw_version": self.bridge_version,
+            # Listed under the data entities' device, which routes them.
+            "via_device": self.device_id,
         }
         mgmt_device = {k: v for k, v in mgmt_device.items() if v != ""}
         avail = MgmtTopic.AVAIL

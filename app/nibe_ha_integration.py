@@ -57,6 +57,7 @@ from nibe_system_detection import (
     SystemDetection,
     current_system_detection,
     describe,
+    firmware_label,
 )
 from nibe_test_runner import run_test_suite
 from nibe_utils import SNAPSHOT_NAME_MAX, as_object, clip
@@ -1694,11 +1695,24 @@ def update_system_detection(
         entity_manager.device_info.get("model"), entity_manager.bulk_data
     )
     label = describe(detection) if detection.codes_read else None
-    if label != publisher.detected_system and entity_manager._mgmt_discovery_args is not None:
+    firmware = (
+        firmware_label(detection, entity_manager.firmware_versions())
+        if detection.codes_read
+        else None
+    )
+    system_changed = label != publisher.detected_system
+    if (
+        system_changed or firmware != publisher.firmware_label
+    ) and entity_manager._mgmt_discovery_args is not None:
         publisher.detected_system = label
-        # The Management device's Model follows it, so its configs go out again.
-        publisher.publish_management_discovery(*entity_manager._mgmt_discovery_args)
+        publisher.firmware_label = firmware
+        if system_changed:
+            # The Management device's Model follows it, so its configs go out again.
+            publisher.publish_management_discovery(*entity_manager._mgmt_discovery_args)
+        # The data entities' device shows both, so their configs go out again.
+        entity_manager.republish_entity_devices()
     publisher.detected_system = label
+    publisher.firmware_label = firmware
     publisher.publish_detected_system(
         describe(detection),
         {

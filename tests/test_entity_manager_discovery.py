@@ -2155,3 +2155,38 @@ class TestMarkRetainedUnavailable(unittest.TestCase):
         )
         for call in mqtt.publish.call_args_list:
             self.assertTrue(call.kwargs["retain"])
+
+
+class TestDeviceCardHooks(unittest.TestCase):
+    def test_the_firmware_versions_are_decoded_and_empty_ones_left_out(self):
+        em = _make_em()
+        em.bulk_data = {
+            2509: {"raw_value": 1037},
+            2453: {"raw_value": 12481},
+        }
+        self.assertEqual(em.firmware_versions(), {2509: "4.13", 2453: "3.3.1"})
+        em.bulk_data = {2509: {"raw_value": 0}, 2453: {"raw_value": -32768}}
+        self.assertEqual(em.firmware_versions(), {})
+        em.bulk_data = {2509: {"raw_value": "x"}}
+        self.assertEqual(em.firmware_versions(), {})
+        em.bulk_data = {}
+        self.assertEqual(em.firmware_versions(), {})
+
+    def test_every_active_entity_is_published_again(self):
+        em = _make_em()
+        em.initial_discovery_complete = True
+        em.all_points_by_id = {1: {"variableId": 1}, 2: {"variableId": 2}}
+        em.active_entities_by_id = {1: {"point_id": 1}, 2: {"point_id": 2}}
+        em.republish_entity_devices()
+        self.assertEqual(
+            [c.args[0]["variableId"] for c in em._pub.publish_entity_discovery.call_args_list],
+            [1, 2],
+        )
+
+    def test_nothing_is_published_before_discovery_is_done(self):
+        em = _make_em()
+        em.initial_discovery_complete = False
+        em.active_entities_by_id = {1: {"point_id": 1}}
+        em.all_points_by_id = {1: {"variableId": 1}}
+        em.republish_entity_devices()
+        em._pub.publish_entity_discovery.assert_not_called()

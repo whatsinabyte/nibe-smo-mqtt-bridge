@@ -5021,6 +5021,8 @@ class TestPublishEntityDiscoveryUnitWarningIntegration(unittest.TestCase):
         pub.mqtt = MagicMock()
         pub.device_info = {"identifiers": ["nibe"]}
         pub.device_id = "nibe"
+        pub.detected_system = None
+        pub.firmware_label = None
         pub._range_warnings_issued = set()
         pub._unit_override_warnings_issued = set()
         pub._warnings_lock = threading.Lock()
@@ -6018,6 +6020,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
             "manufacturer": "NIBE",
             "model": "S-series",
             "serial_number": "12345",
+            "via_device": "test",
         }
 
     def _payload(self, topic):
