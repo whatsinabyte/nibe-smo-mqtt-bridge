@@ -30,6 +30,7 @@ def _modules() -> dict[str, set[str]]:
     return found
 
 
+@unittest.skipUnless((ROOT / "run-mutmut.sh").is_file(), "run-mutmut.sh is not in the add-on image")
 class TestMutationTestLists(unittest.TestCase):
     def test_every_listed_test_file_exists(self):
         for module, listed in _modules().items():
