@@ -56,6 +56,15 @@ test.afterEach(async () => {
   await dismissDashboardNotices();
 });
 
+// Every scenario ends with the points it taught the bridge withheld again,
+// so the bridge still holds entities that no fetch will confirm, and drops
+// them once the absence grace (300 s) is over. A spec that runs next and
+// takes a few minutes (controller-flapping.spec.ts) would see them go
+// halfway through. A fresh bridge leaves nothing behind for it.
+test.afterAll(async () => {
+  await recreateBridge(DEFAULT_BRIDGE_ENV);
+});
+
 const on = (id: string) => haCall(token, 'switch', 'turn_on', { entity_id: id });
 const off = (id: string) => haCall(token, 'switch', 'turn_off', { entity_id: id });
 
