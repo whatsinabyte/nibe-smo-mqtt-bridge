@@ -281,6 +281,7 @@ module — see their own sections below): `test_api_integration.py`,
 - **All test paths must patch `notify_ha` and `dismiss_ha`** — live calls during test runs create persistent HA notifications. The `_trigger_and_wait` helper patches these by default.
 - **Create fresh `EntityManager` instances inside `@given` tests** — `setUp` runs once per method, not once per Hypothesis example.
 - **A new `/data/…` path must be added to the autouse fixtures in `tests/conftest.py`** — the "Run Test Suite" button runs this suite inside the add-on, where `/data` is the installation's real state. `tests/test_data_isolation.py` fails for any `/data/` path constant the fixtures don't redirect.
+- **A test may only need what the add-on image holds** — `app/`, `tests/`, `translations/`, `config.yaml`, `run.sh` and `pytest.ini`, as the Dockerfile copies them. The "Run Test Suite" button runs the suite there, so a test that reads `dev/`, `docs/` or `run-mutmut.sh` has to skip when the file is missing (`@unittest.skipUnless(path.is_file(), "... not in this image")`, or `pytest.skip(..., allow_module_level=True)` for a module that loads one). `python dev/check_image_layout.py -n auto --dist=loadscope` builds that layout from the Dockerfile and runs the suite in it; CI runs it too.
 - **`database=None` is required in all Hypothesis profiles** — prevents `FlakyStrategyDefinition` errors from non-deterministic Unicode surrogate hashing on Python 3.12+.
 
 ### Test what a reader finds, not which calls made it

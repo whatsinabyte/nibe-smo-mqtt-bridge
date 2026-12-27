@@ -7,8 +7,13 @@ import sys
 from pathlib import Path
 from unittest.mock import patch
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
-_spec = importlib.util.spec_from_file_location("dump_diff", ROOT / "dev" / "dump-diff.py")
+_SCRIPT = ROOT / "dev" / "dump-diff.py"
+if not _SCRIPT.is_file():
+    pytest.skip("dev/dump-diff.py is not in the add-on image", allow_module_level=True)
+_spec = importlib.util.spec_from_file_location("dump_diff", _SCRIPT)
 assert _spec and _spec.loader
 dd = importlib.util.module_from_spec(_spec)
 sys.modules["dump_diff"] = dd
