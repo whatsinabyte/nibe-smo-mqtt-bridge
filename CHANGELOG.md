@@ -9,13 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.7.1] — 2026-12-27
+
+Data entities now show as unavailable when the bridge is killed or loses power, and
+two small races found by a check of the locks are closed.
+
 ### Fixed
 
 - **Data entities no longer keep showing their last value after the bridge is killed.** A clean stop already marked every entity unavailable, but a crash, a kill or a power cut only marked the bridge's own status unavailable, and the data entities stayed "available" with stale values. Each data entity now also depends on the bridge's status topic, so the broker's last will makes all of them unavailable at once. Entities are republished once with the new availability on the first start after the update; ids, history and customisations are unchanged.
+- **Every MQTT message handler now catches and logs an unexpected error and carries on.** Twelve handlers for messages from the broker (commands, the retained dynamic-point tables, the card's requests) had no guard of their own; an error in one now ends in a log line naming the handler, not in the handler failing.
+- **Two small races around availability and late-arriving settings are closed.** After a broker reconnect an entity's availability could be recorded as sent while a newer republish was under way, and a period waiting for late settings could be cleared together with the one that replaced it. Both now run under a lock; no change in behaviour is expected in normal use.
 
 ### Added
 
 - **A weekly comparison of the controller's points with the reference dump** (`dev/dump-diff.py`, developer tooling). It lists points that appeared, disappeared or changed, and readings the bridge's rules do not expect, so a firmware update shows up before it surprises anyone. Read-only; nothing is committed.
+- **Structural tests and a check of the add-on image** (developer tooling). A test now holds the architecture's rules (which module may import which, where topics are built, which handlers must not raise, which state is written under which lock), and CI runs the whole suite in the layout of the add-on image so a test cannot need a file the add-on does not hold.
 
 ---
 
