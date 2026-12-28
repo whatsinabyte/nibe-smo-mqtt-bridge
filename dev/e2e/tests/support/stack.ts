@@ -56,7 +56,7 @@ export async function recreateBridge(env: Record<string, string>): Promise<void>
 export async function recreateBridgeKeepingData(env: Record<string, string>): Promise<void> {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nibe-data-'));
   try {
-    execSync(`docker cp ${BRIDGE_CONTAINER}:/data/. "${tmp}"`, { stdio: 'ignore' });
+    execFileSync('docker', ['cp', `${BRIDGE_CONTAINER}:/data/.`, tmp], { stdio: 'ignore' });
     stopBridge();
     execSync('docker compose up --no-start --no-deps --force-recreate bridge', {
       cwd: E2E_DIR,
@@ -65,7 +65,10 @@ export async function recreateBridgeKeepingData(env: Record<string, string>): Pr
     });
     for (const name of fs.readdirSync(tmp)) {
       if (name === 'options.json') continue;
-      execSync(`docker cp "${path.join(tmp, name)}" ${BRIDGE_CONTAINER}:/data/${name}`, { stdio: 'ignore' });
+      // No shell: a file name from /data is an argument, never part of a command line.
+      execFileSync('docker', ['cp', path.join(tmp, name), `${BRIDGE_CONTAINER}:/data/${name}`], {
+        stdio: 'ignore',
+      });
     }
     const since = new Date().toISOString();
     execSync(`docker start ${BRIDGE_CONTAINER}`, { stdio: 'ignore' });

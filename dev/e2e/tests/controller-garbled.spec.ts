@@ -1,7 +1,8 @@
 import { test, expect } from '@playwright/test';
 import { execSync } from 'child_process';
 import { readToken } from './support/ha-login';
-import { entityFor, haState, mock } from './support/dynamic-scenarios';
+import { entityFor, haState, mock, mqttPublish } from './support/dynamic-scenarios';
+import { enabledPoints } from './support/health';
 import { BRIDGE_CONTAINER, bridgeLogsSince, setMockValue } from './support/stack';
 
 /**
@@ -29,6 +30,7 @@ const KINDS: { kind: string; delay?: number }[] = [
 test('a controller answering with garbage, half a body or too late is survived', async () => {
   test.setTimeout(900_000);
   const token = readToken();
+  const enabledBefore = enabledPoints().includes(POINT);
   const entity = await entityFor(token, POINT);
   let value = 200;
 
@@ -57,5 +59,7 @@ test('a controller answering with garbage, half a body or too late is survived',
   } finally {
     await mock('/mock-control/fail', { count: 0 });
     await setMockValue(POINT, 210);
+    // As found: a point this test enabled is left enabled for the next spec to trip over.
+    if (!enabledBefore) mqttPublish('homeassistant/text/nibe_disable_entity/set', String(POINT));
   }
 });

@@ -1,5 +1,6 @@
 import { expect, request as pwRequest } from '@playwright/test';
 import { execSync } from 'child_process';
+import { enabledPoints } from './health';
 import {
   BRIDGE_CONTAINER,
   DEFAULT_BRIDGE_ENV,
@@ -126,11 +127,24 @@ export async function haState(token: string, entityId: string): Promise<string |
   return body?.state;
 }
 
-/** Enables a point in the bridge (if needed) and returns its HA entity id. */
+/** Enables a point in the bridge (if needed) and returns its HA entity id.
+ *
+ * Whether the bridge has the point enabled is read from the bridge, not from
+ * Home Assistant: an entity left by an earlier mode stays in HA's registry —
+ * and shows a state — for a moment after the bridge, restarted in another
+ * mode, has disabled the point, and HA then drops it. Trusting the registry
+ * returned an entity that vanished a moment later and was never enabled
+ * again (controller-garbled after menus-by-system, every full run). */
 export async function entityFor(token: string, pointId: number): Promise<string> {
   let id = (await pointEntityId(token, pointId)) ?? '';
-  if (!id) {
+  if (!id || !enabledPoints().includes(pointId)) {
     mqttPublish('homeassistant/text/nibe_enable_entity/set', String(pointId));
+    await expect
+      .poll(() => enabledPoints().includes(pointId), {
+        timeout: 60_000,
+        message: `point ${pointId} never became enabled in the bridge`,
+      })
+      .toBe(true);
     await expect
       .poll(async () => (id = (await pointEntityId(token, pointId)) ?? ''), {
         timeout: 60_000,

@@ -28,8 +28,24 @@ test('the card has no critical or serious accessibility violation', async ({ pag
   // Home Assistant's page holds the card deep in shadow roots, which a CSS
   // `include` cannot reach; axe reads through open shadow roots, so the whole
   // page is scanned and only the nodes inside the card are kept.
-  const scan = async (where: string) => {
-    const result = await new AxeBuilder({ page }).analyze();
+  //
+  // Home Assistant can navigate the page once more after the card has shown
+  // (it did, mid-scan, in a long run: "Execution context was destroyed"), which
+  // takes axe's context with it. `ready` puts the page back in the state being
+  // scanned, so a retry never scans a different one.
+  const analyze = async (ready: () => Promise<void>) => {
+    for (let attempt = 1; ; attempt++) {
+      try {
+        return await new AxeBuilder({ page }).analyze();
+      } catch (e) {
+        if (attempt >= 3 || !/Execution context was destroyed|navigation/i.test(String(e))) throw e;
+        await page.waitForLoadState('load');
+        await ready();
+      }
+    }
+  };
+  const scan = async (where: string, ready: () => Promise<void>) => {
+    const result = await analyze(ready);
     const out: { where: string; impact: string; text: string }[] = [];
     for (const v of result.violations) {
       const ours = v.nodes.filter((n) => JSON.stringify(n.target).includes('nibe-entity-manager-card'));
@@ -51,10 +67,19 @@ test('the card has no critical or serious accessibility violation', async ({ pag
     return out;
   };
 
-  const found = await scan('table');
-  await rows.first().locator('td').nth(3).click();
-  await expect(card.locator('#details-modal')).toBeVisible({ timeout: 10_000 });
-  found.push(...(await scan('details modal')));
+  const tableReady = async () => {
+    await expect(card).toBeVisible({ timeout: 30_000 });
+    await expect(rows.first()).toBeVisible({ timeout: 60_000 });
+  };
+  const modalReady = async () => {
+    await tableReady();
+    if (!(await card.locator('#details-modal').isVisible())) await rows.first().locator('td').nth(3).click();
+    await expect(card.locator('#details-modal')).toBeVisible({ timeout: 10_000 });
+  };
+
+  const found = await scan('table', tableReady);
+  await modalReady();
+  found.push(...(await scan('details modal', modalReady)));
 
   for (const v of found.filter((f) => !BLOCKING.has(f.impact))) {
     test.info().annotations.push({ type: `a11y ${v.impact}`, description: `${v.where}: ${v.text}` });
