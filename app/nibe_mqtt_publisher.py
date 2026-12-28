@@ -82,6 +82,20 @@ MQTT_PREFIX = "nibe/browser"
 # ============================================================================
 
 
+# Every alert_type publish_bridge_alert is called with. The Bridge Alerts event
+# entity lists them as its event_types, and Home Assistant does not say what it
+# does with an event type outside that list, so a test holds the two together.
+ALERT_TYPES = (
+    "api_unreachable",
+    "api_restored",
+    "write_failed",
+    "write_restored",
+    "alarm_active",
+    "alarm_cleared",
+    "main_loop_error",
+)
+
+
 class MgmtTopic(StrEnum):
     """All fixed management-entity MQTT topics.
 
@@ -121,6 +135,9 @@ class MgmtTopic(StrEnum):
     ALARM_CONFIG = f"{_HA_BASE}/sensor/nibe_notifications/config"
     ALARM_STATE = f"{_HA_BASE}/sensor/nibe_notifications/state"
     ALARM_ATTRS = f"{_HA_BASE}/sensor/nibe_notifications/attributes"
+
+    # ── Bridge alerts event entity (the BRIDGE_ALERT topic as an HA event) ──
+    ALERTS_CONFIG = f"{_HA_BASE}/event/nibe_bridge_alerts/config"
 
     # ── Reset alarms button ───────────────────────────────────────────────
     ALARM_RESET_CONFIG = f"{_HA_BASE}/button/nibe_reset_alarms/config"
@@ -1315,6 +1332,9 @@ class MqttDiscoveryPublisher:
         """
         payload = json.dumps(
             {
+                # The Bridge Alerts event entity reads this one; the card
+                # reads alert_type.
+                "event_type": alert_type,
                 "alert_type": alert_type,
                 "severity": severity,
                 "message": message,
@@ -1467,7 +1487,7 @@ class MqttDiscoveryPublisher:
         _pub(
             MgmtTopic.STATS_CONFIG,
             {
-                "name": f"{self.device_name} Enabled Entity Stats",
+                "name": "Enabled Entity Stats",
                 "unique_id": "nibe_entity_stats",
                 "state_topic": MgmtTopic.STATS_STATE,
                 "json_attributes_topic": MgmtTopic.STATS_ATTRS,
@@ -1490,7 +1510,8 @@ class MqttDiscoveryPublisher:
                 "payload_on": "ON",
                 "payload_off": "OFF",
                 "device": mgmt_device,
-                "icon": "mdi:alert-circle",
+                "icon": "mdi:radiator",
+                "optimistic": False,
                 "entity_category": "config",
             },
         )
@@ -1503,6 +1524,7 @@ class MqttDiscoveryPublisher:
                 "command_topic": MgmtTopic.SMART_SET,
                 "availability_topic": avail,
                 "options": ["normal", "away"],
+                "optimistic": False,
                 "device": mgmt_device,
                 "icon": "mdi:home-account",
                 "entity_category": "config",
@@ -1511,7 +1533,7 @@ class MqttDiscoveryPublisher:
         _pub(
             MgmtTopic.ALARM_CONFIG,
             {
-                "name": f"{self.device_name} Active Alarms",
+                "name": "Active Alarms",
                 "unique_id": "nibe_notifications",
                 "state_topic": MgmtTopic.ALARM_STATE,
                 "json_attributes_topic": MgmtTopic.ALARM_ATTRS,
@@ -1533,6 +1555,19 @@ class MqttDiscoveryPublisher:
                 "device": mgmt_device,
                 "icon": "mdi:bell-off",
                 "entity_category": "config",
+            },
+        )
+        _pub(
+            MgmtTopic.ALERTS_CONFIG,
+            {
+                "name": "Bridge Alerts",
+                "unique_id": "nibe_bridge_alerts",
+                "state_topic": BrowserTopic.BRIDGE_ALERT,
+                "event_types": list(ALERT_TYPES),
+                "availability_topic": avail,
+                "device": mgmt_device,
+                "icon": "mdi:bell-alert-outline",
+                "entity_category": "diagnostic",
             },
         )
         _pub(
@@ -1570,7 +1605,7 @@ class MqttDiscoveryPublisher:
         _pub(
             MgmtTopic.STARTED_CONFIG,
             {
-                "name": f"{self.device_name} Bridge Started",
+                "name": "Bridge Started",
                 "unique_id": "nibe_bridge_started",
                 "state_topic": MgmtTopic.STARTED_STATE,
                 "json_attributes_topic": MgmtTopic.STARTED_ATTRS,
@@ -1584,7 +1619,7 @@ class MqttDiscoveryPublisher:
         _pub(
             MgmtTopic.SYSTEM_CONFIG,
             {
-                "name": f"{self.device_name} Detected System",
+                "name": "Detected System",
                 "unique_id": "nibe_detected_system",
                 "state_topic": MgmtTopic.SYSTEM_STATE,
                 "json_attributes_topic": MgmtTopic.SYSTEM_ATTRS,
@@ -1642,7 +1677,7 @@ class MqttDiscoveryPublisher:
             _pub(
                 MgmtTopic.FLUSH_MAP_CONFIG,
                 {
-                    "name": "Flush Dynamic Map (DEBUG)",
+                    "name": "Flush Dynamic Map",
                     "unique_id": "nibe_flush_dynamic_map",
                     "command_topic": MgmtTopic.FLUSH_MAP_PRESS,
                     "availability_topic": avail,
@@ -1654,7 +1689,7 @@ class MqttDiscoveryPublisher:
             _pub(
                 MgmtTopic.RUN_TESTS_CONFIG,
                 {
-                    "name": "Run Test Suite (DEBUG)",
+                    "name": "Run Test Suite",
                     "unique_id": "nibe_run_tests",
                     "command_topic": MgmtTopic.RUN_TESTS_PRESS,
                     "availability_topic": avail,
@@ -1667,7 +1702,7 @@ class MqttDiscoveryPublisher:
             _pub(
                 f"{_HA_BASE}/sensor/nibe_test_suite_result/config",
                 {
-                    "name": "Test Suite Result (DEBUG)",
+                    "name": "Test Suite Result",
                     "unique_id": "nibe_test_suite_result",
                     "state_topic": MgmtTopic.RUN_TESTS_STATE,
                     "json_attributes_topic": MgmtTopic.RUN_TESTS_ATTRS,
@@ -1680,7 +1715,7 @@ class MqttDiscoveryPublisher:
             _pub(
                 MgmtTopic.TEST_CONNECTION_CONFIG,
                 {
-                    "name": "Test API Connection (DEBUG)",
+                    "name": "Test API Connection",
                     "unique_id": "nibe_test_connection",
                     "command_topic": MgmtTopic.TEST_CONNECTION_PRESS,
                     "availability_topic": avail,
@@ -1693,7 +1728,7 @@ class MqttDiscoveryPublisher:
             _pub(
                 f"{_HA_BASE}/sensor/nibe_connectivity_check_result/config",
                 {
-                    "name": "Connectivity Check Result (DEBUG)",
+                    "name": "Connectivity Check Result",
                     "unique_id": "nibe_connectivity_check_result",
                     "state_topic": MgmtTopic.TEST_CONNECTION_STATE,
                     "json_attributes_topic": MgmtTopic.TEST_CONNECTION_ATTRS,

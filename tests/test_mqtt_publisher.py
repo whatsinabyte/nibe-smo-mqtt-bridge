@@ -5942,7 +5942,7 @@ class TestPublishManagementDiscoveryDeviceInfoDefaults(unittest.TestCase):
         self.assertEqual(
             payload,
             {
-                "name": "Test API Connection (DEBUG)",
+                "name": "Test API Connection",
                 "unique_id": "nibe_test_connection",
                 "command_topic": MgmtTopic.TEST_CONNECTION_PRESS,
                 "availability_topic": MgmtTopic.AVAIL,
@@ -5971,7 +5971,7 @@ class TestPublishManagementDiscoveryDeviceInfoDefaults(unittest.TestCase):
         self.assertEqual(
             payload,
             {
-                "name": "Connectivity Check Result (DEBUG)",
+                "name": "Connectivity Check Result",
                 "unique_id": "nibe_connectivity_check_result",
                 "state_topic": MgmtTopic.TEST_CONNECTION_STATE,
                 "json_attributes_topic": MgmtTopic.TEST_CONNECTION_ATTRS,
@@ -6051,7 +6051,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
         self.assertEqual(
             self._payload(self.M.STATS_CONFIG),
             {
-                "name": "Test Device Enabled Entity Stats",
+                "name": "Enabled Entity Stats",
                 "unique_id": "nibe_entity_stats",
                 "state_topic": self.M.STATS_STATE,
                 "json_attributes_topic": self.M.STATS_ATTRS,
@@ -6077,7 +6077,8 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
                 "payload_on": "ON",
                 "payload_off": "OFF",
                 "device": self.mgmt_device,
-                "icon": "mdi:alert-circle",
+                "icon": "mdi:radiator",
+                "optimistic": False,
                 "entity_category": "config",
             },
         )
@@ -6093,6 +6094,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
                 "command_topic": self.M.SMART_SET,
                 "availability_topic": self.avail,
                 "options": ["normal", "away"],
+                "optimistic": False,
                 "device": self.mgmt_device,
                 "icon": "mdi:home-account",
                 "entity_category": "config",
@@ -6104,7 +6106,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
         self.assertEqual(
             self._payload(self.M.ALARM_CONFIG),
             {
-                "name": "Test Device Active Alarms",
+                "name": "Active Alarms",
                 "unique_id": "nibe_notifications",
                 "state_topic": self.M.ALARM_STATE,
                 "json_attributes_topic": self.M.ALARM_ATTRS,
@@ -6167,7 +6169,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
         self.assertEqual(
             self._payload(self.M.STARTED_CONFIG),
             {
-                "name": "Test Device Bridge Started",
+                "name": "Bridge Started",
                 "unique_id": "nibe_bridge_started",
                 "state_topic": self.M.STARTED_STATE,
                 "json_attributes_topic": self.M.STARTED_ATTRS,
@@ -6184,7 +6186,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
         self.assertEqual(
             self._payload(self.M.SYSTEM_CONFIG),
             {
-                "name": "Test Device Detected System",
+                "name": "Detected System",
                 "unique_id": "nibe_detected_system",
                 "state_topic": self.M.SYSTEM_STATE,
                 "json_attributes_topic": self.M.SYSTEM_ATTRS,
@@ -6252,7 +6254,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
         self.assertEqual(
             self._payload(self.M.FLUSH_MAP_CONFIG),
             {
-                "name": "Flush Dynamic Map (DEBUG)",
+                "name": "Flush Dynamic Map",
                 "unique_id": "nibe_flush_dynamic_map",
                 "command_topic": self.M.FLUSH_MAP_PRESS,
                 "availability_topic": self.avail,
@@ -6267,7 +6269,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
         self.assertEqual(
             self._payload(self.M.RUN_TESTS_CONFIG),
             {
-                "name": "Run Test Suite (DEBUG)",
+                "name": "Run Test Suite",
                 "unique_id": "nibe_run_tests",
                 "command_topic": self.M.RUN_TESTS_PRESS,
                 "availability_topic": self.avail,
@@ -6284,7 +6286,7 @@ class TestPublishManagementDiscoveryExactPayloads(unittest.TestCase):
         self.assertEqual(
             self._payload(f"{_HA_BASE}/sensor/nibe_test_suite_result/config"),
             {
-                "name": "Test Suite Result (DEBUG)",
+                "name": "Test Suite Result",
                 "unique_id": "nibe_test_suite_result",
                 "state_topic": self.M.RUN_TESTS_STATE,
                 "json_attributes_topic": self.M.RUN_TESTS_ATTRS,
@@ -11692,3 +11694,55 @@ class TestManagementDiscoveryDebugModeRetain(unittest.TestCase):
         for call in attrs_calls:
             retain = call.kwargs.get("retain", call.args[2] if len(call.args) > 2 else None)
             self.assertTrue(retain, "RUN_TESTS_ATTRS reset must be published with retain=True")
+
+
+class TestBridgeAlertsEventEntity(unittest.TestCase):
+    def setUp(self):
+        from nibe_mqtt_publisher import MqttDiscoveryPublisher
+
+        self.mqtt = MagicMock()
+        self.pub = MqttDiscoveryPublisher(
+            mqtt_client=self.mqtt,
+            device_info={"identifiers": ["nibe_test"], "model": "S-series", "manufacturer": "NIBE"},
+            device_id="test",
+            device_name="Test Device",
+        )
+
+    def _published(self, topic):
+        for call in self.mqtt.publish.call_args_list:
+            if str(call.args[0]) == str(topic):
+                return json.loads(call.args[1])
+        raise AssertionError(f"{topic} was not published")
+
+    def test_no_management_entity_name_repeats_the_device_name(self):
+        # HA puts the device's name in front of an entity's own: a name that
+        # repeats it shows it twice, and half the entities did.
+        self.pub.publish_management_discovery("essential")
+        names = [
+            json.loads(c.args[1])["name"]
+            for c in self.mqtt.publish.call_args_list
+            if "/config" in str(c.args[0]) and c.args[1].startswith("{")
+        ]
+        names = [n for n in names if n != "Test Device Management"]
+        self.assertGreater(len(names), 10)
+        self.assertEqual([n for n in names if "Test Device" in n or "(DEBUG)" in n], [])
+
+    def test_the_event_entity_listens_to_the_alert_topic_and_lists_every_alert_type(self):
+        from nibe_mqtt_publisher import ALERT_TYPES, BrowserTopic, MgmtTopic
+
+        self.pub.publish_management_discovery("essential", False)
+        config = self._published(MgmtTopic.ALERTS_CONFIG)
+        self.assertEqual(config["state_topic"], BrowserTopic.BRIDGE_ALERT)
+        self.assertEqual(config["event_types"], list(ALERT_TYPES))
+        self.assertEqual(config["unique_id"], "nibe_bridge_alerts")
+        self.assertEqual(config["device"]["identifiers"], ["test_management"])
+        self.assertEqual(config["entity_category"], "diagnostic")
+
+    def test_an_alert_carries_the_event_type_the_entity_reads(self):
+        from nibe_mqtt_publisher import BrowserTopic
+
+        self.pub.publish_bridge_alert("alarm_active", "warning", "Alarm", {"alarm_count": 1})
+        payload = self._published(BrowserTopic.BRIDGE_ALERT)
+        self.assertEqual(payload["event_type"], "alarm_active")
+        self.assertEqual(payload["alert_type"], "alarm_active")
+        self.assertEqual(payload["context"], {"alarm_count": 1})

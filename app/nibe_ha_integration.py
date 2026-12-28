@@ -1669,6 +1669,14 @@ def update_alarm_state(
             message=message,
             notification_id="nibe_active_alarms",
         )
+        # The same edge as the notification, for automations: a new alarm, or
+        # a different set of them, once each.
+        publisher.publish_bridge_alert(
+            alert_type="alarm_active",
+            severity="warning",
+            message=f"{alarm_count} active alarm(s):\n{alarm_lines}",
+            context={"alarm_count": alarm_count, "alarms": clean_alarms},
+        )
         entity_manager._alarm_notification_active = True
         entity_manager._alarm_notified_ids = alarm_ids
 
@@ -1678,6 +1686,15 @@ def update_alarm_state(
         # unknown to this process, and the alarms may have cleared while the
         # bridge was down — it used to stay in HA until dismissed by hand.
         dismiss_ha(mqtt_client, "nibe_active_alarms")
+        if entity_manager._alarm_notification_active:
+            # Only an alarm this process told about can be cleared: a first
+            # poll that finds none dismisses a notification left from before
+            # a restart, and that is not an event.
+            publisher.publish_bridge_alert(
+                alert_type="alarm_cleared",
+                severity="info",
+                message="All alarms on the controller have cleared.",
+            )
         entity_manager._alarm_notification_active = False
         entity_manager._alarm_notified_ids = None
 

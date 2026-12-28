@@ -345,6 +345,7 @@ Plain JSON array of integers.
 
 ```json
 {
+  "event_type": "api_unreachable",
   "alert_type": "api_unreachable",
   "severity": "error",
   "message": "API unreachable after 3 consecutive failures. Last success: 14:00:20.",
@@ -357,6 +358,8 @@ Plain JSON array of integers.
 }
 ```
 
+`event_type` repeats `alert_type`: the Bridge Alerts event entity (`homeassistant/event/nibe_bridge_alerts/config`, on the Management device) reads this topic and lists these values as its event types. The card reads `alert_type`.
+
 **`alert_type` values:**
 
 | Value | Meaning |
@@ -365,8 +368,9 @@ Plain JSON array of integers.
 | `api_restored` | Controller responding again after failures |
 | `write_failed` | A write command to the controller failed |
 | `write_restored` | Writes succeeding again after failures |
-| `alarm_active` | One or more active alarms on the controller |
-| `alarm_cleared` | All alarms cleared |
+| `alarm_active` | A new alarm, or a different set of active alarms; `context` holds `alarm_count` and the `alarms` (id, header, description, severity, time, equipment) |
+| `alarm_cleared` | All alarms cleared, sent only for alarms this run announced |
+| `main_loop_error` | The bridge's main loop failed repeatedly |
 
 ---
 

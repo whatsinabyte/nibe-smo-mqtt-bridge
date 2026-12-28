@@ -580,7 +580,7 @@ Two namespaces:
 | `nibe/browser/changelog/history` | Persistent changelog of dynamic point changes |
 | `nibe/browser/snapshots` | Current snapshot list |
 | `nibe/browser/bridge/status` | `online` / `offline` |
-| `nibe/browser/bridge/alert` | Active alert message or empty |
+| `nibe/browser/bridge/alert` | Not retained: one JSON event per alert (`alert_type`, also as `event_type`, `severity`, `message`, `context`). Also the state topic of the Bridge Alerts event entity |
 
 ### 5.2 Pending write guard
 
