@@ -1717,19 +1717,25 @@ def update_system_detection(
         if detection.codes_read
         else None
     )
+    # Only a poll that returned data counts as having had its say: this runs
+    # every cycle, also while the controller does not answer.
+    checked = detection.codes_read or bool(entity_manager.bulk_data)
+    first = checked and not publisher.system_checked
     system_changed = label != publisher.detected_system
     if (
-        system_changed or firmware != publisher.firmware_label
+        system_changed or first or firmware != publisher.firmware_label
     ) and entity_manager._mgmt_discovery_args is not None:
         publisher.detected_system = label
         publisher.firmware_label = firmware
-        if system_changed:
+        publisher.system_checked = publisher.system_checked or checked
+        if system_changed or first:
             # The Management device's Model follows it, so its configs go out again.
             publisher.publish_management_discovery(*entity_manager._mgmt_discovery_args)
         # The data entities' device shows both, so their configs go out again.
         entity_manager.republish_entity_devices()
     publisher.detected_system = label
     publisher.firmware_label = firmware
+    publisher.system_checked = publisher.system_checked or checked
     publisher.publish_detected_system(
         describe(detection),
         {

@@ -393,6 +393,10 @@ class MqttDiscoveryPublisher:
         # What the type codes name, e.g. "SMO S40 · S2125-12"; shown as the
         # Management device's Model while the API reports no product name.
         self.detected_system: str | None = None
+        # False until the first poll has had its say on the system: until then
+        # the Model is left out, so a restart does not put the generic one on
+        # the devices, over the one Home Assistant already holds.
+        self.system_checked: bool = False
         # The firmware of those units, e.g. "SMO S40 4.13 · S2125-12 3.3.1";
         # the data entities' device shows it as Firmware.
         self.firmware_label: str | None = None
@@ -1228,16 +1232,23 @@ class MqttDiscoveryPublisher:
         device = dict(self.device_info)
         if "model" in device:
             device["model"] = self._management_model()
+            if not device["model"]:
+                del device["model"]
         if self.firmware_label:
             device["sw_version"] = self.firmware_label
         return device
 
     def _management_model(self) -> str:
         """The API's product name; when it sent none, the system the type
-        codes name (or the raw code if it is not in the table)."""
+        codes name (or the raw code if it is not in the table). Empty before
+        the first poll when there is neither: a device block without a Model
+        leaves the one Home Assistant already has."""
         model = str(self.device_info.get("model", FALLBACK_MODEL))
-        if model == FALLBACK_MODEL and self.detected_system:
-            return self.detected_system
+        if model == FALLBACK_MODEL:
+            if self.detected_system:
+                return self.detected_system
+            if not self.system_checked:
+                return ""
         return model
 
     def publish_detected_system(self, state: str, attributes: dict) -> None:
