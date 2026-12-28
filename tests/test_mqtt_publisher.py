@@ -5909,8 +5909,15 @@ class TestPublishManagementDiscoveryDeviceInfoDefaults(unittest.TestCase):
 
     def test_model_defaults_to_nibe_s_series_when_absent(self):
         pub, mqtt = self._pub({"identifiers": ["nibe_test"]})
+        pub.system_checked = True
         pub.publish_management_discovery("essential")
         self.assertEqual(self._mgmt_device(mqtt)["model"], "Nibe S-series")
+
+    def test_model_is_left_out_before_the_first_poll_when_absent(self):
+        # A restart must not put the generic model over the one HA holds.
+        pub, mqtt = self._pub({"identifiers": ["nibe_test"]})
+        pub.publish_management_discovery("essential")
+        self.assertNotIn("model", self._mgmt_device(mqtt))
 
     def test_manufacturer_from_device_info_overrides_default(self):
         pub, mqtt = self._pub({"identifiers": ["nibe_test"], "manufacturer": "ACME"})

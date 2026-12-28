@@ -73,13 +73,35 @@ class TestSystemSensorInputs(unittest.TestCase):
         self.assertEqual(seen, ["SMO S40 · S2125-12"])
         self.assertEqual(pub.detected_system, "SMO S40 · S2125-12")
 
-    def test_the_management_device_is_left_alone_while_no_code_is_read(self):
+    def test_the_management_device_is_sent_once_when_no_code_is_read(self):
         from nibe_mqtt_publisher import MqttDiscoveryPublisher
 
         pub = MqttDiscoveryPublisher(
             mqtt_client=MagicMock(), device_info={}, device_id="test", device_name="Test"
         )
-        em = _em()
+        em = _em(bulk={1: {"raw_value": 0}})  # polled, but no type code among it
+        em._mgmt_discovery_args = ()
+        with (
+            patch.object(hi, "notify_ha"),
+            patch.object(hi, "dismiss_ha"),
+            patch.object(pub, "publish_management_discovery") as republish,
+        ):
+            hi.update_system_detection(em, pub)
+            # The first poll gives the Model its fallback...
+            republish.assert_called_once()
+            hi.update_system_detection(em, pub)
+        # ...and a second one with nothing new sends nothing more.
+        republish.assert_called_once()
+
+
+class TestBeforeTheControllerHasAnswered(unittest.TestCase):
+    def test_nothing_is_sent_and_the_model_stays_out_while_no_poll_has_returned(self):
+        from nibe_mqtt_publisher import MqttDiscoveryPublisher
+
+        pub = MqttDiscoveryPublisher(
+            mqtt_client=MagicMock(), device_info={}, device_id="test", device_name="Test"
+        )
+        em = _em()  # nothing fetched: the controller is not answering
         em._mgmt_discovery_args = ()
         with (
             patch.object(hi, "notify_ha"),
@@ -88,6 +110,8 @@ class TestSystemSensorInputs(unittest.TestCase):
         ):
             hi.update_system_detection(em, pub)
         republish.assert_not_called()
+        self.assertFalse(pub.system_checked)
+        self.assertEqual(pub._management_model(), "")
 
 
 class TestUnrecognisedNotice(unittest.TestCase):
@@ -244,6 +268,8 @@ class TestManagementDeviceModel(unittest.TestCase):
 
     def test_fallback_model_gives_way_to_the_detected_system(self):
         pub = self._publisher("Nibe S-series")
+        self.assertEqual(pub._management_model(), "")  # before the first poll
+        pub.system_checked = True
         self.assertEqual(pub._management_model(), "Nibe S-series")
         pub.detected_system = "SMO S40 · S2125-12"
         self.assertEqual(pub._management_model(), "SMO S40 · S2125-12")
@@ -359,8 +385,15 @@ class TestDeviceBlocks(unittest.TestCase):
         self.assertEqual(pub.device_info["model"], "Nibe S-series", "the API's block is not edited")
         self.assertNotIn("sw_version", pub.device_info)
 
-    def test_before_the_codes_are_read_the_device_is_as_the_api_gave_it(self):
-        self.assertEqual(self._publisher()._entity_device(), self._publisher().device_info)
+    def test_before_the_first_poll_the_device_has_no_model_of_its_own(self):
+        # Left out, Home Assistant keeps the Model it already has.
+        expected = {k: v for k, v in self._publisher().device_info.items() if k != "model"}
+        self.assertEqual(self._publisher()._entity_device(), expected)
+
+    def test_once_polled_without_codes_the_device_is_as_the_api_gave_it(self):
+        pub = self._publisher()
+        pub.system_checked = True
+        self.assertEqual(pub._entity_device(), pub.device_info)
 
     def test_the_apis_own_model_is_kept_on_the_data_entities_device(self):
         pub = self._publisher(model="SMO S40")

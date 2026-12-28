@@ -54,13 +54,21 @@ test('the two devices show what the bridge knows about the system', async ({ pag
   await gotoLoggedIn(page, '/');
 
   // The entities' configs go out again once the first poll has read the type
-  // codes, so wait for the firmware line rather than reading the registry once.
+  // codes, so wait for both devices to show it rather than reading the registry
+  // once. Home Assistant keeps a device's last firmware line across a bridge
+  // restart, so the data entities device alone is no sign the poll has happened:
+  // the Management device's model is the one that only changes after it.
   await expect
     .poll(
-      async () => (await nibeDevices(page)).find((d) => !isManagement(d))?.sw_version ?? '',
-      { timeout: 120_000, intervals: [3_000], message: 'the data entities device never got a firmware line' }
+      async () => {
+        const all = await nibeDevices(page);
+        const main = all.find((d) => !isManagement(d));
+        const mgmt = all.find(isManagement);
+        return `${main?.sw_version ?? ''} | ${mgmt?.model ?? ''}`;
+      },
+      { timeout: 120_000, intervals: [3_000], message: 'the devices never both showed the detected system' }
     )
-    .toMatch(/^SMO S40 \d+\.\d+ · S2125-12 \d+\.\d+\.\d+$/);
+    .toMatch(/^SMO S40 \d+\.\d+ · S2125-12 \d+\.\d+\.\d+ \| SMO S40( · S2125-12)?$/);
 
   const devices = await nibeDevices(page);
   const main = devices.find((d) => !isManagement(d))!;

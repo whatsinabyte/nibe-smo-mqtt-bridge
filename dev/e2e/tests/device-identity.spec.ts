@@ -126,6 +126,24 @@ async function nibeDeviceCount(page: import('@playwright/test').Page): Promise<n
   });
 }
 
+/** What each of the bridge's devices shows as its Model and firmware, by identifier. */
+async function nibeDeviceCards(page: import('@playwright/test').Page): Promise<string[]> {
+  return page.evaluate(async () => {
+    const root = document.querySelector('home-assistant') as any;
+    const hass = root?.hass;
+    if (!hass?.connection) throw new Error('hass connection not available on this page');
+    const devices: Array<{
+      identifiers?: Array<[string, string]>;
+      model?: string | null;
+      sw_version?: string | null;
+    }> = await hass.connection.sendMessagePromise({ type: 'config/device_registry/list' });
+    return devices
+      .filter((d) => (d.identifiers ?? []).some(([, id]) => /^nibe_/i.test(id ?? '')))
+      .map((d) => `${(d.identifiers ?? []).map(([, id]) => id).join(',')} | ${d.model} | ${d.sw_version}`)
+      .sort();
+  });
+}
+
 /** Evaluate a Jinja template through HA's own template API. */
 async function renderTemplate(token: string, template: string): Promise<string> {
   const ctx = await pwRequest.newContext();
@@ -211,6 +229,12 @@ test('restarting while the controller is unreachable does not create a duplicate
   const deviceCountBefore = await nibeDeviceCount(page);
   expect(deviceCountBefore, 'no Nibe devices found in the HA device registry').toBeGreaterThan(0);
 
+  // What the two devices show. A restart that cannot poll yet must leave it
+  // as it was: the bridge used to put the generic model on both devices until
+  // its first poll had read the type codes.
+  const cardsBefore = await nibeDeviceCards(page);
+  expect(cardsBefore.join('\n'), 'the devices do not show the detected system yet').toMatch(/SMO S40/);
+
   // The controller is off / off-network, and the bridge restarts.
   execSync(`docker stop ${MOCK_API_CONTAINER}`, { stdio: 'ignore' });
   try {
@@ -253,6 +277,14 @@ test('restarting while the controller is unreachable does not create a duplicate
         intervals: [5_000],
       })
       .toBe(deviceCountBefore);
+
+    // The devices still show the Model and firmware they showed before, and
+    // not the generic "Nibe S-series" of a bridge that has not polled yet.
+    await page.waitForTimeout(5_000);
+    expect(
+      await nibeDeviceCards(page),
+      'a restart that could not poll changed what the devices show'
+    ).toEqual(cardsBefore);
 
     // 3. The management entities are still attached to the device they were
     // on, and it still owns all of them.
