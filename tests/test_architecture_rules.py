@@ -744,6 +744,33 @@ class TestLocksAreTakenInOneOrder(unittest.TestCase):
         self.fail("EntityManager not found")
 
 
+class TestEveryAlertTypeIsAnEventType(unittest.TestCase):
+    """The Bridge Alerts event entity lists the alert types as its event_types,
+    and Home Assistant does not say what it does with one outside the list."""
+
+    def test_each_alert_the_app_sends_is_in_the_list(self):
+        from nibe_mqtt_publisher import ALERT_TYPES
+
+        sent = set()
+        for tree in _TREES.values():
+            for node in ast.walk(tree):
+                if not (
+                    isinstance(node, ast.Call)
+                    and getattr(node.func, "attr", None) == "publish_bridge_alert"
+                ):
+                    continue
+                values = [kw.value for kw in node.keywords if kw.arg == "alert_type"]
+                values += node.args[:1]
+                for value in values:
+                    self.assertIsInstance(
+                        value, ast.Constant, "alert_type must be a literal, so this can check it"
+                    )
+                    sent.add(value.value)
+        self.assertTrue(sent, "found no alert being sent")
+        self.assertEqual(sorted(sent - set(ALERT_TYPES)), [])
+        self.assertEqual(sorted(set(ALERT_TYPES) - sent), [], "an alert type nothing sends")
+
+
 class TestFileIsWrittenBeforeTheRetainedTopic(unittest.TestCase):
     """A crash between the two may leave the file one version behind the
     broker's copy, never the other way round (ARCHITECTURE.md, durability)."""

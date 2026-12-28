@@ -3861,6 +3861,66 @@ class TestUpdateAlarmState(unittest.TestCase):
         mock_dismiss.assert_not_called()
         self.assertIs(em._alarm_first_poll_pending, True)
 
+    # -- the same edges as an alert event, for automations ---------------------
+
+    def _alerts(self, pub):
+        return [c.kwargs for c in pub.publish_bridge_alert.call_args_list]
+
+    def test_a_new_alarm_sends_one_alarm_active_alert_with_its_details(self):
+        update_alarm_state = self._import()
+        em = _make_em()
+        pub = MagicMock()
+        em._api.fetch_notifications.return_value = [
+            self._alarm(alarm_id=7, header="Low brine flow")
+        ]
+        with patch("nibe_ha_integration.notify_ha"):
+            update_alarm_state(em, pub)
+            update_alarm_state(em, pub)  # the same alarm again: no second event
+        alerts = self._alerts(pub)
+        self.assertEqual(len(alerts), 1)
+        self.assertEqual(alerts[0]["alert_type"], "alarm_active")
+        self.assertEqual(alerts[0]["severity"], "warning")
+        self.assertIn("Low brine flow", alerts[0]["message"])
+        self.assertEqual(alerts[0]["context"]["alarm_count"], 1)
+        self.assertEqual(alerts[0]["context"]["alarms"][0]["alarmId"], 7)
+
+    def test_a_different_set_of_alarms_sends_another_alert(self):
+        update_alarm_state = self._import()
+        em = _make_em()
+        pub = MagicMock()
+        em._alarm_notification_active = True
+        em._alarm_notified_ids = ("1|High pressure alarm",)
+        em._api.fetch_notifications.return_value = [
+            self._alarm(alarm_id=7, header="Low brine flow")
+        ]
+        with patch("nibe_ha_integration.notify_ha"):
+            update_alarm_state(em, pub)
+        self.assertEqual([a["alert_type"] for a in self._alerts(pub)], ["alarm_active"])
+
+    def test_clearing_the_alarms_sends_alarm_cleared_once(self):
+        update_alarm_state = self._import()
+        em = _make_em()
+        pub = MagicMock()
+        em._alarm_notification_active = True
+        em._api.fetch_notifications.return_value = []
+        with patch("nibe_ha_integration.dismiss_ha"):
+            update_alarm_state(em, pub)
+            update_alarm_state(em, pub)
+        alerts = self._alerts(pub)
+        self.assertEqual([a["alert_type"] for a in alerts], ["alarm_cleared"])
+        self.assertEqual(alerts[0]["severity"], "info")
+
+    def test_a_first_poll_without_alarms_is_not_an_alarm_cleared_event(self):
+        """It dismisses a notification left from before a restart, which this
+        process never raised; no alarm of its own cleared."""
+        update_alarm_state = self._import()
+        em = _make_em()
+        pub = MagicMock()
+        em._api.fetch_notifications.return_value = []
+        with patch("nibe_ha_integration.dismiss_ha"):
+            update_alarm_state(em, pub)
+        pub.publish_bridge_alert.assert_not_called()
+
     # -- edge-triggered notification: N -> 0 transition ------------------------
 
     def test_alarm_cleared_dismisses_notification(self):

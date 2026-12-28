@@ -137,6 +137,10 @@ The bridge surfaces important events in the HA notification bell.
 
 Alarms are polled every 10 seconds, regardless of `poll_interval` — an alarm condition appears in HA within 10 seconds of occurring.
 
+### Alerts for automations
+
+The **Bridge Alerts** event entity on the Management device fires once per change, so an automation can act on the moment instead of watching a sensor. Its event types are `alarm_active` (a new alarm, or a different set of alarms; the attributes list them), `alarm_cleared`, `api_unreachable`, `api_restored`, `write_failed`, `write_restored` and `main_loop_error`. Each event carries `severity`, `message` and `context` as attributes. Events are not stored: an alarm that is already active when the bridge starts raises `alarm_active` once at that start, as it does the notification. The same alerts are published, not retained, on the topic `nibe/browser/bridge/alert`.
+
 ### Credentials via secrets.yaml
 
 As an alternative to entering credentials in the app UI, you can supply them via `secrets.yaml` — useful if you share your HA configuration in a repository.
@@ -317,7 +321,7 @@ A firmware update gets its own Changelog entry, marked **firmware update**: the 
 
 > ℹ️ When two switches are flipped in quick succession, the Changelog's **Triggered by** field shows the most recent write at the time of detection — this attribution is approximate. The point appearances and disappearances themselves are always detected correctly.
 
-Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships and start fresh. Only visible when **Debug mode** is enabled.
+Use the **Flush Dynamic Map** button to clear all learned relationships and start fresh. Only visible when **Debug mode** is enabled.
 
 ### Management entities
 
@@ -331,8 +335,9 @@ Use the **Flush Dynamic Map (DEBUG)** button to clear all learned relationships 
 | Reset Alarms | Button | Config | Clear all active alarms on the controller (the controller's alarm service; the Reset alarm register 3478 refuses writes) |
 | Force Poll | Button | Config | Trigger an immediate data fetch |
 | Regenerate Dashboard | Button | Config | Rebuild the Nibe Menus dashboard (only in `menus` mode) |
-| Enabled Entity Stats | Sensor | Diagnostic | Total, enabled, and active entity counts |
+| Enabled Entity Stats | Sensor | Diagnostic | Number of entities enabled in HA; the attributes hold the total number of points, how many are active, the difference between the two, the percentage enabled, the writable count, the breakdown by type and category, and the write totals |
 | Active Alarms | Sensor | Diagnostic | Number of active alarms; attributes contain full alarm detail |
+| Bridge Alerts | Event | Diagnostic | Fires when something needs attention: an alarm appears or clears, the controller stops or starts answering, a write fails or recovers. The event type says which; the attributes carry the severity, a message and details such as the alarms |
 | API Reachable | Binary sensor | Diagnostic | ON when the last bulk fetch succeeded |
 | Bridge Started | Sensor | Diagnostic | When the bridge started |
 | Detected System | Sensor | Diagnostic | The controller and heat pump named by the controller's own type codes, for example `SMO S40 · S2125-12`: the series from the heat pump type, the size from its compressor size. The attributes hold both codes and the size. A code the bridge does not know shows as `unknown type 99`. One code is shared by the F2040-6 and the F2050-6, so both read `F2040/F2050-6` |
