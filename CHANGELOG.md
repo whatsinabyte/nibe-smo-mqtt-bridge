@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.7.2] — 2026-12-29
+
+The Management device gets a Bridge Alerts event entity and consistent entity names, the device pages show
+the system and firmware, and a restart no longer puts the generic model on the devices.
+
 ### Added
 
 - **A Bridge Alerts event entity for automations.** The Management device has an event entity that fires when an alarm appears or clears, the controller stops or starts answering, or a write fails or recovers, with the severity, a message and details such as the alarms as attributes. An automation can act on the moment instead of watching the Active Alarms sensor.
