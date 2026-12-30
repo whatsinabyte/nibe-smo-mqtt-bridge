@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+---
+
+## [1.7.3] — 2026-12-30
+
+The menu dashboard headings can be read on a dark card.
+
 ### Fixed
 
 - **The headings on the Nibe Menus dashboard can be read on a dark card.** They were NIBE red, which has 2.1:1 contrast on a dark card, so in a dark theme the menu titles were hard to see. They are now a slightly lighter red that has 4.2:1 on a light card and 4.1:1 on a dark one. Home Assistant's markdown card takes only a fixed colour here, so one value has to serve both. The dashboard is rebuilt with the new colour when the add-on starts.
