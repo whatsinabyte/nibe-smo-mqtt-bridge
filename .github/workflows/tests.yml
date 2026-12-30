@@ -23,7 +23,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: "pip"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
@@ -78,7 +78,7 @@ jobs:
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: "pip"
 
       - name: Install dependencies
@@ -98,6 +98,12 @@ jobs:
 
       - name: Run test suite
         run: pytest -n auto --dist=loadscope --cov=app --cov-report=term-missing --cov-fail-under=99.5
+
+      - name: Check the add-on image runs the Python version tested here
+        # The image installs whatever Python its Home Assistant base image
+        # carries; the suite, mypy and the audit run on the version set up
+        # above. They must stay the same minor version.
+        run: python dev/check_image_python.py
 
       - name: Run the suite in the add-on image layout
         # The add-on's "Run Test Suite" button runs the tests where only what

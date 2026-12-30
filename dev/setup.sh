@@ -148,19 +148,19 @@ fi
 # ---------------------------------------------------------------------------
 info "Python virtual environment"
 
-# mypy.ini pins python_version = 3.12 — a venv built from a different
+# mypy.ini pins python_version = 3.14 — a venv built from a different
 # python3 would still "work" (create successfully) but silently diverge
 # from what CI and every documented command assume. Fail loudly here
 # instead of leaving that to surface later as a confusing mypy/test
 # mismatch on whichever machine happens to have a different default python3.
 PY_VERSION="$(python3 -c 'import sys; print(f"{sys.version_info[0]}.{sys.version_info[1]}")')"
-if [ "$PY_VERSION" != "3.12" ]; then
+if [ "$PY_VERSION" != "3.14" ]; then
     if [ -d ".venv" ]; then
         ok "python3 is $PY_VERSION, but .venv already exists (not re-checking an existing venv's own version)"
     else
-        echo "  [FAIL] python3 resolves to $PY_VERSION, but this project targets 3.12" >&2
+        echo "  [FAIL] python3 resolves to $PY_VERSION, but this project targets 3.14" >&2
         echo "         (see mypy.ini's python_version and CONTRIBUTING.md's Python version)." >&2
-        echo "         Install/select a 3.12 python3 before creating .venv." >&2
+        echo "         Install/select a 3.14 python3 before creating .venv." >&2
         exit 1
     fi
 fi

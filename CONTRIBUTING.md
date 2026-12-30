@@ -23,7 +23,7 @@ Before contributing code, read [ARCHITECTURE.md](ARCHITECTURE.md) to understand 
 
 ## Prerequisites
 
-- Python 3.12 or later
+- Python 3.14 (the version the add-on image runs; `dev/check_image_python.py` checks they match)
 - A working Home Assistant installation with the Mosquitto broker add-on (for live testing)
 - A Nibe S-series controller on your local network with the local REST API enabled (Menu 7.5.15)
 
