@@ -4327,7 +4327,7 @@ class TestBuildUnplacedView(unittest.TestCase):
         self.assertEqual(
             banner["content"],
             (
-                "<h2><font color='#9C1924'>Unplaced settings (debug)</font></h2>\n\n"
+                "<h2><font color='#DB464F'>Unplaced settings (debug)</font></h2>\n\n"
                 "Firmware points present in the bulk fetch but not yet documented "
                 "in `menu_structure.yaml`. This tab is only visible in debug mode.\n\n"
                 "**1 writable (review)** · "
@@ -5291,7 +5291,7 @@ class TestBuildMenuView(unittest.TestCase):
         cards = nl._build_menu_view(menu, self._watcher({}))
         self.assertEqual(
             cards[0]["content"],
-            '<h2><font color="#9C1924">Menu 7.1 – Heating</font></h2>\n',
+            '<h2><font color="#DB464F">Menu 7.1 – Heating</font></h2>\n',
         )
 
     def test_description_card_content_is_exact(self):
@@ -5301,7 +5301,7 @@ class TestBuildMenuView(unittest.TestCase):
         cards = nl._build_menu_view(menu, self._watcher({}))
         self.assertEqual(
             cards[0]["content"],
-            '<h2><font color="#9C1924">Menu 1 – Test Menu</font></h2>\n\nSome explanation text.\n',
+            '<h2><font color="#DB464F">Menu 1 – Test Menu</font></h2>\n\nSome explanation text.\n',
         )
 
     def test_menu_level_warning_alert_content_is_exact(self):
@@ -11111,7 +11111,7 @@ class TestBuildMenuViewExactCards(unittest.TestCase):
             cards[0]["content"],
             "\n".join(
                 [
-                    '<h2><font color="#9C1924">Menu 1 – Test Menu</font></h2>',
+                    '<h2><font color="#DB464F">Menu 1 – Test Menu</font></h2>',
                     "",
                     "Desc.",
                     "",
@@ -11140,7 +11140,7 @@ class TestBuildMenuViewExactCards(unittest.TestCase):
             cards[0]["content"],
             "\n".join(
                 [
-                    '<h2><font color="#9C1924">Menu 1 – M</font></h2>',
+                    '<h2><font color="#DB464F">Menu 1 – M</font></h2>',
                     "",
                     _alert(
                         "info",
@@ -11261,7 +11261,7 @@ class TestOverviewHubAndJumpCardsExact(unittest.TestCase):
                 {
                     "type": "markdown",
                     "content": (
-                        '<h2><font color="#9C1924">Nibe Menus — Overview</font></h2>\n'
+                        '<h2><font color="#DB464F">Nibe Menus — Overview</font></h2>\n'
                         "\n"
                         "Tap a menu below to jump straight to it.\n"
                         "\n"
@@ -11813,3 +11813,25 @@ class TestProvisionLovelaceUiPassThrough(unittest.TestCase):
         with patch.object(nl, "_setup_lovelace") as setup:
             nl.provision_lovelace_ui("1.0", "SMO", MagicMock(), on_card_version=callback)
         self.assertIs(setup.call_args.kwargs["on_card_version"], callback)
+
+
+class TestHeadingColorReadsOnBothCards(unittest.TestCase):
+    """Home Assistant's markdown renderer drops `style` attributes and a
+    `<font color>` takes only a literal colour, so the one heading colour has
+    to read on the light card (#ffffff) and on the dark one (#1c1c1c)."""
+
+    @staticmethod
+    def _luminance(color: str) -> float:
+        channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in channels]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    def _contrast(self, a: str, b: str) -> float:
+        high, low = sorted((self._luminance(a), self._luminance(b)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+
+    def test_the_heading_colour_has_four_to_one_on_light_and_dark_cards(self):
+        import nibe_lovelace as nl
+
+        self.assertGreaterEqual(self._contrast(nl._HEADING_COLOR, "#ffffff"), 4.0)
+        self.assertGreaterEqual(self._contrast(nl._HEADING_COLOR, "#1c1c1c"), 4.0)
