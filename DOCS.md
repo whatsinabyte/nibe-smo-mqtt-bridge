@@ -52,7 +52,7 @@ The bridge works with any Nibe S-series controller that exposes the local REST A
 
 When an accessory is physically connected to the controller's communication bus, its registers appear automatically in the REST API — and therefore automatically in HA. No configuration needed.
 
-| Category | Accessory | What appears in HA |
+| Category | Accessory | What can appear in HA |
 |---|---|---|
 | Climate / extra zones | AXC 30/40 zone modules | Up to 8 independent climate systems — supply temperature, room temperature, pump status |
 | Domestic hot water | VST 11/20, extra boiler sensors | Hot water temperature (top/bottom), three-way valve status, legionella prevention setpoints |
@@ -67,6 +67,8 @@ When an accessory is physically connected to the controller's communication bus,
 | Active cooling | ACS 45 | Dew point calculation, cooling capacity, passive vs active cooling status |
 | Buffer tanks | VPA / VPB / VPAS | Tank temperature sensors and connection status |
 | External heat source | AXC 30 (boiler) | Bivalent operation — boiler enable/disable, degree-minute threshold registers |
+
+> ℹ️ **Which points an accessory adds depends on the accessory and on the controller's firmware.** The entries for the ERS, VST, EMK, POOL 40, VPA / VPB / VPAS, Solar 40/42, THS 10, CDS 10 and ACS 45 describe what such an accessory is for. They are not checked against a controller with that accessory connected, so a point named there may not exist on your unit. If you have one of these connected, a copy of your controller's point list (step 5 under *An accessory or a point behaves unexpectedly* in Troubleshooting) helps to correct this table.
 
 > ℹ️ **S-series air/water heat pumps** (S2125, F2120, F2040) have reversible cooling built directly into the unit — no ACS 45 is needed. The ACS 45 is only relevant for ground/water heat pumps (S1155, S1255, S1156, S1256).
 
