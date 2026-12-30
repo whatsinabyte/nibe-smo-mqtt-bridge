@@ -150,6 +150,13 @@ _DASHBOARD_ICON = "mdi:heat-pump"
 _CARD_TYPE = "custom:nibe-entity-manager-card"
 
 
+# Colour of the headings in the menu dashboard's markdown cards. Home Assistant's
+# markdown renderer drops `style` attributes and a `<font color>` takes only a
+# literal colour, so one value has to read on both the light card (#ffffff) and
+# the dark one (#1c1c1c): 4.2:1 and 4.1:1. NIBE's own red (#9C1924) is 8.2:1 on
+# the light card and 2.1:1 on the dark one.
+_HEADING_COLOR = "#DB464F"
+
 _MENU_DASHBOARD_SLUG = "nibe-menus"
 _MENU_DASHBOARD_TITLE = "Nibe Menus"
 _MENU_DASHBOARD_FLAG = "/data/lovelace_menus_provisioned"
@@ -369,7 +376,7 @@ def _build_overview_view(menu_structure: list) -> dict:
     whichever menu happens to be first in menu_structure.yaml.
     """
     lines = [
-        '<h2><font color="#9C1924">Nibe Menus — Overview</font></h2>',
+        f'<h2><font color="{_HEADING_COLOR}">Nibe Menus — Overview</font></h2>',
         "",
         "Tap a menu below to jump straight to it.",
         "",
@@ -771,7 +778,7 @@ def _build_menu_view(
         # Markdown ## inside <font> is not parsed as a heading by HA's renderer.
         htag = "h2" if depth <= 2 else "h3" if depth == 3 else "h4"
         md_lines: list[str] = [
-            f'<{htag}><font color="#9C1924">Menu {m["id"]} – {m["title"]}</font></{htag}>',
+            f'<{htag}><font color="{_HEADING_COLOR}">Menu {m["id"]} – {m["title"]}</font></{htag}>',
             "",
         ]
 
@@ -1089,7 +1096,7 @@ def _build_unplaced_view(
         {
             "type": "markdown",
             "content": (
-                "<h2><font color='#9C1924'>Unplaced settings (debug)</font></h2>\n\n"
+                f"<h2><font color='{_HEADING_COLOR}'>Unplaced settings (debug)</font></h2>\n\n"
                 "Firmware points present in the bulk fetch but not yet documented "
                 "in `menu_structure.yaml`. This tab is only visible in debug mode.\n\n"
                 f"**{len(unplaced_writable)} writable (review)** · "
