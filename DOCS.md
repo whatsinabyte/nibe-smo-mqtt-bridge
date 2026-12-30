@@ -300,7 +300,10 @@ Entities fall into two categories:
 
 Some data points only appear when a related feature is active. These **dynamic data points** are added and removed automatically as the controller's state changes.
 
-![Dynamic points lifecycle](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/nibe-dynamic-points.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/nibe-dynamic-points-dark.svg">
+  <img alt="Dynamic points lifecycle" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/nibe-dynamic-points.svg">
+</picture>
 
 **First-time discovery** — when you flip a switch for the first time, the bridge runs a one-time learning scan:
 - It watches for new data points to appear for up to 90 seconds after your write
@@ -325,7 +328,10 @@ Use the **Flush Dynamic Map** button to clear all learned relationships and star
 
 ### Management entities
 
-![The Management device](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/management-device.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/management-device-dark.png">
+  <img alt="The Management device" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/management-device-light.png">
+</picture>
 
 | Entity | Type | Category | Description |
 |---|---|---|---|
@@ -385,7 +391,10 @@ Most attributes are published once when an entity is enabled. `default_status` a
 
 An entity's attributes show in its details panel in Home Assistant, here those of a select with `default_status`, `raw_value` and `mapping`:
 
-![Attributes of the SPA cooling influence select](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/entity-attributes.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/entity-attributes-dark.png">
+  <img alt="Attributes of the SPA cooling influence select" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/entity-attributes-light.png">
+</picture>
 
 ### Aid Mode
 
@@ -593,21 +602,33 @@ If you manually delete the Nibe Bridge dashboard, restart the app — it recreat
 - **Changelog** — badge shows unread events: points the controller showed or hid (each identifying the controlling register that caused the change, where known), and firmware updates
 - **Mobile layout** — card-based view with larger touch targets on small screens
 
-![Entity Manager card searching for "degree"](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search-dark.png">
+  <img alt="Entity Manager card searching for &quot;degree&quot;" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search-light.png">
+</picture>
 
 In `menus` mode each row has a **Menu** button. A point that is in several menus shows **Menu ▾**, and tapping it lists them:
 
-![The Menu button of Degree minutes, listing the three menus it is in](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-menu-list.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-menu-list-dark.png">
+  <img alt="The Menu button of Degree minutes, listing the three menus it is in" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-menu-list-light.png">
+</picture>
 
 Tapping a row opens the full metadata of a data point, with the menus it is found in:
 
-![Entity details of the outdoor temperature](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-details.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-details-dark.png">
+  <img alt="Entity details of the outdoor temperature" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-details-light.png">
+</picture>
 
 ### Nibe Menus dashboard
 
 When `mode` is set to `menus`, the bridge creates a second dashboard — **Nibe Menus** — that mirrors the physical menu structure of the Nibe controller. The same hierarchy an installer navigates on the controller touchscreen appears as HA dashboard views: 186 menus, organised exactly as Nibe structures them.
 
-![Nibe Menus dashboard, menu 4.2 Plus functions](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions-dark.png">
+  <img alt="Nibe Menus dashboard, menu 4.2 Plus functions" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions-light.png">
+</picture>
 
 This makes `menus` mode the natural choice for users who already know the Nibe controller interface and want that same structure in HA — every setting is where you would expect it to be.
 

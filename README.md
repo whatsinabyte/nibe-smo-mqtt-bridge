@@ -12,11 +12,17 @@ The values your Nibe S-series heat pump controller reports, as native Home Assis
 
 The Entity Manager card finds any of the controller's data points and enables it with one click:
 
-![Entity Manager card searching for "degree"](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search-dark.png">
+  <img alt="Entity Manager card searching for &quot;degree&quot;" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/card-search-light.png">
+</picture>
 
 In `menus` mode the Nibe Menus dashboard follows the controller's own menus, with the manual's explanations and the settings as tiles with their controls:
 
-![Nibe Menus dashboard, menu 4.2 Plus functions](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions-dark.png">
+  <img alt="Nibe Menus dashboard, menu 4.2 Plus functions" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/img/menus-plus-functions-light.png">
+</picture>
 
 ## About
 
