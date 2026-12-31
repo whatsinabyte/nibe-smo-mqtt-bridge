@@ -16,7 +16,10 @@ The bridge also provisions Lovelace dashboards and a companion card via the HA W
 
 ## 2. System diagram
 
-![System diagram](https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/nibe-bridge-simple.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/nibe-bridge-simple-dark.svg">
+  <img alt="System diagram" src="https://raw.githubusercontent.com/whatsinabyte/nibe-smo-mqtt-bridge/main/docs/nibe-bridge-simple.svg">
+</picture>
 
 ---
 
